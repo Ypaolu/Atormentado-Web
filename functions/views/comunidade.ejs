@@ -1,0 +1,84 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/comunidade.css">
+
+<div class="comunidade-container">
+    <div class="secao-header" onclick="toggleApoiadores()">
+        <h2>Apoiadores</h2>
+        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-apoiadores"></i>
+    </div>
+
+    <div class="comunidade-grid" id="grid-apoiadores">
+        <% usuarios.forEach(function(user) { %>
+        <div class="card-usuario-comunidade">
+            <div class="header-tier">
+                <% if (user.apoiador && user.apoiador.ativo) { %>
+                    <span class="titulo-tier tier-<%= user.apoiador.tier %>">
+                        <% if (user.apoiador.tier == '1') { %> Atormentado
+                        <% } else if (user.apoiador.tier == '2') { %> Apóstolo da Tempestade
+                        <% } else if (user.apoiador.tier == '3') { %> Lorde da Tempestade
+                        <% } %>
+                    </span>
+                <% } %>
+            </div>
+            <div class="avatar-wrapper-comunidade">
+                <% if (user.foto) { %>
+                    <img src="<%= user.foto %>" class="profile-image-comunidade">
+                <% } else { %>
+                    <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                <% } %>
+
+                <% if (user.moldura) { %>
+                    <img src="/<%= user.moldura %>" class="moldura-overlay-comunidade">
+                <% } %>
+            </div>
+            <h3 class="nome-usuario"><%= user.username %></h3>
+            <div class="titulos-lista">
+                <% if (user.titulos && user.titulos.length > 0) { %>
+                    <% user.titulos.forEach(function(titulo) { %>
+                        <span class="titulo-badge"><%= titulo %></span>
+                    <% }); %>
+                <% } %>
+            </div>
+        </div>
+        <% }); %>
+    </div>
+    
+    <div class="secao-header" onclick="toggleAntigosApoiadores()">
+        <h2>Antigos Apoiadores</h2>
+        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-antigos-apoiadores"></i>
+    </div>
+
+    <div class="comunidade-grid" id="grid-antigos-apoiadores">
+        <% antigos.forEach(function(user) { %>
+            <div class="card-usuario-comunidade antigo-apoiador">
+                <div class="avatar-wrapper-comunidade">
+                    <% if (user.foto) { %>
+                        <img src="<%= user.foto %>" class="profile-image-comunidade">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                    <% } %>
+
+                    <% if (user.moldura) { %>
+                        <img src="/<%= user.moldura %>" class="moldura-overlay-comunidade">
+                    <% } %>
+                </div>
+
+                <h3 class="nome-usuario"><%= user.username %></h3>
+
+                <div class="titulos-lista">
+                    <% if (user.titulos && user.titulos.length > 0) { %>
+                        <% user.titulos.forEach(function(titulo) { %>
+                            <span class="titulo-badge"><%= titulo %></span>
+                        <% }); %>
+                    <% } %>
+                </div>
+            </div>
+        <% }); %>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/comunidade.js"></script>
+
+<%- include('partials/rodape') %>

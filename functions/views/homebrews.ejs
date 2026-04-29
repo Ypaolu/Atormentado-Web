@@ -1,0 +1,230 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/homebrews.css">
+
+<div class="homebrews-container">
+    <div class="hb-importants">
+        <div class="hb-filter-container">
+            <button class="btn-filter-hb" onclick="toggleFiltro()">
+                <i class="fa-solid fa-filter"></i>
+            </button>
+            <div id="dropdownFiltro" class="hb-dropdown-content">
+                <a href="#" onclick="aplicarFiltro('todos')">Todos</a>
+                <a href="#" onclick="aplicarFiltro('classe')">Classes</a>
+                <a href="#" onclick="aplicarFiltro('habilidade')">Habilidades</a>
+                <a href="#" onclick="aplicarFiltro('item')">Itens</a>
+                <a href="#" onclick="aplicarFiltro('raça')">Raças</a>
+                <a href="#" onclick="aplicarFiltro('origem')">Origens</a>
+                <a href="#" onclick="aplicarFiltro('divindade')">Divindades</a>
+                <a href="#" onclick="aplicarFiltro('magia')">Magias</a>
+            </div>
+        </div>
+        
+        <div class="search-group">
+            <div class="hb-search-bar">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="buscaHomebrew" placeholder="Pesquisar..." onkeyup="filtrarHomebrews()">
+            </div>
+            <div class="hb-counter">
+                <span id="contador-hb"><%= total %>/30 homebrews</span>
+            </div>
+        </div>
+
+        <a href="/editar_criar_homebrew/habilidades/novo" class="btn-add-hb">
+            <i class="fa-solid fa-circle-plus"></i>
+        </a>
+    </div>
+
+    <div class="hb-list" id="listaHomebrews">
+        <% if (homebrews && homebrews.length > 0) { %>
+            <% homebrews.forEach(function(hb) { %>
+                <div class="hb-card">
+                    <div class="hb-card-header" onclick="toggleCard(this)">
+                        <div class="hb-card-title">
+                            <span class="hb-name"><%= hb.nome.toUpperCase() %></span>
+                            <span class="hb-subtitle"><%= hb.tipo %></span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down toggle-icon"></i>
+                    </div>
+
+                    <div class="hb-card-content">
+                        <div class="hb-details">
+                            <div class="hb-info-row">
+                                <% if (hb.categoria_origem === 'classes') { %>
+                                    <% if (hb.mana) { %><span class="info-badge">Mana por Nível: <%= hb.mana %></span><% } %>
+                                    <% if (hb.vidaInicial) { %><span class="info-badge">Vida: <%= hb.vidaInicial %> (+<%= hb.vidaNivel %>/Nvl)</span><% } %>
+                                    <% if (hb.qntPericias) { %><span class="info-badge">Quantidade de Perícias: <%= hb.qntPericias %></span><% } %>
+                                <% } %>
+                                
+                                <% if (hb.categoria_origem === 'magias') { %>
+                                    <% if (hb.circulo) { %><span class="info-badge"><%= hb.circulo %> Círculo</span><% } %>
+                                    <% if (hb.classificacao) { %><span class="info-badge"><%= hb.classificacao %></span><% } %>
+                                    <% if (hb.escola) { %><span class="info-badge"><%= hb.escola %></span><% } %>
+                                <% } %>
+
+                                <% if (hb.categoria_origem === 'habilidades') { %>
+                                    <% if (hb.tag) { %><span class="info-badge"><%= hb.tag %></span><% } %>
+                                <% } %>
+
+                                <% if (hb.categoria_origem === 'racas') { %>
+                                    <% if (hb.deslocamento) { %><span class="info-badge"><b>Deslocamento: </b><%= hb.deslocamento %></span><% } %>
+                                    <% if (hb.tamanho) { %><span class="info-badge"><b>Tamanho: </b><%= hb.tamanho %></span><% } %>
+                                <% } %>
+                            </div>
+
+                            <% if (hb.categoria_origem === 'racas' || hb.categoria_origem === 'classes') { %>
+                                <hr class="hb-divider">
+                            <% } %>
+
+                            <% if (hb.bonusAtributos && Object.keys(hb.bonusAtributos).length > 0) { %>
+                            <div class="hb-section">
+                                <strong>Bônus de Atributos:</strong>
+                                <div class="hb-attributes-grid">
+                                    <% Object.entries(hb.bonusAtributos).forEach(([attr, valor]) => { %>
+                                        <% if (valor != 0) { %>
+                                            <span class="attr-badge"><%= attr.charAt(0).toUpperCase() + attr.slice(1) %>: <%= valor %></span>
+                                        <% } %>
+                                    <% }); %>
+                                </div>
+                            </div>
+                            <% } %>
+
+                            <% if (hb.devotos && hb.devotos.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Devotos:</strong>
+                                    <% hb.devotos.forEach(d => { %>
+                                        <div class="hb-sub-item">
+                                            <span class="sub-title">• <%= d.valor %> (<%= d.tipo %>)</span>
+                                        </div>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+
+                            <% if (hb.poderes && hb.poderes.length > 0) { %>
+                            <div class="hb-section">
+                                <strong>Poderes:</strong>
+                                <% hb.poderes.forEach(p => { %>
+                                    <div class="hb-sub-item">
+                                        <span class="sub-title">• <%= p.nome %></span>
+                                        <p class="sub-desc"><%= p.descricao %></p>
+                                    </div>
+                                <% }); %>
+                            </div>
+                            <% } %>
+
+                            <% if (hb.habilidades && hb.habilidades.length > 0) { %>
+                            <div class="hb-section">
+                                <strong>Habilidades:</strong>
+                                <% hb.habilidades.forEach(h => { %>
+                                    <div class="hb-sub-item">
+                                        <span class="sub-title">• <%= h.nome %></span>
+                                        <p class="sub-desc"><%= h.descricao %></p>
+                                    </div>
+                                <% }); %>
+                            </div>
+                            <% } %>
+
+                            <% if (hb.beneficios && hb.beneficios.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Benefícios:</strong>
+                                    <% hb.beneficios.forEach(b => { %>
+                                        <div class="hb-sub-item">
+                                            <span class="sub-title">
+                                                • <%= b.valor || b.nome %> 
+                                                <% if (b.tipo && b.tipo.toLowerCase() === 'pericia') { %>
+                                                    (Perícia)
+                                                <% } else { %>
+                                                    (Habilidade)
+                                                <% } %>
+                                            </span>
+                                            <p class="sub-desc"><%= b.descricao %></p>
+                                        </div>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+
+                            <% if (hb.proficiencias && hb.proficiencias.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Proficiências:</strong>
+                                    <% hb.proficiencias.forEach(p => { %>
+                                        <div class="hb-sub-item"><span class="sub-title">• <%= p %></span></div>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+
+                            <% if (hb.periciasTreinadas && hb.periciasTreinadas.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Perícias Iniciais:</strong>
+                                    <% hb.periciasTreinadas.forEach(p => { %>
+                                        <div class="hb-sub-item"><span class="sub-title">• <%= p %></span></div>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+
+                            <% if (hb.categoria_origem === 'itens') { %>
+                            <div class="hb-specs">
+                                <% if (!hb.danoSecundario) { %>
+                                    <% if (hb.dano) { %><span><b>Dano:</b> <%= hb.dano %></span><% } %>
+                                <% } else { %>
+                                    <% if (hb.dano) { %><span><b>Dano:</b> <%= hb.dano %> <b>+</b> <%= hb.danoSecundario %> </span><% } %>
+                                <% } %>
+                                
+                                <% if (hb.categoria === 'Armas' || hb.categoria === 'Escudos') { %>
+                                    <% if (hb.multiplicador && hb.margemAmeaca) { %><span><b>Crítico:</b><span> <%= hb.margemAmeaca %>/<%= hb.multiplicador %><b>x</b></span></span><% } %>
+                                <% } %>
+                                
+                                <% if (hb.alcance) { %><span><b>Alcance:</b> <%= hb.alcance %></span><% } %>
+                                <% if (hb.categoriaArma) { %><span><b>Proficiência:</b> <%= hb.categoriaArma %></span><% } %>
+                                <% if (hb.empunhadura) { %><span><b>Empunhadura:</b> <%= hb.empunhadura %></span><% } %>
+                                <% if (hb.tipoDano) { %><span><b>Tipo do Dano:</b> <%= hb.tipoDano %></span><% } %>
+                                
+                                <% if (hb.categoria === 'Armaduras' || hb.categoria === 'Escudos') { %>
+                                    <% if (hb.bonusDefesa !== undefined) { %><span><b>Bônus da Defesa:</b> <%= hb.bonusDefesa %></span><% } %>
+                                    <% if (hb.penalidadeArmadura !== undefined) { %><span><b>Penalidade de Armadura:</b> <%= hb.penalidadeArmadura %></span><% } %>
+                                <% } %>
+                                
+                                <% if (hb.quantidade !== undefined && hb.categoria === 'Munições') { %><span><b>Quantidade:</b> <%= hb.quantidade %></span><% } %>
+                                <% if (hb.espaco !== undefined) { %><span><b>Espaço:</b> <%= hb.espaco %></span><% } %>
+                            </div>
+                            <% } %>
+
+                            <% if (hb.categoria_origem === 'magias') { %>
+                                <div class="hb-specs">
+                                    <% if (hb.execucao) { %><span><b>Execução:</b> <%= hb.execucao %></span><% } %>
+                                    <% if (hb.alcance) { %><span><b>Alcance:</b> <%= hb.alcance %></span><% } %>
+                                    <% if (hb.alvo && hb.alvo.trim() !== "") { %><span><b>Alvo:</b> <%= hb.alvo %></span><% } %>
+                                    <% if (hb.area) { %><span><b>Área:</b> <%= hb.area %> <%= hb.tamanho || "" %></span><% } %>
+                                    <% if (hb.efeito && hb.efeito.trim() !== "") { %><span><b>Efeito:</b> <%= hb.efeito %></span><% } %>
+                                    <% if (hb.duracao) { %><span><b>Duração:</b> <%= hb.duracao %></span><% } %>
+                                    <% if (hb.resistencia) { %><span><b>Resistência:</b> <%= hb.resistencia %> <%= hb.resistenciaQntd || "" %></span><% } %>
+                                </div>
+                            <% } %>
+
+                            <hr class="hb-divider">
+                                <% if (!['classes', 'racas', 'divindades', 'origens'].includes(hb.categoria_origem)) { %>
+                                    <p class="hb-description"><%= hb.descricao %></p>
+                                <% } else if (hb.categoria_origem === 'divindades') { %>
+                                    <p class="hb-description"><%= hb.obrigacoes %></p>
+                                <% } %>
+                            </div>
+
+                        <div class="hb-card-actions">
+                            <a href="/editar_criar_homebrew/<%= hb.categoria_origem %>/<%= hb.id_doc %>" class="btn-action-hb edit">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </a>
+                            <button class="btn-action-hb delete" onclick="deletarHomebrew('<%= hb.categoria_origem %>', '<%= hb.id_doc %>')">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <p class="empty-message">Você ainda não possui homebrews criadas.</p>
+        <% } %>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/homebrews.js"></script>
+<%- include('partials/rodape') %>

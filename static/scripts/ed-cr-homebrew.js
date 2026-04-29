@@ -1,0 +1,322 @@
+const LISTA_PERICIAS = [
+    "ACROBACIA+",
+    "ADESTRAMENTO*",
+    "ATLETISMO",
+    "ATUAÇÃO",
+    "CAVALGAR",
+    "CONHECIMENTO*",
+    "CURA",
+    "DIPLOMACIA",
+    "ENGANAÇÃO",
+    "FORTITUDE",
+    "FURTIVIDADE+",
+    "GUERRA*",
+    "INICIATIVA",
+    "INTIMIDAÇÃO",
+    "INTUIÇÃO",
+    "INVESTIGAÇÃO",
+    "JOGATINA*",
+    "LADINAGEM*+",
+    "LUTA",
+    "MISTICISMO*",
+    "NOBREZA*",
+    "OFÍCIO*",
+    "PERCEPÇÃO",
+    "PILOTAGEM*",
+    "PONTARIA",
+    "REFLEXOS",
+    "RELIGIÃO*",
+    "SOBREVIVÊNCIA",
+    "VONTADE"
+  ];
+
+function adicionarItemDinamico() {
+    const categoria = document.getElementById('categoriaSelect').value;
+    const container = document.getElementById('container-lista-dinamica');
+    const div = document.createElement('div');
+    div.className = 'sub-item-form item-dinamico';
+    
+    const isOrigem = (categoria === 'origens');
+    const optionsPericia = LISTA_PERICIAS.map(p => `<option value="${p}">${p}</option>`).join('');
+
+    div.innerHTML = `
+        <div class="beneficio-header" style="display: flex; gap: 10px; margin-bottom: 10px;">
+            <select name="poder_tipo[]" class="select-tipo-beneficio" onchange="toggleCamposDinamicos(this)" 
+                    style="width: 130px; display: ${isOrigem ? 'block' : 'none'};">
+                <option value="habilidade">Habilidade</option>
+                <option value="pericia">Perícia</option>
+            </select>
+            
+            <input type="text" name="poder_nome[]" placeholder="Nome" style="flex: 1;">
+            
+            <select name="poder_pericia[]" class="select-pericia" style="display: none; flex: 1;">
+                <option value="" disabled selected>Selecione uma perícia</option>
+                ${optionsPericia}
+            </select>
+
+            <button type="button" onclick="this.parentElement.parentElement.remove()" class="btn-delete-item">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+        <textarea name="poder_desc[]" placeholder="Descrição..."></textarea>
+    `;
+    container.appendChild(div);
+    
+    const novoSelect = div.querySelector('.select-tipo-beneficio');
+    toggleCamposDinamicos(novoSelect);
+}
+
+function addDevoto() {
+    const container = document.getElementById('lista-devotos');
+    const div = document.createElement('div');
+    div.className = 'sub-item-form devoto-item';
+    div.innerHTML = `
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <select name="devoto_tipo[]" style="width: 150px;">
+                <option value="Raça">Raça</option>
+                <option value="Classe">Classe</option>
+            </select>
+            <input type="text" name="devoto_nome[]" placeholder="Ex: Humano ou Guerreiro">
+            <button type="button" onclick="this.parentElement.parentElement.remove()" class="btn-delete-item">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(div);
+}
+
+function toggleCamposDinamicos(selectElement) {
+    if (!selectElement) return;
+    
+    const pai = selectElement.closest('.item-dinamico');
+    if (!pai) return;
+
+    const inputNome = pai.querySelector('input[name="poder_nome[]"]');
+    const selectPericia = pai.querySelector('.select-pericia');
+    const textArea = pai.querySelector('textarea[name="poder_desc[]"]');
+
+    const valor = selectElement.value.toLowerCase();
+
+    if (valor === "pericia") {
+        if(inputNome) { inputNome.style.display = "none"; inputNome.disabled = true; }
+        if(textArea) { textArea.style.display = "none"; textArea.disabled = true; }
+        
+        if(selectPericia) { selectPericia.style.display = "block"; selectPericia.disabled = false; }
+    } else {
+        if(inputNome) { inputNome.style.display = "block"; inputNome.disabled = false; }
+        if(textArea) { textArea.style.display = "block"; textArea.disabled = false; }
+        
+        if(selectPericia) { selectPericia.style.display = "none"; selectPericia.disabled = true; }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(() => {
+        const todosSelects = document.querySelectorAll('.select-tipo-beneficio');
+        todosSelects.forEach(sel => {
+            toggleCamposDinamicos(sel);
+        });
+    }, 100);
+});
+
+function sincronizarPericias() {
+    const marcadasTreinadas = Array.from(document.querySelectorAll('.check-treinada:checked'))
+                                   .map(el => el.value);
+
+    document.querySelectorAll('.pericia-opcional-label').forEach(label => {
+        const nomePericia = label.getAttribute('data-pericia');
+        const checkboxOpcional = label.querySelector('.check-opcional');
+
+        if (marcadasTreinadas.includes(nomePericia)) {
+            label.style.display = 'none';
+            checkboxOpcional.checked = false;
+        } else {
+            label.style.display = 'flex';
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', sincronizarPericias);
+
+function atualizarInterface() {
+    const catSelect = document.getElementById('categoriaSelect');
+    if (!catSelect) return;
+    const categoria = catSelect.value;
+
+    const camposMagia = document.getElementById('campos-magia');
+    const camposItem = document.getElementById('campos-item');
+    const camposHabilidade = document.getElementById('campos-habilidade');
+    const camposRaca = document.getElementById('campos-raca');
+    const camposClasse = document.getElementById('campos-classe');
+
+    const secaoLista = document.getElementById('secao-lista-dinamica');
+    const containerDesc = document.getElementById('containerDesc');
+    const titulo = document.getElementById('titulo-dinamico');
+    const btnAdd = document.getElementById('btn-adicionar-geral');
+
+    if (containerDesc) {
+        const categoriasSemDescricao = ['divindades', 'racas', 'classes', 'origens'];
+        containerDesc.style.display = categoriasSemDescricao.includes(categoria) ? 'none' : 'block';
+    }
+    
+    if (camposMagia) camposMagia.style.display = (categoria === 'magias') ? 'block' : 'none';
+    if (camposHabilidade) camposHabilidade.style.display = (categoria === 'habilidades') ? 'block' : 'none';
+    if (camposItem) camposItem.style.display = (categoria === 'itens') ? 'block' : 'none';
+    if (camposRaca) camposRaca.style.display = (categoria === 'racas') ? 'block' : 'none';
+    if (camposClasse) camposClasse.style.display = (categoria === 'classes') ? 'block' : 'none';
+
+    if (secaoLista) {
+        const categoriasComLista = ['divindades', 'racas', 'classes', 'origens'];
+        secaoLista.style.display = categoriasComLista.includes(categoria) ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('.categoria-especifica').forEach(div => {
+        div.style.display = 'none';
+        div.querySelectorAll('input, select, textarea').forEach(campo => campo.disabled = true);
+    });
+
+    let idAtivo = '';
+    if (categoria === 'racas') idAtivo = 'campos-raca';
+    if (categoria === 'magias') idAtivo = 'campos-magia';
+    if (categoria === 'habilidades') idAtivo = 'campos-habilidade';
+    if (categoria === 'origens') idAtivo = 'campos-origem';
+    if (categoria === 'divindades') idAtivo = 'campos-divindade';
+    if (categoria === 'itens') idAtivo = 'campos-item';
+    if (categoria === 'classes') idAtivo = 'campos-classe';
+
+    if (idAtivo) {
+        const divAtiva = document.getElementById(idAtivo);
+        divAtiva.style.display = 'block';
+        divAtiva.querySelectorAll('input, select, textarea').forEach(campo => campo.disabled = false);
+    }
+
+    if (categoria === 'magias') {
+        const areaSel = document.getElementById('areaSelect');
+        const areaInput = document.querySelector('input[name="tamanho"]');
+        const areaPerso = document.getElementById('containerAreaPerso');
+        
+        if (areaSel) {
+            areaInput.disabled = (areaSel.value === "Nenhuma");
+            areaInput.style.opacity = (areaSel.value === "Nenhuma") ? "0.5" : "1";
+            areaPerso.style.display = (areaSel.value === "Outras") ? "block" : "none";
+        }
+
+        const durSel = document.getElementById('duracaoSelect');
+        const durPerso = document.getElementById('containerDuracaoPerso');
+        if (durSel && durPerso) {
+            durPerso.style.display = (durSel.value === "Outras") ? "block" : "none";
+        }
+
+        const alcSel = document.getElementById('alcanceSelect');
+        const alcPerso = document.getElementById('containerAlcancePerso');
+        if (alcSel && alcPerso) {
+            alcPerso.style.display = (alcSel.value === "Outros") ? "block" : "none";
+        }
+
+        const exeSel = document.getElementById('execucaoSelect');
+        const exePerso = document.getElementById('containerExecucaoPerso');
+        if (exeSel && exePerso) {
+            exePerso.style.display = (exeSel.value === "Outras") ? "block" : "none";
+        }
+
+        const resSel = document.getElementById('resistenciaSelect');
+        const resCont = document.getElementById('containerTipoResistencia');
+        if (resSel && resCont) {
+            const inner = resCont.querySelector('select');
+            if (resSel.value === 'Nenhuma') {
+                inner.disabled = true;
+                inner.options[0].innerText = "Sem Resistência";
+                resCont.style.opacity = '0.5';
+            } else {
+                inner.disabled = false;
+                inner.options[0].innerText = "Parcial";
+                resCont.style.opacity = '1';
+            }
+        }
+    }
+
+    if (categoria === 'itens') {
+        const subCategoria = document.getElementById('catSelect').value;
+
+        const todosEspecificos = camposItem.querySelectorAll('.grp-gerais, .grp-quantidade, .grp-armadura, .grp-escudo, .grp-arma');
+        todosEspecificos.forEach(el => el.style.display = 'none');
+
+        if (subCategoria === 'Gerais') {
+            camposItem.querySelectorAll('.grp-gerais').forEach(el => el.style.display = 'block');
+        } 
+        else if (subCategoria === 'Munições') {
+            camposItem.querySelectorAll('.grp-quantidade').forEach(el => el.style.display = 'block');
+        }
+        else if (subCategoria === 'Armas' || subCategoria === 'Escudos') {
+            const selecao = subCategoria === 'Armas' ? '.grp-arma' : '.grp-escudo';
+            camposItem.querySelectorAll(selecao).forEach(el => el.style.display = 'block');
+
+            if (subCategoria === 'Armas') {
+                const alcASel = document.getElementById('alcanceArmaSelect');
+                const alcAPerso = document.getElementById('containerAlcanceArmaPerso');
+                if (alcASel && alcAPerso) {
+                    alcAPerso.style.display = (alcASel.value === "Outros") ? "block" : "none";
+                }
+            }
+            const tpDSel = document.getElementById('tpDSelect');
+            const tpDPerso = document.getElementById('containerTipoDanoPerso');
+            if (tpDSel && tpDPerso) {
+                tpDPerso.style.display = (tpDSel.value === "Outros") ? "block" : "none";
+            }
+        }
+        else if (subCategoria === 'Armaduras') {
+            camposItem.querySelectorAll('.grp-armadura').forEach(el => el.style.display = 'block');
+        }
+        else if (subCategoria === 'Escudos') {
+            camposItem.querySelectorAll('.grp-escudo').forEach(el => el.style.display = 'block');
+        }
+    }
+
+    if (categoria === 'habilidades') {
+        const tagSel = document.getElementById('tagSelect');
+        const tagPerso = document.getElementById('containerTagPersonalizada');
+        if (tagSel && tagPerso) {
+            tagPerso.style.display = (tagSel.value === 'Outros') ? 'block' : 'none';
+        }
+    }
+
+    const secaoDevotos = document.getElementById('secao-devotos');
+    if (secaoDevotos) {
+        secaoDevotos.style.display = (categoria === 'divindades') ? 'block' : 'none';
+    }
+    const camposDivindade = document.getElementById('campos-divindade');
+    if (camposDivindade) {
+        camposDivindade.style.display = (categoria === 'divindades') ? 'block' : 'none';
+    }
+
+    if (titulo && btnAdd) {
+        if (categoria === 'origens') {
+            titulo.innerText = "Benefícios";
+            btnAdd.innerText = "+ Adicionar Benefício";
+        } else if (categoria === 'divindades') {
+            titulo.innerText = "Poderes Concedidos";
+            btnAdd.innerText = "+ Adicionar Poder Concedido";
+        } else {
+            titulo.innerText = "Habilidades";
+            btnAdd.innerText = "+ Adicionar Habilidade";
+        }
+    }
+
+    const selectsTipo = document.querySelectorAll('.select-tipo-beneficio');
+    selectsTipo.forEach(sel => {
+        sel.style.display = (categoria === 'origens') ? 'block' : 'none';
+        toggleCamposDinamicos(sel); 
+    });
+}
+
+document.addEventListener('DOMContentLoaded', atualizarInterface);
+
+function togglePersonalizado(selectElement, containerId) {
+    const container = document.getElementById(containerId);
+    if (selectElement.value === 'Outros' || selectElement.value === 'Outras') {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+        container.querySelector('input').value = '';
+    }
+}

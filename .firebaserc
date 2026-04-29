@@ -1,0 +1,16 @@
+{
+  "projects": {
+    "default": "atormentado-77fc9",
+    "beta": "atormentado-77fc9"
+  },
+  "targets": {
+    "atormentado-77fc9": {
+      "hosting": {
+        "site-beta": [
+          "atormentadobeta"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

@@ -1,0 +1,108 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/conta.css">
+
+<section class="perfil-section">
+    <form action="/salvar-perfil" method="POST" class="perfil-card">
+        
+        <div class="perfil-flex-container">
+            
+            <div class="perfil-avatar-container">
+                <div class="avatar-wrapper" onclick="abrirModal()">
+                    <% if (usuario.foto) { %>
+                        <img src="<%= usuario.foto %>" class="profile-image">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user profile-avatar"></i>
+                    <% } %>
+
+                    <img src="/<%= usuario.moldura_atual %>" 
+                         id="moldura-preview" 
+                         class="moldura-overlay">
+                         
+                    <input type="hidden" name="moldura_selecionada" id="input-moldura" value="<%= usuario.moldura_atual %>">
+                </div>
+
+                <% if (usuario.texto_apoio || (usuario.titulos && usuario.titulos.length > 0)) { %>
+                    <div class="badges-container">
+                        <% if (usuario.texto_apoio) { %>
+                            <div class="badge-apoiador tier-<%= usuario.tier_original %>">
+                                <%= usuario.texto_apoio %>
+                            </div>
+                        <% } %>
+                        
+                        <% if (usuario.titulos && usuario.titulos.length > 0) { %>
+                        <div class="lista-titulos-flex">
+                            <% usuario.titulos.forEach(function(titulo) { %>
+                                <span class="badge-titulo-item"><%= titulo %></span>
+                            <% }); %>
+                        </div>
+                        <% } %>
+                    </div>
+                <% } %>
+            </div> 
+
+            <div class="perfil-campos">
+                <div class="info-group">
+                    <label>NOME DE USUÁRIO</label>
+                    <input type="text" name="username" value="<%= usuario.nome %>" class="input-perfil">
+                </div>
+                
+                <div class="info-group">
+                    <label>E-MAIL</label>
+                    <input type="email" value="<%= usuario.email %>" class="input-perfil input-bloqueado" readonly>
+                </div>
+            </div> 
+        </div> 
+
+        <div class="perfil-acoes">
+            <a href="/" class="btn-secundario">Voltar</a>
+            <button type="submit" class="btn-principal">Salvar Alterações</button>
+        </div>
+        
+        <div class="perfil-logout">
+            <a href="/logout" class="btn-logout">Sair da Conta</a>
+        </div>
+    </form>
+</section>
+
+<div id="modal-molduras" class="modal-atormentado">
+    <div class="modal-content">
+        <div class="modal-tabs">
+            <button class="tab-btn active" onclick="mudarAba(event, 'aba-cores')">CORES</button>
+            <button class="tab-btn" onclick="mudarAba(event, 'aba-catarse')">CATARSE</button>
+            <button class="tab-btn" onclick="mudarAba(event, 'aba-insignias')">INSÍGNIAS</button>
+        </div>
+
+        <div class="modal-scroll-area">
+            <div id="aba-cores" class="tab-content active">
+                <div class="molduras-grid">
+                    <% usuario.cores.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+
+            <div id="aba-catarse" class="tab-content">
+                <div class="molduras-grid">
+                    <% usuario.catarse.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+
+            <div id="aba-insignias" class="tab-content">
+                <div class="molduras-grid">
+                    <% usuario.insignias.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+        </div>
+        
+        <button type="button" class="btn-fechar-modal" onclick="fecharModal()">FECHAR</button>
+    </div>
+</div>
+
+<script src="/scripts/conta.js"></script>
+
+<%- include('partials/rodape') %>

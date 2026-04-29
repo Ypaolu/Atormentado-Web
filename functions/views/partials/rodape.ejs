@@ -1,0 +1,33 @@
+</main>
+        <footer class="index-footer">
+            <div class="footer-dark-area"> 
+                <div class="footer-links">
+                    <a href="/manutencao">SOBRE ATORMENTADO</a>
+                    <a href="https://jamboeditora.com.br/produto/tormenta20-edicao-jogo-do-ano/" target="_blank">COMPRE TORMENTA20</a>
+                    <a href="/manutencao">CONTATO</a>
+                    <a href="/manutencao">POLÍTICA DE PRIVACIDADE</a>
+                </div>
+                <p class="footer-text">
+                    Tormenta20 é um produto da Jambô Editora e de seus respectivos criadores. Todos os direitos reservados. <br>
+                    Atormentado is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. <br>
+                    ©Wizards of the Coast LLC.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+    <script>
+        window.firebaseVars = {
+            apiKey: "<%= config_js.apiKey %>",
+            authDomain: "<%= config_js.authDomain %>",
+            projectId: "<%= config_js.projectId %>",
+            appId: "<%= config_js.appId %>"
+        };
+    </script>
+
+    <script src="/scripts/base.js"></script>
+</body>
+</html>

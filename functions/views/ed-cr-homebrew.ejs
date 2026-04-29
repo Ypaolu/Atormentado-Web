@@ -1,0 +1,499 @@
+<%- include('partials/cabecalho') %> 
+
+<link rel="stylesheet" href="/ed-cr-homebrew.css">
+
+<div class="form-container">
+    <h2><%= modo === 'editar' ? 'Editar' : 'Criar' %> Homebrew</h2>
+
+    <form action="/salvar-homebrew/<%= categoria %>/<%= id_doc %>" method="POST">
+        
+        <div class="form-tipo-hb">
+            <label>Tipo de Homebrew</label>
+            <select id="categoriaSelect" name="nova_categoria" onchange="atualizarInterface()">
+                <option value="habilidades" <%= categoria === 'habilidades' ? 'selected' : '' %>>Habilidade</option>
+                <option value="magias" <%= categoria === 'magias' ? 'selected' : '' %>>Magia</option>
+                <option value="itens" <%= categoria === 'itens' ? 'selected' : '' %>>Item</option>
+                <option value="divindades" <%= categoria === 'divindades' ? 'selected' : '' %>>Divindade</option>
+                <option value="racas" <%= categoria === 'racas' ? 'selected' : '' %>>Raça</option>
+                <option value="classes" <%= categoria === 'classes' ? 'selected' : '' %>>Classe</option>
+                <option value="origens" <%= categoria === 'origens' ? 'selected' : '' %>>Origem</option>
+            </select>
+        </div>
+    
+        <div class="form-group">
+            <label>Nome da Homebrew</label>
+            <input type="text" name="nome" value="<%= hb ? hb.nome : '' %>" required>
+        </div>
+
+        <div id="campos-magia" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Classificação</label>
+                    <select name="classificacao">
+                        <% ['Arcana', 'Divina', 'Universal'].forEach(clas => { %>
+                            <option value="<%= clas %>" <%= (hb && hb.classificacao === clas) ? 'selected' : '' %>><%= clas %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Escola</label>
+                    <select name="escola">
+                        <% ['Abjuração', 'Adivinhação', 'Convocação', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'].forEach(esc => { %>
+                            <option value="<%= esc %>" <%= (hb && hb.escola === esc) ? 'selected' : '' %>><%= esc %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Círculo</label>
+                    <select name="circulo">
+                        <% ['1°', '2°', '3°', '4°', '5°'].forEach(circ => { %>
+                            <option value="<%= circ %>" <%= (hb && hb.circulo === circ) ? 'selected' : '' %>><%= circ %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <% 
+                    const opcoesDuracao = ['Cena', 'Sustentada', 'Instantânea', 'Permanente', 'Descarregar'];
+                    const duracaoEhPersonalizada = hb && hb.duracao && !opcoesDuracao.includes(hb.duracao);
+                %>
+                <div class="form-group">
+                    <label>Duração</label>
+                    <select name="duracao" id="duracaoSelect" onchange="togglePersonalizado(this, 'containerDuracaoPerso')">
+                        <% opcoesDuracao.forEach(dur => { %>
+                            <option value="<%= dur %>" <%= (hb && hb.duracao === dur) ? 'selected' : '' %>><%= dur %></option>
+                        <% }) %>
+                        <option value="Outras" <%= duracaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                    </select>
+                </div>
+                <div class="form-group" id="containerDuracaoPerso" style="display: <%= duracaoEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Duração Personalizada</label>
+                    <input type="text" name="duracao_personalizada" value="<%= duracaoEhPersonalizada ? hb.duracao : '' %>">
+                </div>
+                <% 
+                    const opcoesExecucao = ['Padrão', 'Movimento', 'Completa', 'Reação', 'Livre'];
+                    const execucaoEhPersonalizada = hb && hb.execucao && !opcoesExecucao.includes(hb.execucao);
+                %>
+                <div class="form-group">
+                    <label>Execução</label>
+                    <select name="execucao" id="execucaoSelect" onchange="atualizarInterface()">
+                        <% opcoesExecucao.forEach(exe => { %>
+                            <option value="<%= exe %>" <%= (hb && hb.execucao === exe) ? 'selected' : '' %>><%= exe %></option>
+                        <% }) %>
+                        <option value="Outras" <%= execucaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                    </select>
+                </div>
+                <div class="form-group" id="containerExecucaoPerso" style="display: <%= execucaoEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Execução Personalizada</label>
+                    <input type="text" name="execucao_personalizada" value="<%= execucaoEhPersonalizada ? hb.execucao : '' %>">
+                </div>
+                <% 
+                    const opcoesAlcance = ['Curto (9m)', 'Médio (30m)', 'Longo (90m)', 'Toque', 'Pessoal', 'Infinito'];
+                    const alcanceEhPersonalizada = hb && hb.alcance && !opcoesAlcance.includes(hb.alcance);
+                %>
+                <div class="form-group">
+                    <label>Alcance</label>
+                    <select name="alcance" id="alcanceSelect" onchange="atualizarInterface()">
+                        <% opcoesAlcance.forEach(alc => { %>
+                            <option value="<%= alc %>" <%= (hb && hb.alcance === alc) ? 'selected' : '' %>><%= alc %></option>
+                        <% }) %>
+                        <option value="Outros" <%= alcanceEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                    </select>
+                </div>
+                <div class="form-group" id="containerAlcancePerso" style="display: <%= alcanceEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Alcance Personalizado</label>
+                    <input type="text" name="alcance_personalizada" value="<%= alcanceEhPersonalizada ? hb.alcance : '' %>">
+                </div>
+                <div class="form-group">
+                    <label>Alvo</label>
+                    <input type="text" name="alvo" value="<%= hb ? hb.alvo : '' %>" placeholder="Ex: 1 criatura">
+                </div>
+                <% 
+                    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
+                    const areaEhPersonalizada = hb && hb.area && !opcoesArea.includes(hb.area);
+                %>
+                <div class="form-group">
+                    <label>Área</label>
+                    <select name="area" id="areaSelect" onchange="atualizarInterface()">
+                        <% opcoesArea.forEach(are => { %>
+                            <option value="<%= are %>" <%= (hb && hb.area === are) ? 'selected' : '' %>><%= are %></option>
+                        <% }) %>
+                        <option value="Outras" <%= areaEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                    </select>
+                </div>
+                <div class="form-group" id="containerAreaPerso" style="display: <%= areaEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Área Personalizada</label>
+                    <input type="text" name="area_personalizada" value="<%= areaEhPersonalizada ? hb.area : '' %>" placeholder="Ex: Nuvem">
+                </div>
+                <div class="form-group">
+                    <label>Tamanho</label>
+                    <input type="text" name="tamanho" value="<%= hb ? hb.tamanho : '' %>" placeholder="Ex: 9m">
+                </div>
+                <div class="form-group">
+                    <label>Resistência</label>
+                    <select name="resistencia" id="resistenciaSelect" onchange="atualizarInterface()">
+                        <% ['Nenhuma', 'Reflexos', 'Fortitude', 'Vontade'].forEach(res => { %>
+                            <option value="<%= res %>" <%= (hb && hb.resistencia === res) ? 'selected' : '' %>><%= res %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group" id="containerTipoResistencia">
+                    <label>Tipo de Resistência</label>
+                    <select name="resistenciaQntd">
+                        <% ['Parcial', 'Anula', 'Reduz à Metade', 'Desacredita'].forEach(resQntd => { %>
+                            <option value="<%= resQntd %>" <%= (hb && hb.resistenciaQntd === resQntd) ? 'selected' : '' %>><%= resQntd %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Dano</label>
+                    <input type="text" name="dano1" value="<%= hb ? hb.dano1 : '' %>" placeholder="Ex: 1d10 + 2">
+                </div>
+                <div class="form-group">
+                    <label>Dano</label>
+                    <input type="text" name="dano2" value="<%= hb ? hb.dano2 : '' %>" placeholder="Ex: 1d8 + 2">
+                </div>
+                <div class="form-group">
+                    <label>Dano</label>
+                    <input type="text" name="dano3" value="<%= hb ? hb.dano3 : '' %>" placeholder="Ex: 1d6 + 2">
+                </div>
+                <div class="form-group">
+                    <label>Efeito</label>
+                    <input type="text" name="efeito" value="<%= hb ? hb.efeito : '' %>" placeholder="Efeito da Magia">
+                </div>
+            </div>
+        </div>
+
+        <div id="campos-item" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Categoria do Item</label>
+                    <select name="categoria" id="catSelect" onchange="atualizarInterface()">
+                        <% ['Armas', 'Armaduras', 'Escudos', 'Gerais', 'Munições', 'Acessórios'].forEach(cat => { %>
+                            <option value="<%= cat %>" <%= (hb && hb.categoria === cat) ? 'selected' : '' %>><%= cat %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <div class="form-group grp-gerais" style="display: none;">
+                    <label>Categoria Geral</label>
+                    <select name="categoriaItem">
+                        <% ['Equipamentos de Aventura', 'Ferramentas', 'Vestuários', 'Esotéricos', 'Alquímicos', 'Aparatos', 'Alimentações', 'Animais', 'Veículos'].forEach(catI => { %>
+                            <option value="<%= catI %>" <%= (hb && hb.categoriaItem === catI) ? 'selected' : '' %>><%= catI %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group grp-armadura" style="display: none;">
+                    <label>Categoria da Armadura</label>
+                    <select name="categoriaArmadura">
+                        <% ['Armadura Leve', 'Armadura Pesada'].forEach(catAd => { %>
+                            <option value="<%= catAd %>" <%= (hb && hb.categoriaArmadura === catAd) ? 'selected' : '' %>><%= catAd %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group grp-arma" style="display: none;">
+                    <label>Categoria da Arma</label>
+                    <select name="categoriaArma">
+                        <% ['Arma Simples', 'Arma Marcial', 'Arma Exótica', 'Arma de Fogo', 'Arma Natural', 'Desarmado'].forEach(catAr => { %>
+                            <option value="<%= catAr %>" <%= (hb && hb.categoriaArma === catAr) ? 'selected' : '' %>><%= catAr %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <div class="form-group grp-quantidade" style="display: none;">
+                    <label>Quantidade</label>
+                    <input type="text" name="quantidade" value="<%= hb ? hb.quantidade : '' %>" placeholder="Ex: 20">
+                </div>
+                
+                <div class="form-group grp-armadura grp-escudo" style="display: none;">
+                    <label>Bônus da Defesa</label>
+                    <input type="text" name="bonusDefesa" value="<%= hb ? hb.bonusDefesa : '' %>" placeholder="Ex: 5">
+                </div>
+                <div class="form-group grp-armadura grp-escudo" style="display: none;">
+                    <label>Penalidade da Armadura</label>
+                    <input type="text" name="penalidadeArmadura" value="<%= hb ? hb.penalidadeArmadura : '' %>" placeholder="Ex: 2">
+                </div>
+
+                <div class="form-group grp-arma" style="display: none;">
+                    <label>Propósito</label>
+                    <select name="proposito">
+                        <% ['Corpo a Corpo', 'Ataque a Distância (Arremesso)', 'Ataque a Distância (Disparo)'].forEach(prop => { %>
+                            <option value="<%= prop %>" <%= (hb && hb.proposito === prop) ? 'selected' : '' %>><%= prop %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group grp-arma" style="display: none;">
+                    <label>Empunhadura</label>
+                    <select name="empunhadura">
+                        <% ['Leve', 'Uma Mão', 'Duas Mãos'].forEach(emp => { %>
+                            <option value="<%= emp %>" <%= (hb && hb.empunhadura === emp) ? 'selected' : '' %>><%= emp %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <% 
+                    const opcoesAlcanceArma = ['-', 'Curto (9m)', 'Médio (30m)', 'Longo (90m)'];
+                    const alcanceArmaEhPersonalizada = hb && hb.alcance && !opcoesAlcanceArma.includes(hb.alcance);
+                %>
+                <div class="form-group grp-arma" style="display: none;">
+                    <label>Alcance</label>
+                    <select name="alcance" id="alcanceArmaSelect" onchange="atualizarInterface()">
+                        <% opcoesAlcanceArma.forEach(alcA => { %>
+                            <option value="<%= alcA %>" <%= (hb && hb.alcance === alcA) ? 'selected' : '' %>><%= alcA %></option>
+                        <% }) %>
+                        <option value="Outros" <%= alcanceArmaEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                    </select>
+                </div>
+                <div class="form-group grp-arma" id="containerAlcanceArmaPerso" style="display: <%= alcanceArmaEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Alcance Personalizado</label>
+                    <input type="text" name="alcanceArma_personalizada" value="<%= alcanceArmaEhPersonalizada ? hb.alcance : '' %>">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Dano (Multiplicável)</label>
+                    <input type="text" name="dano" value="<%= hb ? hb.dano : '' %>" placeholder="Ex: 1d10">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Dano Secundário (Não Multiplicável)</label>
+                    <input type="text" name="danoSecundario" value="<%= hb ? hb.danoSecundario : '' %>" placeholder="Ex: 1d8 + 2">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Tipo de Dano</label>
+                    <select name="tipoDano" id="tpDSelect" onchange="atualizarInterface()">
+                        <% const tiposDano = ['Ácido', 'Corte', 'Eletricidade', 'Essência', 'Fogo', 'Frio', 'Impacto', 'Luz', 'Perfuração', 'Psíquico', 'Trevas']; %>
+                        <% tiposDano.forEach(tpD => { %>
+                            <option value="<%= tpD %>" <%= (hb && hb.tipoDano === tpD) ? 'selected' : '' %>><%= tpD %></option>
+                        <% }) %>
+                        <option value="Outros" <%= (hb && !tiposDano.includes(hb.tipoDano) && hb.tipoDano !== '') ? 'selected' : '' %>>Outros</option>
+                    </select>
+                </div>
+                <div class="form-group grp-arma grp-escudo" id="containerTipoDanoPerso" style="display: none;">
+                    <label>Tipo de Dano Personalizado</label>
+                    <input type="text" name="tipoDano_personalizado" value="<%= hb ? hb.tipoDano_personalizado : '' %>" placeholder="Ex: Mágico">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Margem de Ameaça</label>
+                    <input type="text" name="margemAmeaca" value="<%= hb ? hb.margemAmeaca : '' %>" placeholder="Ex: 20">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Multiplicador</label>
+                    <input type="text" name="multiplicador" value="<%= hb ? hb.multiplicador : '' %>" placeholder="Ex: 2">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Bônus no Teste de Ataque</label>
+                    <input type="text" name="bonus" value="<%= hb ? hb.bonus : '' %>" placeholder="Ex: 5">
+                </div>
+                <div class="form-group">
+                    <label>Espaço</label>
+                    <input type="text" name="espaco" value="<%= hb ? hb.espaco : '' %>" placeholder="Ex: 0.5">
+                </div>
+            </div>
+        </div>
+
+        <div id="campos-habilidade" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <% 
+                    const opcoesTag = ['Combate (Homebrew)', 'Destino (Homebrew)', 'Magia (Homebrew)', 'Concedidos (Homebrew)', 'Tormenta (Homebrew)', 'Grupo (Homebrew)'];
+                    const tagEhPersonalizada = hb && hb.tag && !opcoesTag.includes(hb.tag);
+                %>
+                <div class="form-group">
+                    <label>Tag</label>
+                    <select name="tag" id="tagSelect" onchange="atualizarInterface()">
+                        <% opcoesTag.forEach(tg => { %>
+                            <option value="<%= tg %>" <%= (hb && hb.tag === tg) ? 'selected' : '' %>><%= tg %></option>
+                        <% }) %>
+                        <option value="Outros" <%= tagEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                    </select>
+                </div>
+                <div class="form-group" id="containerTagPersonalizada" style="display: <%= tagEhPersonalizada ? 'block' : 'none' %>;">
+                    <label>Tag Personalizada</label>
+                    <input type="text" name="tag_personalizada" value="<%= tagEhPersonalizada ? hb.tag : '' %>" placeholder="Ex: Poder de Guerreiro">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group" id="containerDesc">
+            <label>Descrição</label>
+            <textarea name="descricao" rows="5"><%= hb ? hb.descricao : '' %></textarea>
+        </div>
+
+        <div id="campos-divindade" class="categoria-especifica" style="display: none;">
+            <div class="form-group">
+                <label>Obrigações e Restrições</label>
+                <textarea name="obrigacoes" rows="3" placeholder="Obrigações e Restrições da Divindade"><%= hb ? hb.obrigacoes : '' %></textarea>
+            </div>
+        </div>
+
+        <div class="form-section" id="secao-devotos" style="display: none;">
+            <h3>Devotos Permitidos</h3>
+            <div id="lista-devotos">
+                <% if (hb && hb.devotos && hb.devotos.length > 0) { %>
+                    <% hb.devotos.forEach(d => { %>
+                    <div class="sub-item-form devoto-item">
+                        <div class="devoto-row"> 
+                            <select name="devoto_tipo[]" style="width: 150px;">
+                                <% ['Raça', 'Classe'].forEach(dvt => { %>
+                                    <option value="<%= dvt %>" <%= (d.tipo === dvt) ? 'selected' : '' %>><%= dvt %></option>
+                                <% }) %>
+                            </select>
+                            <input type="text" name="devoto_nome[]" value="<%= d.valor %>" placeholder="Ex: Humano ou Guerreiro">
+                            <button type="button" onclick="this.parentElement.parentElement.remove()" class="btn-delete-item">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <% }) %>
+                <% } %>
+            </div>
+            <button type="button" onclick="addDevoto()" class="btn-secundario"> + Adicionar Devoto</button>
+        </div>
+
+        <div id="campos-raca" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Deslocamento</label>
+                    <input type="text" name="deslocamento" placeholder="Ex: 9m" value="<%= hb ? hb.deslocamento : '' %>">
+                </div>
+                <div class="form-group">
+                    <label>Tamanho</label>
+                    <select name="tamanho" id="tamSelect" onchange="atualizarInterface()">
+                        <% ['Minúsculo', 'Pequeno', 'Médio', 'Grande', 'Enorme', 'Colossal'].forEach(tam => { %>
+                            <option value="<%= tam %>" <%= (hb && hb.tamanho === tam) ? 'selected' : '' %>><%= tam %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="label-destaque">Modificadores de Atributo</label>
+                <div class="atributos-container">
+                    <% ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'].forEach(attr => { %>
+                        <% let attr_key = attr.toLowerCase(); %>
+                        <div class="atributo-item">
+                            <span><%= attr %></span>
+                            <div class="input-container">
+                                <input type="number" 
+                                    name="attr_<%= attr_key %>" 
+                                    value="<%= (hb && hb.bonusAtributos && hb.bonusAtributos[attr_key] !== undefined) ? hb.bonusAtributos[attr_key] : 0 %>"
+                                    step="1">
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <div id="campos-classe" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Vida Inicial</label>
+                    <input type="number" name="vidaInicial" placeholder="Ex: 20" value="<%= hb ? hb.vidaInicial : '' %>">
+                </div>
+                <div class="form-group">
+                    <label>Vida Por Nível</label>
+                    <input type="number" name="vidaNivel" placeholder="Ex: 5" value="<%= hb ? hb.vidaNivel : '' %>">
+                </div>
+                <div class="form-group">
+                    <label>Mana Por Nível</label>
+                    <input type="number" name="mana" placeholder="Ex: 3" value="<%= hb ? hb.mana : '' %>">
+                </div>
+                <div class="form-group">
+                    <label>Quantidade de Perícias</label>
+                    <input type="number" name="qntPericias" placeholder="Ex: 2" value="<%= hb ? hb.qntPericias : '' %>">
+                </div>
+            </div>
+            <label class="label-destaque">Proficiências</label>
+            <div class="checkbox-grid">
+                <% ['Armas Marciais', 'Armas Exóticas', 'Armas de Fogo', 'Escudos', 'Armaduras Pesadas'].forEach(prof => { %>
+                <label class="checkbox-item">
+                    <input type="checkbox" name="proficiencias[]" value="<%= prof %>" 
+                        <%= (hb && hb.proficiencias && hb.proficiencias.includes(prof)) ? 'checked' : '' %>>
+                    <span><%= prof %></span>
+                </label>
+                <% }) %>
+            </div>
+            <div class="form-group">
+                <label class="label-destaque">Perícias Treinadas</label>
+                <div class="pericias-list-container">
+                    <% pericias.forEach(p => { %>
+                    <label class="checkbox-item pericia-slim pericia-treinada-label">
+                        <input type="checkbox" name="periciasTreinadas[]" value="<%= p %>" class="check-treinada"
+                            onchange="sincronizarPericias()"
+                            <%= (hb && hb.periciasTreinadas && hb.periciasTreinadas.includes(p)) ? 'checked' : '' %>>
+                        <span><%= p %></span>
+                    </label>
+                    <% }) %>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="label-destaque">Perícias Opcionais (Lista de Escolha)</label>
+                <div class="pericias-list-container">
+                    <% pericias.forEach(p => { %>
+                    <label class="checkbox-item pericia-slim pericia-opcional-label" data-pericia="<%= p %>">
+                        <input type="checkbox" name="periciasOpcionais[]" value="<%= p %>" class="check-opcional"
+                            <%= (hb && hb.periciasOpcionais && hb.periciasOpcionais.includes(p)) ? 'checked' : '' %>>
+                        <span><%= p %></span>
+                    </label>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section" id="secao-lista-dinamica" style="display: none;">
+            <h3 id="titulo-dinamico">Habilidades</h3>
+            <div id="container-lista-dinamica">
+                <% 
+                let itens = [];
+                if (categoria === 'origens') {
+                    itens = (hb && hb.beneficios) ? hb.beneficios : [];
+                } else if (categoria === 'divindades') {
+                    itens = (hb && hb.poderes) ? hb.poderes : [];
+                } else if (['racas', 'classes'].includes(categoria)) {
+                    itens = (hb && hb.habilidades) ? hb.habilidades : [];
+                }
+                %>
+
+                <% if (itens && itens.length > 0) { %>
+                    <% itens.forEach(p => { %>
+                    <div class="sub-item-form item-dinamico">
+                        <div class="beneficio-header" style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <select name="poder_tipo[]" class="select-tipo-beneficio" onchange="toggleCamposDinamicos(this)" 
+                                    style="width: 130px; display: <%= categoria === 'origens' ? 'block' : 'none' %>;">
+                                <option value="habilidade" <%= (!p.tipo || p.tipo.toLowerCase() === 'habilidade') ? 'selected' : '' %>>Habilidade</option>
+                                <option value="pericia" <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'selected' : '' %>>Perícia</option>
+                            </select>
+
+                            <input type="text" name="poder_nome[]" value="<%= p.nome %>" 
+                                placeholder="Nome" style="flex: 1; display: <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'none' : 'block' %>;">
+
+                            <% if (categoria === 'origens') { %>
+                            <select name="poder_pericia[]" class="select-pericia" style="flex: 1; display: <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'block' : 'none' %>;">
+                                <% pericias.forEach(pericia => { %>
+                                    <option value="<%= pericia %>" <%= (p.valor === pericia) ? 'selected' : '' %>><%= pericia %></option>
+                                <% }) %>
+                            </select>
+                            <% } %>
+
+                            <button type="button" onclick="this.parentElement.parentElement.remove()" class="btn-delete-item">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        <textarea name="poder_desc[]" placeholder="Descrição..." 
+                                style="display: <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'none' : 'block' %>;"><%= p.descricao %></textarea>
+                    </div>
+                    <% }) %>
+                <% } %>
+            </div>
+            <button type="button" onclick="adicionarItemDinamico()" class="btn-secundario" id="btn-adicionar-geral">
+                + Adicionar
+            </button>
+        </div>
+
+        <div class="form-actions">
+            <a href="/homebrews" class="btn-cancelar">Cancelar</a>
+            <button type="submit" class="btn-salvar">Salvar Alterações</button>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/ed-cr-homebrew.js"></script>
+
+<%- include('partials/rodape') %>

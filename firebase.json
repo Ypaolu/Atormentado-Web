@@ -1,0 +1,21 @@
+{
+  "hosting": {
+    "target": "site-beta",
+    "public": "static",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "function": "api"
+      }
+    ],
+    "cleanUrls": true
+  },
+  "functions": {
+    "source": "functions"
+  }
+}
