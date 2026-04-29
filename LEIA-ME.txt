@@ -1,0 +1,26 @@
+# ATORMENTADO WEB - GUIA DE AMBIENTE LOCAL
+
+## 1. ARQUIVOS NECESSÁRIOS (NÃO ESTÃO NO GIT)
+Os seguintes arquivos devem ser baixados e colocados na pasta /functions:
+- .env
+- ...-firebase-adminsdk.json
+
+## 2. REQUISITOS DO SISTEMA
+- Node.js LTS instalado.
+- Java JRE (necessário para rodar os emuladores do Firebase).
+- Firebase CLI instalado globalmente: npm install -g firebase-tools
+
+## 3. PRIMEIROS PASSOS
+1. Clone o repositório.
+2. Coloque os arquivos citados no item 1 dentro da pasta /functions.
+3. Na pasta raiz, rode: npm install
+4. Entre na pasta /functions e rode: npm install
+5. Autentique no Firebase: firebase login
+6. Selecione o projeto: firebase use --add
+
+## 4. PARA RODAR O PROJETO
+Para testar localmente com emuladores:
+firebase emulators:start
+
+Ou para rodar apenas a API localmente:
+firebase serve
