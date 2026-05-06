@@ -41,7 +41,17 @@
                 <div class="hb-card">
                     <div class="hb-card-header" onclick="toggleCard(this)">
                         <div class="hb-card-title">
-                            <span class="hb-name"><%= hb.nome.toUpperCase() %></span>
+                            <div class="nome-visibilidade">
+                                <span class="hb-name"><%= hb.nome.toUpperCase() %></span>
+                                <% if (hb.publico) %>
+                                <span class="hb-visibilidade">
+                                    <% if (hb.publico === true) { %>
+                                        PÚBLICO
+                                    <% } else { %>
+                                        PRIVADO
+                                    <% } %>
+                                </span>
+                            </div>
                             <span class="hb-subtitle"><%= hb.tipo %></span>
                         </div>
                         <i class="fa-solid fa-chevron-down toggle-icon"></i>

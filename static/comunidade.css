@@ -1,14 +1,12 @@
 .secao-header {
     max-width: 1100px;
-    margin-left: auto;
-    margin-right: auto;
+    margin: 0 auto 10px auto;
     display: flex;
     justify-content: center;
     align-items: center;
     background: #111;
-    padding: 15px 25px;
+    padding: 15px;
     border-radius: 8px;
-    margin-bottom: 20px;
     cursor: pointer;
     transition: background 0.3s;
     position: relative;
@@ -20,11 +18,10 @@
 
 .secao-header h2 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.0rem;
     color: #fff;
     display: flex;
     align-items: center;
-    gap: 15px;
     text-align: center;
 }
 
@@ -37,16 +34,20 @@
 }
 
 .comunidade-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 280px)); 
+    display: flex;     
+    flex-wrap: wrap;         
     justify-content: center;
-    gap: 15px;
-    padding: 20px;
+    gap: 15px;   
+    padding: 25px;
     animation: fadeIn 0.4s ease;
     width: 100%;
+    max-width: 1200px;  
+    margin: 0 auto;     
 }
 
 .card-usuario-comunidade {
+    width: 100%; 
+    max-width: 230px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -55,8 +56,8 @@
     border: 1px solid #333;
     border-radius: 10px;
     padding: 15px;
-    gap: 8px;
-    transition: transform 0.2s;
+    gap: 5px;
+    transition: transform 0.5s;
 }
 
 .header-tier {
@@ -64,10 +65,6 @@
     padding-bottom: 10px;
     border-bottom: 1px solid #333;
     margin-bottom: 5px;
-}
-
-.bloco-visual-comunidade {
-    flex-shrink: 0;
 }
 
 .bloco-tier-central {
@@ -107,19 +104,22 @@
     height: 80%;
     border-radius: 50%;
     object-fit: cover;
+    transform: scale(0.9);
 }
 
 .profile-avatar-placeholder {
     font-size: 65px;
     color: #333;
     z-index: 1;
+    transform: scale(0.9);
+    display: block;
 }
 
 .moldura-overlay-comunidade {
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -59%) scale(1.0); 
+    transform: translate(-50%, -59%) scale(0.9); 
     width: 240px;
     height: 110px;
     z-index: 2;
@@ -129,8 +129,9 @@
 
 .titulos-lista {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     width: 100%;
 }
@@ -153,15 +154,15 @@
     width: fit-content;
 }
 
-.info-usuario-comunidade {
-    flex: 1;
-}
-
 .nome-usuario {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.0rem;
     color: #ffffff;
     font-weight: 600;
+    width: 100%;
+    white-space: nowrap; 
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .tier-usuario {

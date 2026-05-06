@@ -39,7 +39,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -249,11 +249,16 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
     try {
         const snapshotAtivos = await db.collection('usuarios')
             .where('apoiador.ativo', '==', true)
+            .where('email', '!=', 'golinho412@gmail.com' )
             .get();
 
         const snapshotAntigos = await db.collection('usuarios')
             .where('apoiador.ativo', '==', false)
             .where('titulos', 'array-contains', 'Herói do Catarse')
+            .get();
+
+        const snapshotBetaTesters = await db.collection('usuarios')
+            .where('titulos', 'array-contains', 'Beta Tester')
             .get();
 
         const processarDocs = (snapshot) => {
@@ -266,6 +271,9 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
         res.render('comunidade', {
             usuarios: processarDocs(snapshotAtivos),
             antigos: processarDocs(snapshotAntigos),
+            apoiadores: processarDocs(snapshotAtivos),
+            antigos: processarDocs(snapshotAntigos),
+            betaTesters: processarDocs(snapshotBetaTesters),
         });
     } catch (e) {
         console.error("Erro na comunidade:", e);
@@ -296,6 +304,7 @@ app.get('/homebrews', loginObrigatorio, async (req, res) => {
                         tipo: hbDados.tipo || (categoria.charAt(0).toUpperCase() + categoria.slice(1)),
                         descricao: hbDados.descricao || '',
                         id: hbDados.id || '',
+                        publico: hbDados.publico || false,
 
                         tag: hbDados.tag || '',
                         

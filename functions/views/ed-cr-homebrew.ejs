@@ -486,6 +486,17 @@
             </button>
         </div>
 
+        <div class="form-section">
+            <label class="label-destaque">Visibilidade</label>
+            <div class="checkbox-publico-grid">
+                <label class="checkbox-item">
+                    <input type="checkbox" name="publico" value="true" 
+                        <%= (hb && hb.publico) ? 'checked' : '' %>>
+                    <span>Deixar este Homebrew público para a comunidade</span>
+                </label>
+            </div>
+        </div>
+
         <div class="form-actions">
             <a href="/homebrews" class="btn-cancelar">Cancelar</a>
             <button type="submit" class="btn-salvar">Salvar Alterações</button>

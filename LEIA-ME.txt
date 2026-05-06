@@ -18,6 +18,9 @@ Os seguintes arquivos devem ser baixados e colocados na pasta /functions:
 5. Autentique no Firebase: firebase login
 6. Selecione o projeto: firebase use --add
 
+## Se o comando do firebase não funcionar, colocar npx na frente.
+Ex: npx firebase login
+
 ## 4. PARA RODAR O PROJETO
 Para testar localmente com emuladores:
 firebase emulators:start

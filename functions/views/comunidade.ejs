@@ -3,13 +3,13 @@
 <link rel="stylesheet" href="/comunidade.css">
 
 <div class="comunidade-container">
-    <div class="secao-header" onclick="toggleApoiadores()">
+    <div class="secao-header" onclick="toggleSecao('grid-apoiadores', 'seta-apoiadores')">
         <h2>Apoiadores</h2>
         <i class="fa-solid fa-chevron-down toggle-icon" id="seta-apoiadores"></i>
     </div>
 
     <div class="comunidade-grid" id="grid-apoiadores">
-        <% usuarios.forEach(function(user) { %>
+        <% apoiadores.forEach(function(user) { %>
         <div class="card-usuario-comunidade">
             <div class="header-tier">
                 <% if (user.apoiador && user.apoiador.ativo) { %>
@@ -44,7 +44,7 @@
         <% }); %>
     </div>
     
-    <div class="secao-header" onclick="toggleAntigosApoiadores()">
+    <div class="secao-header" onclick="toggleSecao('grid-antigos-apoiadores', 'seta-antigos-apoiadores')">
         <h2>Antigos Apoiadores</h2>
         <i class="fa-solid fa-chevron-down toggle-icon" id="seta-antigos-apoiadores"></i>
     </div>
@@ -52,6 +52,39 @@
     <div class="comunidade-grid" id="grid-antigos-apoiadores">
         <% antigos.forEach(function(user) { %>
             <div class="card-usuario-comunidade antigo-apoiador">
+                <div class="avatar-wrapper-comunidade">
+                    <% if (user.foto) { %>
+                        <img src="<%= user.foto %>" class="profile-image-comunidade">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                    <% } %>
+
+                    <% if (user.moldura) { %>
+                        <img src="/<%= user.moldura %>" class="moldura-overlay-comunidade">
+                    <% } %>
+                </div>
+
+                <h3 class="nome-usuario"><%= user.username %></h3>
+
+                <div class="titulos-lista">
+                    <% if (user.titulos && user.titulos.length > 0) { %>
+                        <% user.titulos.forEach(function(titulo) { %>
+                            <span class="titulo-badge"><%= titulo %></span>
+                        <% }); %>
+                    <% } %>
+                </div>
+            </div>
+        <% }); %>
+    </div>
+
+    <div class="secao-header" onclick="toggleSecao('grid-betatesters', 'seta-betatesters')">
+        <h2>Beta Testers</h2>
+        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-betatesters"></i>
+    </div>
+
+    <div class="comunidade-grid" id="grid-betatesters">
+        <% betaTesters.forEach(function(user) { %>
+            <div class="card-usuario-comunidade beta-tester">
                 <div class="avatar-wrapper-comunidade">
                     <% if (user.foto) { %>
                         <img src="<%= user.foto %>" class="profile-image-comunidade">

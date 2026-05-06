@@ -1,22 +1,11 @@
-function toggleApoiadores() {
-    const grid = document.getElementById('grid-apoiadores');
-    const seta = document.getElementById('seta-apoiadores');
+function toggleSecao(idGrid, idSeta) {
+    const grid = document.getElementById(idGrid);
+    const seta = document.getElementById(idSeta);
     
-    if (grid.style.display === "none") {
-        grid.style.display = "grid";
-        seta.style.transform = "rotate(0deg)";
-    } else {
-        grid.style.display = "none";
-        seta.style.transform = "rotate(-90deg)";
-    }
-}
+    const displayAtual = window.getComputedStyle(grid).display;
 
-function toggleAntigosApoiadores() {
-    const grid = document.getElementById('grid-antigos-apoiadores');
-    const seta = document.getElementById('seta-antigos-apoiadores');
-    
-    if (grid.style.display === "none") {
-        grid.style.display = "grid";
+    if (displayAtual === "none") {
+        grid.style.display = "flex";
         seta.style.transform = "rotate(0deg)";
     } else {
         grid.style.display = "none";
