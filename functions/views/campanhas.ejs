@@ -1,0 +1,56 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/campanhas.css">
+
+<div class="campanhas-wrapper">
+    <div class="campanhas-header-top">
+        <span><%= total %>/3 Campanhas</span>
+        <button class="btn-criar" onclick="abrirModalCriar()">Criar Campanha</button>
+    </div>
+
+    <div class="grid-campanhas">
+        <% if (campanhas && campanhas.length > 0) { %>
+            <% campanhas.forEach(function(cp) { %>
+                <div class="card-campanha" style="background-image: url('<%= cp.capa %>');">
+                    
+                    <div class="card-actions">
+                        <% if (cp.isMestre) { %>
+                            <button class="delete-btn" onclick="confirmarExclusao('<%= cp.id_doc %>')" title="Apagar Campanha">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        <% } else { %>
+                            <button class="exit-btn" onclick="confirmarSaida('<%= cp.id_doc %>')" title="Sair da Campanha">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                            </button>
+                        <% } %>
+                    </div>
+
+                    <div class="info-overlay">
+                        <div class="main-info">
+                            <div class="status-icon">
+                                <% if (cp.isMestre) { %>
+                                    <i class="fa-solid fa-crown mestre-coroa"></i>
+                                <% } else { %>
+                                    <i class="fa-solid fa-user-group jogador-icon"></i>
+                                <% } %>
+                            </div>
+
+                            <div class="text-data">
+                                <h3><%= cp.nome %></h3>
+                                <p><%= cp.qtdJogadores %>/6 Jogadores</p>
+                            </div>
+                        </div>
+
+                        <a href="/jogar/<%= cp.id_doc %>" class="btn-acessar">ACESSAR</a>
+                    </div>
+                </div>
+            <% }); %>
+        <% } else { %>
+            <p class="empty-message">Você ainda não possui nenhuma campanha.</p>
+        <% } %>
+    </div>
+</div>
+
+<script src="/scripts/campanhas.js"></script>
+
+<%- include('partials/rodape') %>

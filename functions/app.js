@@ -187,7 +187,12 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             email: req.session.email,
             nome: dados.username || req.session.nome,
             moldura_atual: dados.moldura || 'assets/molduras/molduraVermelha.png',
-            cores: todasMolduras.filter(m => !m.includes('molduraT') && !m.includes('moldura_insignia_')),
+            cores: todasMolduras.filter(m => 
+                !m.includes('molduraT') && 
+                !m.includes('moldura_insignia_') && 
+                !m.includes('moldura_')
+            ),
+            orgulho: todasMolduras.filter(m => m.includes('moldura_') && !m.includes('moldura_insignia_')),
             catarse: ativo ? todasMolduras.filter(m => {
                 if (!m.includes('molduraT')) return false;
                 const tierM = parseInt(m.split('molduraT')[1][0]);
@@ -201,18 +206,6 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             titulos: listaTitulos,
             tier_original: tierNum,
             texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : ativo ? "Atormentado" : null,
-            
-            cores: todasMolduras.filter(m => !m.includes('molduraT') && !m.includes('moldura_insignia_')),
-            catarse: ativo ? todasMolduras.filter(m => {
-                if (!m.includes('molduraT')) return false;
-                const match = m.match(/molduraT(\d+)/);
-                return match ? tierNum >= parseInt(match[1]) : false;
-            }) : [],
-            insignias: todasMolduras.filter(m => {
-                if (!m.includes('moldura_insignia_')) return false;
-                const nomeInsignia = m.split('moldura_insignia_')[1].replace('.png', '');
-                return insignias.includes(nomeInsignia);
-            }),
         };
 
         res.render('conta', { usuario });
@@ -641,5 +634,152 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         res.status(500).send("Erro ao salvar os dados.");
     }
 });
+
+app.get('/campanhas', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const mestreQuery = db.collection('campanhas').where('mestreId', '==', uid).get();
+        const jogadorQuery = db.collection('campanhas').where(`jogadores.${uid}.id`, '==', uid).get();
+        const [mestreSnapshot, jogadorSnapshot] = await Promise.all([mestreQuery, jogadorQuery]);
+
+        let campanhasMap = new Map();
+
+        const processarDoc = (doc) => {
+            if (!campanhasMap.has(doc.id)) {
+                const cpDados = doc.data();
+                const mapaJogadores = cpDados.jogadores || {};
+                const quantidadeJogadores = Object.keys(mapaJogadores).length;
+                
+                campanhasMap.set(doc.id, {
+                    id_doc: doc.id,
+                    convite: cpDados.convite || 'Inválido',
+                    nome: cpDados.nome || 'Sem nome',
+                    senha: cpDados.senha || 'Inválido',
+                    descricao: cpDados.descricao || '',
+                    id: cpDados.id || '',
+                    jogadores: cpDados.jogadores || {},
+                    mestreId: cpDados.mestreId,
+                    isMestre: cpDados.mestreId === uid,
+                    qtdJogadores: quantidadeJogadores,
+                    capa: cpDados.fotoUrl || '/background.jpg',
+                });
+            }
+        };
+
+        mestreSnapshot.forEach(processarDoc);
+        jogadorSnapshot.forEach(processarDoc);
+
+        const listaCampanhas = Array.from(campanhasMap.values());
+        const total = listaCampanhas.length;
+
+        res.render('campanhas', { 
+            campanhas: listaCampanhas, 
+            total: total 
+        });
+
+    } catch (error) {
+        console.error("Erro ao carregar campanhas:", error);
+        res.status(500).send("Erro ao processar suas Campanhas.");
+    }
+});
+
+app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const idCampanha = req.params.id;        
+	const campanhaRef = db.collection('campanhas').doc(idCampanha);
+        const doc = await campanhaRef.get();
+
+        let listaHomebrews = [];
+
+        if (doc.exists) {
+            const dados = doc.data();
+            const todosHomebrews = dados.homebrews || {};
+
+            Object.entries(todosHomebrews).forEach(([categoria, itensDoTipo]) => {
+                
+                Object.entries(itensDoTipo).forEach(([chaveId, hbDados]) => {
+                    
+                    const homebrew = {
+                        id_doc: chaveId,
+                        categoria_origem: categoria,
+                        nome: hbDados.nome || 'Sem nome',
+                        tipo: hbDados.tipo || (categoria.charAt(0).toUpperCase() + categoria.slice(1)),
+                        descricao: hbDados.descricao || '',
+                        id: hbDados.id || '',
+                        publico: hbDados.publico || false,
+
+                        tag: hbDados.tag || '',
+                        
+                        devotos: hbDados.devotos || [],
+                        obrigacoes: hbDados.obrigacoes || '',
+                        poderes: hbDados.poderes || [],
+
+                        habilidades: hbDados.habilidades || [],
+                        mana: hbDados.mana || 0,
+                        periciasOpcionais: hbDados.periciasOpcionais || [],
+                        periciasTreinadas: hbDados.periciasTreinadas || [],
+                        proficiencias: hbDados.proficiencias || [],
+                        qntPericias: hbDados.qntPericias || 0,
+                        vidaInicial: hbDados.vidaInicial || 0,
+                        vidaNivel: hbDados.vidaNivel || 0,
+
+                        categoria: hbDados.categoria || '',
+                        categoriaItem: hbDados.categoriaItem || '',
+                        categoriaArma: hbDados.categoriaArma || '',
+                        categoriaArmadura: hbDados.categoriaArmadura || '',
+                        espaco: hbDados.espaco || 0,
+                        alcance: hbDados.alcance || '',
+                        bonus: hbDados.bonus || 0,
+                        dano: hbDados.dano || '',
+                        dano2: hbDados.dano2 || '',
+                        dano3: hbDados.dano3 || '',
+                        danoSecundario: hbDados.danoSecundario || '',
+                        empunhadura: hbDados.empunhadura || '',
+                        equipado: hbDados.equipado || false,
+                        margemAmeaca: hbDados.margemAmeaca || 20,
+                        multiplicador: hbDados.multiplicador || 2,
+                        proposito: hbDados.proposito || '',
+                        tipoDano: hbDados.tipoDano || '',
+                        bonusDefesa: hbDados.bonusDefesa || 0,
+                        penalidadeArmadura: hbDados.penalidadeArmadura || 0,
+                        quantidade: hbDados.quantidade || 0,
+
+                        alvo: hbDados.alvo || '',
+                        area: hbDados.area || '',
+                        circulo: hbDados.circulo || '1°',
+                        classificacao: hbDados.classificacao || 'Arcana',
+                        duracao: hbDados.duracao || 'Cena',
+                        efeito: hbDados.efeito || '',
+                        escola: hbDados.escola || 'Abjuração',
+                        execucao: hbDados.execucao || 'Padrão',
+                        resistencia: hbDados.resistencia || 'Nenhuma',
+                        resistenciaQntd: hbDados.resistenciaQntd || 'Parcial',
+
+                        beneficios: hbDados.beneficios || [],
+
+                        bonusAtributos: hbDados.bonusAtributos || {},
+                        deslocamento: hbDados.deslocamento || '9m',
+                        tamanho: hbDados.tamanho || 'Médio',
+                    };
+
+                    listaHomebrews.push(homebrew);
+                });
+            });
+        }
+
+        const total = listaHomebrews.length;
+
+        res.render('homebrews', { 
+            homebrews: listaHomebrews, 
+            total: total ,
+        });
+
+    } catch (error) {
+        console.error("Erro ao carregar homebrews:", error);
+        res.status(500).send("Erro ao processar sua biblioteca de homebrews de sua campanha.");
+    }
+});
+
+
 
 module.exports = app;
