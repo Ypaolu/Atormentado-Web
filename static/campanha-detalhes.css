@@ -1,0 +1,268 @@
+.wrapper-campanha {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 0 20px;
+    color: white;
+}
+
+.header-campanha {
+    display: flex;
+    justify-content: center;
+    align-items: center; 
+    gap: 80px;           
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.capa-campanha-min {
+    width: 350px;       
+    height: 250px;
+    object-fit: cover;
+    border-radius: 5px;
+    flex-shrink: 0;     
+}
+
+.header-texto {
+    display: flex;
+    flex-direction: column;
+}
+
+.header-texto h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.descricao {
+    font-size: 0.8rem;
+    color: #bbb;
+    margin-top: 10px;
+    max-width: 300px;
+}
+
+.abas-navegacao {
+    display: flex;
+    gap: 5px;
+    border-bottom: 1px solid #333;
+    margin-bottom: 30px;
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: #888;
+    padding: 10px 20px;
+    font-family: 'Cinzel', serif;
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: 0.3s;
+    border-bottom: 3px solid transparent;
+}
+
+.tab-btn.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05); 
+    border-bottom: 3px solid #890000;   
+}
+
+.grid-cards { 
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+}
+
+.card-item { 
+    background: rgba(20,20,20,0.8); 
+    padding: 20px 40px;
+    border-radius: 12px; 
+    display: flex; 
+    align-items: center; 
+    min-height: 140px;
+    width: calc(33.333% - 20px); 
+    min-width: 310px;
+    height: auto;
+    gap: 30px; 
+    border: 1px solid #890000;
+    box-sizing: border-box;
+}
+
+.avatar-container { 
+    position: relative; 
+    width: 85px; 
+    height: 85px; 
+    flex-shrink: 0; 
+}
+
+.foto-principal { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: cover; 
+    border-radius: 50%; 
+}
+
+.profile-avatar-placeholder {
+    font-size: 85px;
+    color: #333;
+    z-index: 1;
+    transform: scale(1.0);
+    display: block;
+    flex-shrink: 0; 
+}
+
+.moldura-overlay { 
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -51%) scale(1.05); 
+    width: 200px;
+    height: 140px;
+    z-index: 2;
+    pointer-events: none;
+    object-fit: contain;
+}
+
+.item-info {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    flex-grow: 1; /* Faz o container de texto ocupar todo o resto do card */
+    min-width: 0; /* Importante para evitar que o flexbox quebre textos longos */
+}
+
+.titulos-lista {
+    display: flex;
+    flex-wrap: wrap; 
+    gap: 4px;
+    margin-bottom: 2px;
+}
+
+.titulo-badge {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid #444;
+    color: #aaa;
+    font-size: 0.60rem;
+    padding: 1px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+}
+
+.item-info h4 { 
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    margin: 0; 
+    font-family: 'Cinzel', serif; 
+    color: #fff; 
+}
+
+.sub { 
+    color: #ccc; 
+    font-size: 0.8rem; 
+}
+
+.classes { 
+    font-size: 0.8rem; 
+    color: #ccc; 
+    margin: 5px 0; 
+}
+
+.badge-apoio {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.6rem;
+    font-weight: bold;
+    width: fit-content;
+    margin-top: 2px;
+    align-self: center; 
+    text-transform: uppercase;
+    text-align: center;
+    color: #ffffff !important;
+    border: 1px solid transparent;
+}
+
+.badge-apoio.tier-1 {
+    background: linear-gradient(45deg, #333333, #555555);
+}
+
+.badge-apoio.tier-2 {
+    background: linear-gradient(45deg, #660000, #ff0000);
+}
+
+.badge-apoio.tier-3 {
+    background: linear-gradient(45deg, #440000, #890000);
+    border-color: #ff0000;
+    box-shadow: 0 0 12px rgba(255, 0, 0, 0.4);
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+}
+
+.tab-content { 
+    display: none; 
+}
+
+.tab-content.active { 
+    display: block !important;
+}
+
+@keyframes fadeIn { 
+    from { 
+        opacity: 0; 
+        transform: translateY(10px); 
+    } to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    } 
+}
+
+@media (max-width: 768px) {
+    .header-campanha {
+        flex-direction: column; 
+        text-align: center;     
+        gap: 15px;
+    }
+
+    .capa-campanha-min {
+        width: 100%;          
+        max-width: 400px;     
+        height: auto;
+        aspect-ratio: 16 / 9;  
+    }
+
+    .header-texto h1 {
+        font-size: 2rem;      
+    }
+}
+
+@media (max-width: 480px) {
+    .grid-cards {
+        grid-template-columns: 1fr; 
+    }
+    
+    .card-item {
+        width: 100%;
+        flex-direction: column;  
+        text-align: center;
+        padding: 30px 15px;
+        gap: 15px;
+    }
+    
+    .avatar-container {
+        margin: 0 auto 10px auto; 
+    }
+
+    .moldura-overlay {
+        transform: translate(-50%, -51%) scale(1.05); 
+    }
+
+    .item-info {
+        align-items: center;
+    }
+
+    .titulos-lista {
+        justify-content: center;
+    }
+}

@@ -683,6 +683,47 @@ app.get('/campanhas', loginObrigatorio, async (req, res) => {
     }
 });
 
+app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const uid = req.session.user;
+
+        const campDoc = await db.collection('campanhas').doc(campId).get();
+        if (!campDoc.exists) return res.status(404).send("Campanha não encontrada.");
+        const campanha = campDoc.data();
+        campanha.id_doc = campDoc.id;
+
+        const personagensSnapshot = await db.collection('personagens').where('campanha', '==', campId).get();
+        let listaPersonagens = [];
+        
+        let idsParaBuscar = Object.keys(campanha.jogadores || {});
+
+        personagensSnapshot.forEach(doc => {
+            const p = doc.data();
+            listaPersonagens.push({ id: doc.id, ...p });
+            if (!idsParaBuscar.includes(p.usuario)) idsParaBuscar.push(p.usuario);
+        });
+
+        let dadosUsuarios = {};
+        if (idsParaBuscar.length > 0) {
+            const usersSnap = await db.collection('usuarios').where('__name__', 'in', idsParaBuscar).get();
+            usersSnap.forEach(u => {
+                dadosUsuarios[u.id] = u.data();
+            });
+        }
+
+        res.render('campanha-detalhes', { 
+            campanha, 
+            personagens: listaPersonagens, 
+            usuarios: dadosUsuarios,
+            userAtual: uid
+        });
+    } catch (e) {
+        console.error(e);
+        res.status(500).send("Erro ao abrir campanha.");
+    }
+});
+
 app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
     try {
         const idCampanha = req.params.id;        
