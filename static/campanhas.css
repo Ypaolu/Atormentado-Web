@@ -90,7 +90,7 @@
     background: #b30000;
 }
 
-.btn-criar {
+.btn-add {
     background-color: #890000;
     color: #ffffff;
     border: 2px solid transparent;
@@ -107,7 +107,7 @@
     gap: 8px;
 }
 
-.btn-criar:hover {
+.btn-add:hover {
     background-color: #b30000;
 }
 

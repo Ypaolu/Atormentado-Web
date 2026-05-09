@@ -5,7 +5,13 @@
 <div class="form-container">
     <h2><%= modo === 'editar' ? 'Editar' : 'Criar' %> Homebrew</h2>
 
-    <form action="/salvar-homebrew/<%= categoria %>/<%= id_doc %>" method="POST">
+    <% 
+        let actionUrl = `/salvar-homebrew/${categoria}/${id_doc}`;
+        if (typeof campanhaId !== 'undefined' && campanhaId) {
+            actionUrl += `?campanha=${campanhaId}`;
+        }
+    %>
+    <form action="<%= actionUrl %>" method="POST">
         
         <div class="form-tipo-hb">
             <label>Tipo de Homebrew</label>
@@ -490,15 +496,23 @@
             <label class="label-destaque">Visibilidade</label>
             <div class="checkbox-publico-grid">
                 <label class="checkbox-item">
-                    <input type="checkbox" name="publico" value="true" 
-                        <%= (hb && hb.publico) ? 'checked' : '' %>>
-                    <span>Deixar este Homebrew público para a comunidade</span>
+                    <% if (typeof campanhaId !== 'undefined' && campanhaId) { %>
+                        <input type="checkbox" name="visivel" value="true" <%= (hb && hb.visivel) ? 'checked' : '' %>>
+                        <span>Deixar visível para os jogadores da mesa</span>
+                    <% } else { %>
+                        <input type="checkbox" name="publico" value="true" <%= (hb && hb.publico) ? 'checked' : '' %>>
+                        <span>Deixar este Homebrew público para a comunidade</span>
+                    <% } %>
                 </label>
             </div>
         </div>
 
         <div class="form-actions">
-            <a href="/homebrews" class="btn-cancelar">Cancelar</a>
+            <% if (typeof campanhaId !== 'undefined' && campanhaId) { %>
+                <a href="/homebrews-campanha/<%= campanhaId %>" class="btn-cancelar">Cancelar</a>
+            <% } else { %>
+                <a href="/homebrews" class="btn-cancelar">Cancelar</a>
+            <% } %>
             <button type="submit" class="btn-salvar">Salvar Alterações</button>
         </div>
     </form>

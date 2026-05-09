@@ -92,7 +92,13 @@ function aplicarFiltro(tipo) {
     toggleFiltro();
 }
 
-function deletarHomebrew(categoria, id) {
+function deletarHomebrew(categoria, id, contexto, campanhaId) {
+    let url = `/deletar-homebrew/${categoria}/${id}`;
+    
+    if (contexto === 'campanha') {
+        url += `?campanha=${campanhaId}`;
+    }
+    
     Swal.fire({
         title: 'Tem certeza?',
         text: "Você não poderá reverter isso!",
@@ -106,7 +112,7 @@ function deletarHomebrew(categoria, id) {
         color: '#fff'
     }).then((result) => {
         if (result.isConfirmed) {
-            fetch(`/deletar-homebrew/${categoria}/${id}`, { method: 'POST' })
+            fetch(url, { method: 'POST' })
             .then(response => {
                 if (response.ok) {
                     Swal.fire({

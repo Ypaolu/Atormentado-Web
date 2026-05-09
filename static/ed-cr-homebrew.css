@@ -5,7 +5,6 @@
     background-color: #1a1a1a;
     border-radius: 8px;
     border: 1px solid #333;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
 }
 
 .form-container h2 {
@@ -275,8 +274,6 @@
     transition: transform 0.2s, border-color 0.2s;
     position: relative;
 }
-
-
 
 .devoto-item .devoto-row {
     display: flex;

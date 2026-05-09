@@ -6,6 +6,9 @@ const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
 const { FieldValue } = require('@google-cloud/firestore');
+const Busboy = require('busboy');
+
+const { mapearHomebrew } = require('./utils');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -28,18 +31,56 @@ if (!admin.apps.length) {
 const serviceAccount = require("./atormentado-77fc9-firebase-adminsdk-fbsvc-f9096305f6.json");
 const db = admin.firestore();
 db.settings({ ignoreUndefinedProperties: true });
-
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 app.use(express.static(path.join(__dirname, '../static')));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use((req, res, next) => {
+    if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('multipart/form-data')) {
+        return next();
+    }
+
+    const busboy = Busboy({ headers: req.headers });
+    req.body = req.body || {};
+    req.files = req.files || {};
+
+    busboy.on('field', (fieldname, val) => {
+        req.body[fieldname] = val;
+    });
+
+    busboy.on('file', (fieldname, file, infoOrFilename, encoding, mimetype) => {
+        const filename = typeof infoOrFilename === 'object' ? infoOrFilename.filename : infoOrFilename;
+        const mimeType = typeof infoOrFilename === 'object' ? infoOrFilename.mimeType : mimetype;
+        
+        const buffers = [];
+        file.on('data', (data) => buffers.push(data));
+        file.on('end', () => {
+            req.files[fieldname] = {
+                name: filename,
+                mimetype: mimeType,
+                data: Buffer.concat(buffers) 
+            };
+        });
+    });
+
+    busboy.on('finish', () => {
+        next();
+    });
+
+    if (req.rawBody) {
+        busboy.end(req.rawBody);
+    } else {
+        req.pipe(busboy); 
+    }
+});
+
 app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: false,
+  secure: true,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -277,94 +318,22 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
 app.get('/homebrews', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
-        const userRef = db.collection('usuarios').doc(uid);
-        const doc = await userRef.get();
-
+        const doc = await db.collection('usuarios').doc(uid).get();
         let listaHomebrews = [];
 
         if (doc.exists) {
-            const dados = doc.data();
-            const todosHomebrews = dados.homebrews || {};
-
+            const todosHomebrews = doc.data().homebrews || {};
             Object.entries(todosHomebrews).forEach(([categoria, itensDoTipo]) => {
-                
                 Object.entries(itensDoTipo).forEach(([chaveId, hbDados]) => {
-                    
-                    const homebrew = {
-                        id_doc: chaveId,
-                        categoria_origem: categoria,
-                        nome: hbDados.nome || 'Sem nome',
-                        tipo: hbDados.tipo || (categoria.charAt(0).toUpperCase() + categoria.slice(1)),
-                        descricao: hbDados.descricao || '',
-                        id: hbDados.id || '',
-                        publico: hbDados.publico || false,
-
-                        tag: hbDados.tag || '',
-                        
-                        devotos: hbDados.devotos || [],
-                        obrigacoes: hbDados.obrigacoes || '',
-                        poderes: hbDados.poderes || [],
-
-                        habilidades: hbDados.habilidades || [],
-                        mana: hbDados.mana || 0,
-                        periciasOpcionais: hbDados.periciasOpcionais || [],
-                        periciasTreinadas: hbDados.periciasTreinadas || [],
-                        proficiencias: hbDados.proficiencias || [],
-                        qntPericias: hbDados.qntPericias || 0,
-                        vidaInicial: hbDados.vidaInicial || 0,
-                        vidaNivel: hbDados.vidaNivel || 0,
-
-                        categoria: hbDados.categoria || '',
-                        categoriaItem: hbDados.categoriaItem || '',
-                        categoriaArma: hbDados.categoriaArma || '',
-                        categoriaArmadura: hbDados.categoriaArmadura || '',
-                        espaco: hbDados.espaco || 0,
-                        alcance: hbDados.alcance || '',
-                        bonus: hbDados.bonus || 0,
-                        dano: hbDados.dano || '',
-                        dano2: hbDados.dano2 || '',
-                        dano3: hbDados.dano3 || '',
-                        danoSecundario: hbDados.danoSecundario || '',
-                        empunhadura: hbDados.empunhadura || '',
-                        equipado: hbDados.equipado || false,
-                        margemAmeaca: hbDados.margemAmeaca || 20,
-                        multiplicador: hbDados.multiplicador || 2,
-                        proposito: hbDados.proposito || '',
-                        tipoDano: hbDados.tipoDano || '',
-                        bonusDefesa: hbDados.bonusDefesa || 0,
-                        penalidadeArmadura: hbDados.penalidadeArmadura || 0,
-                        quantidade: hbDados.quantidade || 0,
-
-                        alvo: hbDados.alvo || '',
-                        area: hbDados.area || '',
-                        circulo: hbDados.circulo || '1°',
-                        classificacao: hbDados.classificacao || 'Arcana',
-                        duracao: hbDados.duracao || 'Cena',
-                        efeito: hbDados.efeito || '',
-                        escola: hbDados.escola || 'Abjuração',
-                        execucao: hbDados.execucao || 'Padrão',
-                        resistencia: hbDados.resistencia || 'Nenhuma',
-                        resistenciaQntd: hbDados.resistenciaQntd || 'Parcial',
-
-                        beneficios: hbDados.beneficios || [],
-
-                        bonusAtributos: hbDados.bonusAtributos || {},
-                        deslocamento: hbDados.deslocamento || '9m',
-                        tamanho: hbDados.tamanho || 'Médio',
-                    };
-
-                    listaHomebrews.push(homebrew);
+                    listaHomebrews.push(mapearHomebrew(chaveId, categoria, hbDados, 'usuario'));
                 });
             });
         }
-
-        const total = listaHomebrews.length;
-
         res.render('homebrews', { 
             homebrews: listaHomebrews, 
-            total: total ,
+            total: listaHomebrews.length,
+            contexto: 'usuario'
         });
-
     } catch (error) {
         console.error("Erro ao carregar homebrews:", error);
         res.status(500).send("Erro ao processar sua biblioteca de Homebrews.");
@@ -373,6 +342,7 @@ app.get('/homebrews', loginObrigatorio, async (req, res) => {
 
 app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
+    const campanhaId = req.query.campanha;
     
     const LISTA_PERICIAS = [
         "ACROBACIA+", "ADESTRAMENTO*", "ATLETISMO", "ATUAÇÃO", "CAVALGAR",
@@ -390,14 +360,23 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
             categoria: categoria,
             id_doc: uuidv4(),
             pericias: LISTA_PERICIAS,
-            modo: 'criar'
+            modo: 'criar',
+            campanhaId: campanhaId || null
         });
     }
 
     const uid = req.session.user;
-    const userDoc = await db.collection('usuarios').doc(uid).get();
-    const dadosUsuario = userDoc.data();
-    const homebrewData = dadosUsuario.homebrews?.[categoria]?.[id_doc];
+    let homebrewData = null;
+
+    if (campanhaId) {
+        const campDoc = await db.collection('campanhas').doc(campanhaId).get();
+        const dadosCampanha = campDoc.data() || {};
+        homebrewData = dadosCampanha.homebrews?.[categoria]?.[id_doc];
+    } else {
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dadosUsuario = userDoc.data() || {};
+        homebrewData = dadosUsuario.homebrews?.[categoria]?.[id_doc];
+    }
 
     if (!homebrewData) {
         return res.status(404).send("Homebrew não encontrada");
@@ -408,25 +387,28 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
         categoria: categoria,
         id_doc: id_doc,
         pericias: LISTA_PERICIAS,
-        modo: 'editar'
+        modo: 'editar',
+        campanhaId: campanhaId || null
     });
 });
 
 app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
     const uid = req.session.user;
+    
+    const campanhaId = req.query.campanha; 
 
     try {
-        const userRef = db.collection('usuarios').doc(uid);
-        
+        const refAlvo = campanhaId ? db.collection('campanhas').doc(campanhaId) : db.collection('usuarios').doc(uid);
+    
         const campoParaRemover = `homebrews.${categoria}.${id_doc}`;
-
-        await userRef.update({
+        await refAlvo.update({
             [campoParaRemover]: FieldValue.delete() 
         });
 
-        console.log(`>>> Homebrew ${id_doc} deletada de ${categoria}`);
+        console.log(`>>> Homebrew ${id_doc} deletada de ${categoria} (${campanhaId ? 'Campanha' : 'Usuário'})`);
         res.status(200).json({ status: "sucesso" });
+        
     } catch (error) {
         console.error("Erro ao deletar homebrew:", error);
         res.status(500).json({ erro: error.message });
@@ -440,6 +422,8 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         const formBruto = req.body;
         const { categoria: categoriaAntiga, id_doc } = req.params;
         const novaCat = req.body.nova_categoria;
+
+        const idCampanha = req.query.campanha;
 
         const tiposHb = {
             'habilidades': 'Habilidade',
@@ -457,6 +441,12 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             nome: req.body.nome,
             tipo: novaCat,
         };
+
+        if (idCampanha) {
+            dados.visivel = formBruto.visivel === 'true';
+        } else {
+            dados.publico = formBruto.publico === 'true';
+        }
 
         if (novaCat === 'magias') {
             dados.descricao = formBruto.descricao;
@@ -612,22 +602,24 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             }
         }
 
-        const userRef = db.collection('usuarios').doc(uid);
-        const batch = db.batch();
+        const refAlvo = idCampanha ? db.collection('campanhas').doc(idCampanha) : db.collection('usuarios').doc(uid);
         
         if (novaCat !== categoriaAntiga && id_doc !== 'novo') {
-            await userRef.update({
-            [`homebrews.${categoriaAntiga}.${id_doc}`]: FieldValue.delete(),
-            [`homebrews.${novaCat}.${id_doc}`]: dados
-        });
+            await refAlvo.update({
+                [`homebrews.${categoriaAntiga}.${id_doc}`]: FieldValue.delete(),
+                [`homebrews.${novaCat}.${id_doc}`]: dados
+            });
         } else {
-            const idFinal = id_doc; 
-            await userRef.update({
-                [`homebrews.${novaCat}.${idFinal}`]: dados
+            await refAlvo.update({
+                [`homebrews.${novaCat}.${id_doc}`]: dados
             });
         }
 
-        res.redirect('/homebrews');
+        if (idCampanha) {
+            res.redirect(`/homebrews-campanha/${idCampanha}`);
+        } else {
+            res.redirect('/homebrews');
+        }
 
     } catch (error) {
         console.error("Erro ao salvar homebrew:", error);
@@ -638,7 +630,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
 app.get('/campanhas', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
-        const mestreQuery = db.collection('campanhas').where('mestreId', '==', uid).get();
+        const mestreQuery = db.collection('campanhas').where('mestre.id', '==', uid).get();
         const jogadorQuery = db.collection('campanhas').where(`jogadores.${uid}.id`, '==', uid).get();
         const [mestreSnapshot, jogadorSnapshot] = await Promise.all([mestreQuery, jogadorQuery]);
 
@@ -658,8 +650,7 @@ app.get('/campanhas', loginObrigatorio, async (req, res) => {
                     descricao: cpDados.descricao || '',
                     id: cpDados.id || '',
                     jogadores: cpDados.jogadores || {},
-                    mestreId: cpDados.mestreId,
-                    isMestre: cpDados.mestreId === uid,
+                    isMestre: cpDados.mestre.id === uid,
                     qtdJogadores: quantidadeJogadores,
                     capa: cpDados.fotoUrl || '/background.jpg',
                 });
@@ -724,103 +715,212 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
+app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => {
+    const { id_doc } = req.params;
+    const uid = req.session.user;
+
+    if (id_doc === 'novo') {
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data();
+        const apoiadorData = userData.apoiador || {};
+        const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
+
+        return res.render('ed-cr-campanha', {
+            campanha: null,
+            id_doc: 'novo',
+            modo: 'criar',
+            tier: tierUsuario
+        });
+    }
+
     try {
-        const idCampanha = req.params.id;        
-	const campanhaRef = db.collection('campanhas').doc(idCampanha);
-        const doc = await campanhaRef.get();
+        const campDoc = await db.collection('campanhas').doc(id_doc).get();
+        
+        if (!campDoc.exists) return res.status(404).send("Campanha não encontrada");
+        
+        const campanhaData = campDoc.data();
 
-        let listaHomebrews = [];
-
-        if (doc.exists) {
-            const dados = doc.data();
-            const todosHomebrews = dados.homebrews || {};
-
-            Object.entries(todosHomebrews).forEach(([categoria, itensDoTipo]) => {
-                
-                Object.entries(itensDoTipo).forEach(([chaveId, hbDados]) => {
-                    
-                    const homebrew = {
-                        id_doc: chaveId,
-                        categoria_origem: categoria,
-                        nome: hbDados.nome || 'Sem nome',
-                        tipo: hbDados.tipo || (categoria.charAt(0).toUpperCase() + categoria.slice(1)),
-                        descricao: hbDados.descricao || '',
-                        id: hbDados.id || '',
-                        publico: hbDados.publico || false,
-
-                        tag: hbDados.tag || '',
-                        
-                        devotos: hbDados.devotos || [],
-                        obrigacoes: hbDados.obrigacoes || '',
-                        poderes: hbDados.poderes || [],
-
-                        habilidades: hbDados.habilidades || [],
-                        mana: hbDados.mana || 0,
-                        periciasOpcionais: hbDados.periciasOpcionais || [],
-                        periciasTreinadas: hbDados.periciasTreinadas || [],
-                        proficiencias: hbDados.proficiencias || [],
-                        qntPericias: hbDados.qntPericias || 0,
-                        vidaInicial: hbDados.vidaInicial || 0,
-                        vidaNivel: hbDados.vidaNivel || 0,
-
-                        categoria: hbDados.categoria || '',
-                        categoriaItem: hbDados.categoriaItem || '',
-                        categoriaArma: hbDados.categoriaArma || '',
-                        categoriaArmadura: hbDados.categoriaArmadura || '',
-                        espaco: hbDados.espaco || 0,
-                        alcance: hbDados.alcance || '',
-                        bonus: hbDados.bonus || 0,
-                        dano: hbDados.dano || '',
-                        dano2: hbDados.dano2 || '',
-                        dano3: hbDados.dano3 || '',
-                        danoSecundario: hbDados.danoSecundario || '',
-                        empunhadura: hbDados.empunhadura || '',
-                        equipado: hbDados.equipado || false,
-                        margemAmeaca: hbDados.margemAmeaca || 20,
-                        multiplicador: hbDados.multiplicador || 2,
-                        proposito: hbDados.proposito || '',
-                        tipoDano: hbDados.tipoDano || '',
-                        bonusDefesa: hbDados.bonusDefesa || 0,
-                        penalidadeArmadura: hbDados.penalidadeArmadura || 0,
-                        quantidade: hbDados.quantidade || 0,
-
-                        alvo: hbDados.alvo || '',
-                        area: hbDados.area || '',
-                        circulo: hbDados.circulo || '1°',
-                        classificacao: hbDados.classificacao || 'Arcana',
-                        duracao: hbDados.duracao || 'Cena',
-                        efeito: hbDados.efeito || '',
-                        escola: hbDados.escola || 'Abjuração',
-                        execucao: hbDados.execucao || 'Padrão',
-                        resistencia: hbDados.resistencia || 'Nenhuma',
-                        resistenciaQntd: hbDados.resistenciaQntd || 'Parcial',
-
-                        beneficios: hbDados.beneficios || [],
-
-                        bonusAtributos: hbDados.bonusAtributos || {},
-                        deslocamento: hbDados.deslocamento || '9m',
-                        tamanho: hbDados.tamanho || 'Médio',
-                    };
-
-                    listaHomebrews.push(homebrew);
-                });
-            });
+        if (campanhaData.mestre.id !== uid) {
+            return res.status(403).send("Apenas o mestre pode editar esta campanha.");
         }
 
-        const total = listaHomebrews.length;
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data();
+        const apoiadorData = userData.apoiador || {};
+        const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
 
-        res.render('homebrews', { 
-            homebrews: listaHomebrews, 
-            total: total ,
+        res.render('ed-cr-campanha', {
+            campanha: campanhaData,
+            id_doc: id_doc,
+            modo: 'editar',
+            tier: tierUsuario
         });
-
     } catch (error) {
-        console.error("Erro ao carregar homebrews:", error);
-        res.status(500).send("Erro ao processar sua biblioteca de homebrews de sua campanha.");
+        res.status(500).send("Erro ao carregar campanha.");
     }
 });
 
+app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
+    try {
+        const { id_doc, nome, descricao, fotoUrlExistente } = req.body;
+        const uid = req.session.user;
 
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+
+        let finalId = id_doc;
+        let fotoUrlFinal = fotoUrlExistente || "";
+
+        if (id_doc === 'novo') {
+            const novaCampanha = {
+                nome: nome,
+                descricao: descricao || "",
+                anotacoes: "",    
+                homebrews: {},        
+                jogadores: {},      
+                fotoUrl: "", 
+                mestre: {
+                    id: uid,
+                    nome: userData.username
+                }
+            };
+            const novaCampRef = await db.collection('campanhas').add(novaCampanha);
+            finalId = novaCampRef.id;
+            await novaCampRef.update({ id: finalId });
+        }
+
+        const isTier3 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 3;
+        
+        if (isTier3 && req.files && req.files.fotoCampanha && req.files.fotoCampanha.name) {
+            const file = req.files.fotoCampanha;
+            
+            if (id_doc !== 'novo' && fotoUrlExistente && fotoUrlExistente.includes('firebasestorage')) {
+                try {
+                    const nomeArquivoAntigo = decodeURIComponent(fotoUrlExistente.split('/o/')[1].split('?')[0]);
+                    await admin.storage().bucket().file(nomeArquivoAntigo).delete();
+                } catch (e) { console.error("Erro ao deletar foto antiga:", e.message); }
+            }
+
+            const extensao = file.name.split('.').pop() || 'png';
+            const fileName = `campanhas/${finalId}_${Date.now()}.${extensao}`;
+            const fileUpload = admin.storage().bucket().file(fileName);
+
+            await fileUpload.save(file.data, { metadata: { contentType: file.mimetype } });
+            
+            fotoUrlFinal = `https://firebasestorage.googleapis.com/v0/b/${admin.storage().bucket().name}/o/${encodeURIComponent(fileName)}?alt=media`;
+        }
+
+        const campRef = db.collection('campanhas').doc(finalId);
+
+        if (id_doc !== 'novo') {
+            const campCheck = await campRef.get();
+            if (!campCheck.exists) return res.status(404).send("Campanha não encontrada.");
+            if (campCheck.data().mestre.id !== uid) return res.status(403).send("Acesso negado.");
+        }
+
+        await campRef.update({
+            nome: nome || "Sem Nome",
+            descricao: descricao || "",
+            fotoUrl: fotoUrlFinal
+        });
+
+        res.redirect(`/campanha/${finalId}`);
+
+    } catch (error) {
+        console.error("Erro no salvamento da campanha:", error);
+        res.status(500).send("Erro interno ao salvar os dados da campanha.");
+    }
+});
+
+app.post('/excluir-campanha/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const idCamp = req.params.id;
+        const uid = req.session.user;
+        const campRef = db.collection('campanhas').doc(idCamp);
+        const doc = await campRef.get();
+
+        if (!doc.exists) return res.status(404).json({ erro: "Campanha não encontrada" });
+        if (doc.data().mestre.id !== uid) return res.status(403).json({ erro: "Não autorizado" });
+
+        const dados = doc.data();
+        const batch = db.batch();
+
+        if (dados.fotoUrl && dados.fotoUrl.includes('firebasestorage')) {
+            try {
+                const fileName = decodeURIComponent(dados.fotoUrl.split('/o/')[1].split('?')[0]);
+                await admin.storage().bucket().file(fileName).delete();
+            } catch (e) {
+                console.error("Erro ao deletar arquivo do storage:", e.message);
+            }
+        }
+
+        const personagensSnapshot = await db.collection('personagens').where('campanha', '==', idCamp).get();
+        personagensSnapshot.forEach(pDoc => {
+            batch.update(pDoc.ref, { campanha: FieldValue.delete() });
+        });
+
+        batch.delete(campRef);
+        await batch.commit();
+
+        res.json({ status: "sucesso" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ erro: error.message });
+    }
+});
+
+app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const idCamp = req.params.id;
+        const uid = req.session.user;
+        const batch = db.batch();
+
+        const campRef = db.collection('campanhas').doc(idCamp);
+        batch.update(campRef, {
+            [`jogadores.${uid}`]: FieldValue.delete()
+        });
+
+        const personagemQuery = await db.collection('personagens')
+            .where('usuario', '==', uid)
+            .where('campanha', '==', idCamp)
+            .get();
+
+        personagemQuery.forEach(pDoc => {
+            batch.update(pDoc.ref, { campanha: FieldValue.delete() });
+        });
+
+        await batch.commit();
+        res.json({ status: "sucesso" });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ erro: error.message });
+    }
+});
+
+app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const idCampanha = req.params.id;        
+        const doc = await db.collection('campanhas').doc(idCampanha).get();
+        let listaHomebrews = [];
+
+        if (doc.exists) {
+            const todosHomebrews = doc.data().homebrews || {};
+            Object.entries(todosHomebrews).forEach(([categoria, itensDoTipo]) => {
+                Object.entries(itensDoTipo).forEach(([chaveId, hbDados]) => {
+                    listaHomebrews.push(mapearHomebrew(chaveId, categoria, hbDados, 'campanha'));
+                });
+            });
+        }
+        res.render('homebrews', { 
+            homebrews: listaHomebrews, 
+            total: listaHomebrews.length,
+            contexto: 'campanha',
+            campanhaId: idCampanha
+        });
+    } catch (error) {
+        console.error("Erro ao carregar homebrews:", error);
+        res.status(500).send("Erro ao processar sua biblioteca de Homebrews.");
+    }
+});
 
 module.exports = app;

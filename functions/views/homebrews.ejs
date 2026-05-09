@@ -30,7 +30,12 @@
             </div>
         </div>
 
-        <a href="/editar_criar_homebrew/habilidades/novo" class="btn-add-hb">
+        <% const linkCriar = contexto === 'campanha' 
+            ? `/editar_criar_homebrew/habilidades/novo?campanha=${campanhaId}` 
+            : `/editar_criar_homebrew/habilidades/novo`; 
+        %>
+
+        <a href="<%= linkCriar %>" class="btn-add-hb">
             <i class="fa-solid fa-circle-plus"></i>
         </a>
     </div>
@@ -43,14 +48,18 @@
                         <div class="hb-card-title">
                             <div class="nome-visibilidade">
                                 <span class="hb-name"><%= hb.nome.toUpperCase() %></span>
-                                <% if (hb.publico) %>
-                                <span class="hb-visibilidade">
-                                    <% if (hb.publico === true) { %>
-                                        PÚBLICO
-                                    <% } else { %>
-                                        PRIVADO
-                                    <% } %>
-                                </span>
+                                
+                                <% if (hb.publico !== null) { %>
+                                    <span class="hb-visibilidade">
+                                        <%= hb.publico ? 'PÚBLICO' : 'PRIVADO' %>
+                                    </span>
+                                <% } %>
+
+                                <% if (hb.visivel !== null) { %>
+                                    <span class="hb-visibilidade">
+                                        <%= hb.visivel ? 'VISÍVEL' : 'NÃO VISÍVEL' %>
+                                    </span>
+                                <% } %>
                             </div>
                             <span class="hb-subtitle"><%= hb.tipo %></span>
                         </div>
@@ -219,10 +228,17 @@
                             </div>
 
                         <div class="hb-card-actions">
-                            <a href="/editar_criar_homebrew/<%= hb.categoria_origem %>/<%= hb.id_doc %>" class="btn-action-hb edit">
+                            <% 
+                                let linkEditar = `/editar_criar_homebrew/${hb.categoria_origem}/${hb.id_doc}`;
+                                if (typeof contexto !== 'undefined' && contexto === 'campanha') {
+                                    linkEditar += `?campanha=${campanhaId}`;
+                                }
+                            %>
+                            <a href="<%= linkEditar %>" class="btn-action-hb edit">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </a>
-                            <button class="btn-action-hb delete" onclick="deletarHomebrew('<%= hb.categoria_origem %>', '<%= hb.id_doc %>')">
+
+                            <button class="btn-action-hb delete" onclick="deletarHomebrew('<%= hb.categoria_origem %>', '<%= hb.id_doc %>', '<%= contexto %>', '<%= typeof campanhaId !== 'undefined' ? campanhaId : '' %>')">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>

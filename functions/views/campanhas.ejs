@@ -5,7 +5,7 @@
 <div class="campanhas-wrapper">
     <div class="campanhas-header-top">
         <span><%= total %>/3 Campanhas</span>
-        <button class="btn-criar" onclick="abrirModalCriar()">Criar Campanha</button>
+        <a href="/editar_criar_campanha/novo" class="btn-add">Criar Campanha</a>
     </div>
 
     <div class="grid-campanhas">
@@ -50,6 +50,7 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/campanhas.js"></script>
 
 <%- include('partials/rodape') %>
