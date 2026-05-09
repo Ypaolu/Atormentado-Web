@@ -51,8 +51,35 @@
                     <label>E-MAIL</label>
                     <input type="email" value="<%= usuario.email %>" class="input-perfil input-bloqueado" readonly>
                 </div>
+
+                <div class="info-group checkbox-container">
+                    <input type="checkbox" name="perfil_publico" value="true" id="check-publico" style="width: 20px; height: 20px; cursor: pointer;" <%= usuario.publico ? 'checked' : '' %>>
+                    <label for="check-publico">Deixar perfil público</label>
+                </div>
             </div> 
         </div> 
+
+        <div class="info-group" style="margin-top: 25px; text-align: center;">
+            <label style="text-transform: uppercase;">Molduras Favoritas</label>
+            <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px;">
+                <% for(let i = 0; i < 3; i++) { %>
+                    <% let mDestaque = (usuario.moldurasPublicas && usuario.moldurasPublicas[i]) ? usuario.moldurasPublicas[i] : ''; %>
+                        <div class="slot-moldura <%= mDestaque ? 'preenchido' : 'vazio' %>" id="slot-container-<%= i %>" onclick="abrirModalDestaque(<%= i %>)">
+                            
+                            <div class="btn-remover-destaque" id="btn-remover-<%= i %>" style="display: <%= mDestaque ? 'block' : 'none' %>;" onclick="removerDestaque(event, <%= i %>)">&times;</div>
+
+                            <% if (mDestaque) { %>
+                                <img src="/<%= mDestaque %>" id="preview-destaque-<%= i %>" class="moldura-destaque-img">
+                                <i class="fa-solid fa-plus icone-add-destaque" id="icon-destaque-<%= i %>" style="display: none;"></i>
+                            <% } else { %>
+                                <img src="" id="preview-destaque-<%= i %>" class="moldura-destaque-img" style="display: none;">
+                                <i class="fa-solid fa-plus icone-add-destaque" id="icon-destaque-<%= i %>"></i>
+                            <% } %>   
+                            <input type="hidden" name="moldurasPublicas[]" id="input-destaque-<%= i %>" value="<%= mDestaque %>">
+                        </div>
+                <% } %>
+            </div>
+        </div>
 
         <div class="perfil-acoes">
             <a href="/" class="btn-secundario">Voltar</a>

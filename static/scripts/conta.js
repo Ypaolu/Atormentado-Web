@@ -1,15 +1,55 @@
+let alvoAtual = 'perfil';
+
 function abrirModal() {
-    document.getElementById('modal-molduras').style.display = 'block';
+    alvoAtual = 'perfil';
+    document.getElementById('modal-molduras').style.display = 'flex';
+}
+
+function abrirModalDestaque(index) {
+    alvoAtual = 'destaque-' + index;
+    document.getElementById('modal-molduras').style.display = 'flex';
 }
 
 function fecharModal() {
     document.getElementById('modal-molduras').style.display = 'none';
 }
 
-function selecionarMoldura(caminho) {
-    document.getElementById('moldura-preview').src = "/" + caminho;
-    document.getElementById('input-moldura').value = caminho;
+function selecionarMoldura(m) {
+    if (alvoAtual === 'perfil') {
+        document.getElementById('moldura-preview').src = '/' + m;
+        document.getElementById('input-moldura').value = m;
+    } else {
+        let index = alvoAtual.split('-')[1];
+        
+        let preview = document.getElementById('preview-destaque-' + index);
+        let input = document.getElementById('input-destaque-' + index);
+        let slot = document.getElementById('slot-container-' + index);
+        let icone = document.getElementById('icon-destaque-' + index);
+
+        preview.src = '/' + m;
+        preview.style.display = 'block';
+        input.value = m;
+        slot.classList.remove('vazio');
+        slot.classList.add('preenchido');
+        if(icone) icone.style.display = 'none';
+        document.getElementById('btn-remover-' + index).style.display = 'block';
+    }
     fecharModal();
+}
+
+function removerDestaque(event, index) {
+    event.stopPropagation();
+
+    document.getElementById('input-destaque-' + index).value = '';
+    document.getElementById('preview-destaque-' + index).style.display = 'none';
+    document.getElementById('preview-destaque-' + index).src = '';
+    
+    let slot = document.getElementById('slot-container-' + index);
+    slot.classList.remove('preenchido');
+    slot.classList.add('vazio');
+    
+    document.getElementById('icon-destaque-' + index).style.display = 'block';
+    document.getElementById('btn-remover-' + index).style.display = 'none';
 }
 
 function mudarAba(evt, nomeAba) {

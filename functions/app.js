@@ -228,6 +228,8 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             email: req.session.email,
             nome: dados.username || req.session.nome,
             moldura_atual: dados.moldura || 'assets/molduras/molduraVermelha.png',
+            publico: dados.publico || false,
+            moldurasPublicas: dados.moldurasPublicas || [],
             cores: todasMolduras.filter(m => 
                 !m.includes('molduraT') && 
                 !m.includes('moldura_insignia_') && 
@@ -257,16 +259,19 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
 
 app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const uid = req.session.user;
-    const { username, titulo_selecionado, moldura_selecionada } = req.body;
+    const formBruto = req.body;
 
     try {
-        await db.collection('usuarios').doc(uid).set({
-            username: username,
-            moldura: moldura_selecionada
-        }, { merge: true });
-
-        req.session.nome = username;
-        req.session.moldura = moldura_selecionada;
+        const isPublico = formBruto.perfil_publico === 'true';
+        let moldurasPub = req.body.moldurasPublicas || [];
+        if (!Array.isArray(moldurasPub)) moldurasPub = [moldurasPub];
+        moldurasPub = moldurasPub.filter(m => m !== '');
+        await db.collection('usuarios').doc(uid).update({
+            username: formBruto.username,
+            moldura: formBruto.moldura_selecionada,
+            publico: isPublico,
+            moldurasPublicas: moldurasPub
+        });
 
         res.redirect('/conta');
     } catch (e) {
@@ -295,19 +300,43 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             .where('titulos', 'array-contains', 'Beta Tester')
             .get();
 
+        const snapshotUsuarios = await db.collection('usuarios').get();
+        let homebrewsPublicas = [];
+
+        snapshotUsuarios.forEach(userDoc => {
+            const userData = userDoc.data();
+            const hbs = userData.homebrews || {};
+            const autor = userData.username || "Anônimo";
+
+            Object.keys(hbs).forEach(categoria => {
+                const itens = hbs[categoria];
+                Object.keys(itens).forEach(hbId => {
+                    const hb = itens[hbId];
+                    if (hb.publico === true) {
+                        homebrewsPublicas.push({
+                            ...hb,
+                            id_hb: hbId,
+                            categoria_hb: categoria,
+                            autor_nome: autor
+                        });
+                    }
+                });
+            });
+        });
+
         const processarDocs = (snapshot) => {
             return snapshot.docs.map(doc => ({
                 id: doc.id,
+                hashId: Buffer.from(doc.id).toString('base64url'),
                 ...doc.data()
             }));
         };
 
         res.render('comunidade', {
-            usuarios: processarDocs(snapshotAtivos),
-            antigos: processarDocs(snapshotAntigos),
             apoiadores: processarDocs(snapshotAtivos),
             antigos: processarDocs(snapshotAntigos),
             betaTesters: processarDocs(snapshotBetaTesters),
+            homebrews: homebrewsPublicas
         });
     } catch (e) {
         console.error("Erro na comunidade:", e);
@@ -315,10 +344,84 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
     }
 });
 
+app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const targetId = Buffer.from(req.params.id, 'base64url').toString('utf-8');
+        const userDoc = await db.collection('usuarios').doc(targetId).get();
+        
+        if (!userDoc.exists) {
+            return res.redirect('/comunidade');
+        }
+
+        const dados = userDoc.data();
+
+        if (dados.publico === true) { 
+            const apoiador = dados.apoiador || {};
+            const ativo = apoiador.ativo || false;
+            const tierNum = parseInt(apoiador.tier) || 0;
+
+            const perfil = {
+                foto: dados.foto || null,
+                nome: dados.username || "Jogador",
+                moldura: dados.moldura || 'assets/molduras/molduraVermelha.png',
+                titulos: dados.titulos || [],
+                tier_original: tierNum,
+                moldurasPublicas: dados.moldurasPublicas || [],
+                texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : 
+                             (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : 
+                             ativo ? "Atormentado" : null
+            };
+            res.render('perfil-publico', { perfil });
+        } else {
+            res.redirect('/comunidade'); 
+        }
+    } catch (e) {
+        console.error(e);
+        res.redirect('/comunidade');
+    }
+});
+
+app.post('/copiar-homebrew', loginObrigatorio, async (req, res) => {
+    const uid = req.session.user;
+    const hb = req.body;
+    const categoria = hb.categoria_hb;
+    const idNovo = "copy_" + Date.now();
+
+    const userDoc = await db.collection('usuarios').doc(uid).get();
+    const userData = userDoc.data();
+    const tier = parseInt(userData.apoiador?.tier) || 0;
+
+    let totalAtual = 0;
+        const hbsExistentes = userData.homebrews || {};
+        Object.keys(hbsExistentes).forEach(cat => {
+            totalAtual += Object.keys(hbsExistentes[cat]).length;
+        });
+
+        if (totalAtual >= 30 && tier < 3) {
+            return res.status(403).json({ error: 'limite_atingido' });
+        }
+
+    try {
+        delete hb.id_hb;
+        delete hb.categoria_hb;
+        delete hb.autor_nome;
+        hb.publico = false;
+
+        await db.collection('usuarios').doc(uid).update({
+            [`homebrews.${categoria}.${idNovo}`]: hb
+        });
+
+        res.sendStatus(200);
+    } catch (e) {
+        res.status(500).send(e.message);
+    }
+});
+
 app.get('/homebrews', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const doc = await db.collection('usuarios').doc(uid).get();
+        const userData = doc.data();
         let listaHomebrews = [];
 
         if (doc.exists) {
@@ -332,7 +435,10 @@ app.get('/homebrews', loginObrigatorio, async (req, res) => {
         res.render('homebrews', { 
             homebrews: listaHomebrews, 
             total: listaHomebrews.length,
-            contexto: 'usuario'
+            contexto: 'usuario',
+            usuario: {
+                tier_original: parseInt(userData.apoiador?.tier) || 0
+            }
         });
     } catch (error) {
         console.error("Erro ao carregar homebrews:", error);
@@ -439,7 +545,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
 
         let dados = {
             nome: req.body.nome,
-            tipo: novaCat,
+            tipo: tipoFormatado,
         };
 
         if (idCampanha) {
@@ -630,6 +736,10 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
 app.get('/campanhas', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+
         const mestreQuery = db.collection('campanhas').where('mestre.id', '==', uid).get();
         const jogadorQuery = db.collection('campanhas').where(`jogadores.${uid}.id`, '==', uid).get();
         const [mestreSnapshot, jogadorSnapshot] = await Promise.all([mestreQuery, jogadorQuery]);
@@ -665,7 +775,10 @@ app.get('/campanhas', loginObrigatorio, async (req, res) => {
 
         res.render('campanhas', { 
             campanhas: listaCampanhas, 
-            total: total 
+            total: total ,
+            usuario: {
+                tier_original: parseInt(userData.apoiador?.tier) || 0
+            }
         });
 
     } catch (error) {

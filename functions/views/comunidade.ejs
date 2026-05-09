@@ -3,64 +3,49 @@
 <link rel="stylesheet" href="/comunidade.css">
 
 <div class="comunidade-container">
-    <div class="secao-header" onclick="toggleSecao('grid-apoiadores', 'seta-apoiadores')">
-        <h2>Apoiadores</h2>
-        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-apoiadores"></i>
+
+    <div class="comunidade-toggle-buttons">
+        <button class="btn-toggle active" id="btn-show-usuarios" onclick="alternarComunidade('usuarios')">Usuários</button>
+        <button class="btn-toggle" id="btn-show-homebrews" onclick="alternarComunidade('homebrews')">Homebrews</button>
     </div>
 
-    <div class="comunidade-grid" id="grid-apoiadores">
-        <% apoiadores.forEach(function(user) { %>
-        <div class="card-usuario-comunidade">
-            <div class="header-tier">
-                <% if (user.apoiador && user.apoiador.ativo) { %>
-                    <span class="titulo-tier tier-<%= user.apoiador.tier %>">
-                        <% if (user.apoiador.tier == '1') { %> Atormentado
-                        <% } else if (user.apoiador.tier == '2') { %> Apóstolo da Tempestade
-                        <% } else if (user.apoiador.tier == '3') { %> Lorde da Tempestade
-                        <% } %>
-                    </span>
-                <% } %>
-            </div>
-            <div class="avatar-wrapper-comunidade">
-                <% if (user.foto) { %>
-                    <img src="<%= user.foto %>" class="profile-image-comunidade">
-                <% } else { %>
-                    <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
-                <% } %>
-                <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
-            </div>
-            <h3 class="nome-usuario"><%= user.username %></h3>
-            <div class="titulos-lista">
-                <% if (user.titulos && user.titulos.length > 0) { %>
-                    <% user.titulos.forEach(function(titulo) { %>
-                        <span class="titulo-badge"><%= titulo %></span>
-                    <% }); %>
-                <% } %>
-            </div>
+    <div id="secao-usuarios">
+
+        <div class="secao-header" onclick="toggleSecao('grid-apoiadores', 'seta-apoiadores')">
+            <h2>Apoiadores</h2>
+            <i class="fa-solid fa-chevron-down toggle-icon" id="seta-apoiadores"></i>
         </div>
-        <% }); %>
-    </div>
-    
-    <div class="secao-header" onclick="toggleSecao('grid-antigos-apoiadores', 'seta-antigos-apoiadores')">
-        <h2>Antigos Apoiadores</h2>
-        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-antigos-apoiadores"></i>
-    </div>
 
-    <div class="comunidade-grid" id="grid-antigos-apoiadores">
-        <% antigos.forEach(function(user) { %>
-            <div class="card-usuario-comunidade antigo-apoiador">
-                <div class="avatar-wrapper-comunidade">
-                    <% if (user.foto) { %>
-                        <img src="<%= user.foto %>" class="profile-image-comunidade">
-                    <% } else { %>
-                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+        <div class="comunidade-grid" id="grid-apoiadores">
+            <% apoiadores.forEach(function(user) { %>
+            <div class="card-usuario-comunidade">
+                <div class="header-tier">
+                    <% if (user.apoiador && user.apoiador.ativo) { %>
+                        <span class="titulo-tier tier-<%= user.apoiador.tier %>">
+                            <% if (user.apoiador.tier == '1') { %> Atormentado
+                            <% } else if (user.apoiador.tier == '2') { %> Apóstolo da Tempestade
+                            <% } else if (user.apoiador.tier == '3') { %> Lorde da Tempestade
+                            <% } %>
+                        </span>
                     <% } %>
-
-                    <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
                 </div>
+                <% if (user.publico) { %>
+                    <a href="/perfil/<%= user.hashId %>" class="link-perfil-publico">
+                <% } %>
 
-                <h3 class="nome-usuario"><%= user.username %></h3>
+                    <div class="avatar-wrapper-comunidade">
+                        <% if (user.foto) { %>
+                            <img src="<%= user.foto %>" class="profile-image-comunidade" onerror="this.outerHTML='<i class=\'fa-solid fa-circle-user profile-avatar-placeholder\'></i>'">
+                        <% } else { %>
+                            <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                        <% } %>
+                        <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
+                    </div>
+                    <h3 class="nome-usuario"><%= user.username %></h3>
 
+                <% if (user.publico) { %>
+                    </a>
+                <% } %>
                 <div class="titulos-lista">
                     <% if (user.titulos && user.titulos.length > 0) { %>
                         <% user.titulos.forEach(function(titulo) { %>
@@ -69,38 +54,104 @@
                     <% } %>
                 </div>
             </div>
-        <% }); %>
-    </div>
+            <% }); %>
+        </div>
+        
+        <div class="secao-header" onclick="toggleSecao('grid-antigos-apoiadores', 'seta-antigos-apoiadores')">
+            <h2>Antigos Apoiadores</h2>
+            <i class="fa-solid fa-chevron-down toggle-icon" id="seta-antigos-apoiadores"></i>
+        </div>
 
-    <div class="secao-header" onclick="toggleSecao('grid-betatesters', 'seta-betatesters')">
-        <h2>Beta Testers</h2>
-        <i class="fa-solid fa-chevron-down toggle-icon" id="seta-betatesters"></i>
-    </div>
-
-    <div class="comunidade-grid" id="grid-betatesters">
-        <% betaTesters.forEach(function(user) { %>
-            <div class="card-usuario-comunidade beta-tester">
-                <div class="avatar-wrapper-comunidade">
-                    <% if (user.foto) { %>
-                        <img src="<%= user.foto %>" class="profile-image-comunidade">
-                    <% } else { %>
-                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+        <div class="comunidade-grid" id="grid-antigos-apoiadores">
+            <% antigos.forEach(function(user) { %>
+                <div class="card-usuario-comunidade antigo-apoiador">
+                    <% if (user.publico) { %>
+                        <a href="/perfil/<%= user.hashId %>" class="link-perfil-publico">
                     <% } %>
 
-                    <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
-                </div>
+                        <div class="avatar-wrapper-comunidade">
+                            <% if (user.foto) { %>
+                                <img src="<%= user.foto %>" class="profile-image-comunidade" onerror="this.outerHTML='<i class=\'fa-solid fa-circle-user profile-avatar-placeholder\'></i>'">
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                            <% } %>
+                            <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
+                        </div>
+                        <h3 class="nome-usuario"><%= user.username %></h3>
 
-                <h3 class="nome-usuario"><%= user.username %></h3>
-
-                <div class="titulos-lista">
-                    <% if (user.titulos && user.titulos.length > 0) { %>
-                        <% user.titulos.forEach(function(titulo) { %>
-                            <span class="titulo-badge"><%= titulo %></span>
-                        <% }); %>
+                    <% if (user.publico) { %>
+                        </a>
                     <% } %>
+
+                    <div class="titulos-lista">
+                        <% if (user.titulos && user.titulos.length > 0) { %>
+                            <% user.titulos.forEach(function(titulo) { %>
+                                <span class="titulo-badge"><%= titulo %></span>
+                            <% }); %>
+                        <% } %>
+                    </div>
                 </div>
-            </div>
-        <% }); %>
+            <% }); %>
+        </div>
+
+        <div class="secao-header" onclick="toggleSecao('grid-betatesters', 'seta-betatesters')">
+            <h2>Beta Testers</h2>
+            <i class="fa-solid fa-chevron-down toggle-icon" id="seta-betatesters"></i>
+        </div>
+
+        <div class="comunidade-grid" id="grid-betatesters">
+            <% betaTesters.forEach(function(user) { %>
+                <div class="card-usuario-comunidade beta-tester">
+                    <% if (user.publico) { %>
+                        <a href="/perfil/<%= user.hashId %>" class="link-perfil-publico">
+                    <% } %>
+
+                        <div class="avatar-wrapper-comunidade">
+                            <% if (user.foto) { %>
+                                <img src="<%= user.foto %>" class="profile-image-comunidade" onerror="this.outerHTML='<i class=\'fa-solid fa-circle-user profile-avatar-placeholder\'></i>'">
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                            <% } %>
+                            <img src="/<%= user.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay-comunidade">
+                        </div>
+                        <h3 class="nome-usuario"><%= user.username %></h3>
+
+                    <% if (user.publico) { %>
+                        </a>
+                    <% } %>
+
+                    <div class="titulos-lista">
+                        <% if (user.titulos && user.titulos.length > 0) { %>
+                            <% user.titulos.forEach(function(titulo) { %>
+                                <span class="titulo-badge"><%= titulo %></span>
+                            <% }); %>
+                        <% } %>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+    </div>
+
+    <div id="secao-homebrews" style="display: none;">
+        <div class="comunidade-grid">
+            <% if (homebrews && homebrews.length > 0) { %>
+                <% homebrews.forEach(function(hb) { %>
+                    <div class="card-hb-comunidade">
+                        <div class="hb-tipo-tag"><%= hb.tipo %></div>
+                        <h3 class="hb-nome"><%= hb.nome %></h3>
+                        <p class="hb-autor">Por: <span><%= hb.autor_nome %></span></p>
+                        
+                        <% if (!['origens', 'racas', 'classes', 'divindades'].includes(hb.categoria_hb)) { %>
+                            <p class="hb-resumo"><%= hb.descricao ? hb.descricao.substring(0, 80) + '...' : 'Sem descrição' %></p>
+                        <% } %>
+                        
+                        <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                    </div>
+                <% }); %>
+            <% } else { %>
+                <p class="empty-message">Nenhuma Homebrew Pública na Comunidade!</p>
+            <% } %>
+        </div>
     </div>
 </div>
 

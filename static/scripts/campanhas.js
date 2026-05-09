@@ -1,3 +1,33 @@
+function alertaLimiteCampanha() {
+    Swal.fire({
+        title: '<span style="font-family: \'Cinzel\', serif; color: #fff;">LIMITE ATINGIDO!</span>',
+        html: `
+            <div style="color: #eee; text-align: center; padding: 10px;">
+                <p>Você atingiu o limite de <b>6 campanhas</b>.</p>
+                <p style="margin-top: 15px; font-size: 0.9rem; color: #aaa;">
+                    Para poder criar mais, você pode <b>sair</b> de uma campanha ou 
+                    se tornar um <b>Apóstolo da Tempestade</b> para ter espaço ilimitado!
+                </p>
+            </div>
+        `,
+        background: '#111',
+        icon: 'warning',
+        iconColor: '#890000',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fa-solid fa-heart"></i> Apoiar no Catarse',
+        cancelButtonText: 'Entendido',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        customClass: {
+            popup: 'hb-card-popup'
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.open('https://www.catarse.me/atormentado', '_blank');
+        }
+    });
+}
+
 window.confirmarExclusao = function(id) {
     Swal.fire({
         title: 'Apagar Campanha?',

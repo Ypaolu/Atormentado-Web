@@ -30,14 +30,23 @@
             </div>
         </div>
 
-        <% const linkCriar = contexto === 'campanha' 
-            ? `/editar_criar_homebrew/habilidades/novo?campanha=${campanhaId}` 
-            : `/editar_criar_homebrew/habilidades/novo`; 
+        <%
+            const atingiuLimite = (total >= 30 && usuario.tier_original < 3);
+
+            const linkCriar = contexto === 'campanha' 
+                ? `/editar_criar_homebrew/habilidades/novo?campanha=${campanhaId}` 
+                : `/editar_criar_homebrew/habilidades/novo`; 
         %>
 
-        <a href="<%= linkCriar %>" class="btn-add-hb">
-            <i class="fa-solid fa-circle-plus"></i>
-        </a>
+        <% if (atingiuLimite) { %>
+            <button class="btn-add-hb" onclick="alertaLimiteHomebrew()" style="border: none; cursor: pointer;">
+                <i class="fa-solid fa-circle-plus"></i>
+            </button>
+        <% } else { %>
+            <a href="<%= linkCriar %>" class="btn-add-hb">
+                <i class="fa-solid fa-circle-plus"></i>
+            </a>
+        <% } %>
     </div>
 
     <div class="hb-list" id="listaHomebrews">

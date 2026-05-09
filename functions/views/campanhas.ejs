@@ -4,8 +4,18 @@
 
 <div class="campanhas-wrapper">
     <div class="campanhas-header-top">
-        <span><%= total %>/3 Campanhas</span>
-        <a href="/editar_criar_campanha/novo" class="btn-add">Criar Campanha</a>
+        <span><%= total %>/6 Campanhas</span>
+
+        <%
+            const atingiuLimite = (total >= 6 && usuario.tier_original < 2);
+        %>
+
+        <% if (atingiuLimite) { %>
+            <a onclick="alertaLimiteCampanha()" class="btn-add" style="cursor: pointer;">Criar Campanha</a>
+        <% } else { %>
+            <a href="/editar_criar_campanha/novo" class="btn-add">Criar Campanha</a>
+        <% } %>
+        
     </div>
 
     <div class="grid-campanhas">

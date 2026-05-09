@@ -1,0 +1,80 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/conta.css"> <style>
+    .input-estatico {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        display: block;
+        width: 100%;
+    }
+    .avatar-publico {
+        cursor: default !important;
+    }
+</style>
+
+<section class="perfil-section">
+    <div class="perfil-card">
+        <div class="perfil-flex-container">
+            
+            <div class="perfil-avatar-container">
+                <div class="avatar-wrapper avatar-publico">
+                    <% if (perfil.foto) { %>
+                        <img src="<%= perfil.foto %>" class="profile-image">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user profile-avatar"></i>
+                    <% } %>
+
+                    <img src="/<%= perfil.moldura %>" class="moldura-overlay">
+                </div>
+
+                <% if (perfil.texto_apoio || (perfil.titulos && perfil.titulos.length > 0)) { %>
+                    <div class="badges-container">
+                        <% if (perfil.texto_apoio) { %>
+                            <div class="badge-apoiador tier-<%= perfil.tier_original %>">
+                                <%= perfil.texto_apoio %>
+                            </div>
+                        <% } %>
+                        
+                        <% if (perfil.titulos && perfil.titulos.length > 0) { %>
+                        <div class="lista-titulos-flex">
+                            <% perfil.titulos.forEach(function(titulo) { %>
+                                <span class="badge-titulo-item"><%= titulo %></span>
+                            <% }); %>
+                        </div>
+                        <% } %>
+                    </div>
+                <% } %>
+            </div> 
+
+            <div class="perfil-campos">
+                <div class="info-group">
+                    <label>NOME DE USUÁRIO</label>
+                    <div class="input-estatico"><%= perfil.nome %></div>
+                </div>
+                </div> 
+        </div> 
+
+        <% if (perfil.moldurasPublicas && perfil.moldurasPublicas.length > 0) { %>
+                    <div class="info-group destaque-group" style="margin-top: 25px; text-align: center;">
+                        <label>MOLDURAS FAVORITAS</label>
+                        <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
+                            <% perfil.moldurasPublicas.forEach(function(m) { %>
+                                <div class="slot-moldura preenchido" style="cursor: default;">
+                                    <img src="/<%= m %>" class="moldura-destaque-img">
+                                </div>
+                            <% }); %>
+                        </div>
+                    </div>
+                <% } %>
+
+        <div class="perfil-acoes">
+            <a href="/comunidade" class="btn-secundario">Voltar para Comunidade</a>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/rodape') %>
