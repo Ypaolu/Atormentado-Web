@@ -133,7 +133,37 @@
     </div>
 
     <div id="secao-homebrews" style="display: none;">
+        
+        <div class="hb-toolbar-comunidade">
+            <div class="hb-filter-container" style="position: relative;">
+                <button class="btn-filter-hb" onclick="toggleFiltro()">
+                    <i class="fa-solid fa-filter"></i>
+                </button>
+                <div id="dropdownFiltro" class="hb-dropdown-content" style="display: none; position: absolute; z-index: 100;">
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('todos')">Todos</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('classe')">Classes</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('habilidade')">Habilidades</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('item')">Itens</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('raça')">Raças</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('origem')">Origens</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('divindade')">Divindades</a>
+                    <a href="javascript:void(0)" onclick="aplicarFiltro('magia')">Magias</a>
+                </div>
+            </div>
+            
+            <div class="search-group">
+                <div class="hb-search-bar">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="buscaHomebrew" placeholder="Pesquisar Homebrews por nome, autor, tipo..." oninput="filtrarHomebrews()">
+                </div>
+            </div>
+        </div>
         <div class="comunidade-grid">
+
+            <p id="msg-sem-resultado-hb" class="empty-message" style="display: none; width: 100%;">
+                Nenhuma Homebrew encontrada!            
+            </p>
+
             <% if (homebrews && homebrews.length > 0) { %>
                 <% homebrews.forEach(function(hb) { %>
                     <div class="card-hb-comunidade">

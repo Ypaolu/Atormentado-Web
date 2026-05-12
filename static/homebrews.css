@@ -21,8 +21,8 @@
     flex-shrink: 0;
 }
 
-.btn-filter-hb:hover, .btn-add-hb:hover {
-    color: #cfcfcf;
+.btn-filter-hb:hover, .btn-filter-hb.ativo {
+    color: #890000;
 }
 
 .hb-importants {

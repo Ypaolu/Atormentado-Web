@@ -5,6 +5,12 @@
 <section class="perfil-section">
     <form action="/salvar-perfil" method="POST" class="perfil-card">
         
+        <input type="file" id="avatar-input" accept="image/png, image/jpeg, image/webp">
+                    
+                    <div class="btn-change-photo" title="Alterar foto de perfil" onclick="triggerFileUpload()">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+
         <div class="perfil-flex-container">
             
             <div class="perfil-avatar-container">
@@ -18,7 +24,7 @@
                     <img src="/<%= usuario.moldura_atual %>" 
                          id="moldura-preview" 
                          class="moldura-overlay">
-                         
+
                     <input type="hidden" name="moldura_selecionada" id="input-moldura" value="<%= usuario.moldura_atual %>">
                 </div>
 
@@ -139,6 +145,7 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/conta.js"></script>
 
 <%- include('partials/rodape') %>

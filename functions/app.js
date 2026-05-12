@@ -7,6 +7,8 @@ const path = require('path');
 const fs = require('fs');
 const { FieldValue } = require('@google-cloud/firestore');
 const Busboy = require('busboy');
+const sharp = require('sharp');
+const uuid = require('uuid-v4');
 
 const { mapearHomebrew } = require('./utils');
 
@@ -30,6 +32,7 @@ if (!admin.apps.length) {
 }
 const serviceAccount = require("./atormentado-77fc9-firebase-adminsdk-fbsvc-f9096305f6.json");
 const db = admin.firestore();
+const bucket = admin.storage().bucket();
 db.settings({ ignoreUndefinedProperties: true });
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
@@ -170,7 +173,13 @@ app.post('/login-google', async (req, res) => {
         if (doc.exists) {
             nomeUsuario = dadosBanco.username || nome;
             molduraAtual = dadosBanco.moldura || molduraPadrao;
-            await userRef.update({ foto: fotoPerfil });
+            const fotoAtualBanco = dadosBanco.foto || "";
+            
+            if (fotoAtualBanco.includes("firebasestorage.googleapis.com")) {
+                fotoPerfil = fotoAtualBanco; 
+            } else {
+                await userRef.update({ foto: fotoPerfil });
+            }
         } else {
             await userRef.set({
                 username: nome,
@@ -257,24 +266,112 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
     }
 });
 
+app.post('/upload-avatar', loginObrigatorio, async (req, res) => {
+    try {
+        if (!req.files || !req.files.avatar) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Nenhum arquivo enviado.' });
+        }
+
+        const uid = req.session.user;
+        const file = req.files.avatar;
+
+        const fileName = `avatars/${uid}.png`;
+        const blob = bucket.file(fileName);
+        const accessToken = uuid();
+
+        const blobStream = blob.createWriteStream({
+            metadata: {
+                contentType: 'image/png',
+                metadata: {
+                    firebaseStorageDownloadTokens: accessToken
+                }
+            },
+            public: true,
+            resumable: false
+        });
+
+        blobStream.on('error', (err) => {
+            console.error('Erro no Storage Stream:', err);
+            res.status(500).json({ status: 'erro', mensagem: 'Erro ao enviar para o Storage.' });
+        });
+
+        blobStream.on('finish', async () => {
+            const encodedPath = encodeURIComponent(fileName);
+            const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${accessToken}`;
+
+            try {
+                await db.collection('usuarios').doc(uid).update({
+                    foto: publicUrl
+                });
+
+                req.session.foto = publicUrl;
+
+                console.log(`[AVATAR ATUALIZADO] Usuário ${uid}. Nova URL: ${publicUrl}`);
+                
+                res.status(200).json({ status: 'sucesso', fotoUrl: publicUrl });
+
+            } catch (firestoreError) {
+                console.error('Erro ao atualizar Firestore pós-upload:', firestoreError);
+                res.status(500).json({ status: 'erro', mensagem: 'Foto enviada, mas falha ao salvar no banco.' });
+            }
+        });
+
+        const processedBuffer = await sharp(file.data)
+            .resize(200, 200, { 
+                fit: 'cover',
+                position: 'center'
+            })
+                .png() 
+                .toBuffer();
+
+        blobStream.end(processedBuffer);
+
+    } catch (e) {
+        console.error("Erro geral no upload:", e);
+        res.status(500).json({ status: 'erro', mensagem: e.message });
+    }
+});
+
 app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const uid = req.session.user;
     const formBruto = req.body;
+    const novoUsername = formBruto.username;
 
     try {
         const isPublico = formBruto.perfil_publico === 'true';
         let moldurasPub = req.body.moldurasPublicas || [];
         if (!Array.isArray(moldurasPub)) moldurasPub = [moldurasPub];
         moldurasPub = moldurasPub.filter(m => m !== '');
-        await db.collection('usuarios').doc(uid).update({
-            username: formBruto.username,
+
+        const batch = db.batch();
+
+        const userRef = db.collection('usuarios').doc(uid);
+        batch.update(userRef, {
+            username: novoUsername,
             moldura: formBruto.moldura_selecionada,
             publico: isPublico,
             moldurasPublicas: moldurasPub
         });
 
+        const mestreQuery = await db.collection('campanhas').where('mestre.id', '==', uid).get();
+        mestreQuery.forEach(doc => {
+            batch.update(doc.ref, {
+                'mestre.nome': novoUsername
+            });
+        });
+
+        const jogadorQuery = await db.collection('campanhas').where(`jogadores.${uid}.id`, '==', uid).get();
+        jogadorQuery.forEach(doc => {
+            batch.update(doc.ref, {
+                [`jogadores.${uid}.nome`]: novoUsername
+            });
+        });
+
+        await batch.commit();
+
         res.redirect('/conta');
     } catch (e) {
+        console.error("Erro ao salvar perfil e atualizar campanhas:", e);
         res.status(500).send("Erro ao salvar: " + e.message);
     }
 });
@@ -371,7 +468,32 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                              (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : 
                              ativo ? "Atormentado" : null
             };
-            res.render('perfil-publico', { perfil });
+
+            let homebrewsPublicas = [];
+            const mapeamentoTipos = {
+                'classes': 'Classe', 'racas': 'Raça', 'origens': 'Origem',
+                'divindades': 'Divindade', 'poderes': 'Poder', 'magias': 'Magia',
+                'itens': 'Item', 'habilidades': 'Habilidade', 'doencas': 'Doença',
+                'venenos': 'Veneno', 'ameacas': 'Ameaça'
+            };
+
+            if (dados.homebrews) {
+                Object.keys(dados.homebrews).forEach(categoria => {
+                    const hbsCategoria = dados.homebrews[categoria];
+                    Object.keys(hbsCategoria).forEach(idHb => {
+                        const hb = hbsCategoria[idHb];
+                        if (hb.publico === true) {
+                            hb.id_hb = idHb;
+                            hb.categoria_hb = categoria;
+                            hb.tipo = mapeamentoTipos[categoria] || 'Homebrew';
+                            hb.autor_nome = perfil.nome; 
+                            homebrewsPublicas.push(hb);
+                        }
+                    });
+                });
+            }
+
+            res.render('perfil-publico', { perfil, homebrews: homebrewsPublicas });
         } else {
             res.redirect('/comunidade'); 
         }
@@ -584,7 +706,9 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             dados.equipado = false;
             dados.descricao = formBruto.descricao;
 
-            const camposObrigatorios = ['espaco'];
+            dados.espaco = parseFloat(formBruto.espaco) || 0;
+
+            const camposObrigatorios = [];
 
             const dicionarioCampos = {
                 'Armas': ['categoriaArma', 'proposito', 'empunhadura', 'alcance', 'dano', 'danoSecundario', 'tipoDano', 'margemAmeaca', 'multiplicador', 'bonus'],
@@ -802,6 +926,10 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
         
         let idsParaBuscar = Object.keys(campanha.jogadores || {});
 
+        if (campanha.mestre && campanha.mestre.id && !idsParaBuscar.includes(campanha.mestre.id)) {
+            idsParaBuscar.push(campanha.mestre.id);
+        }
+
         personagensSnapshot.forEach(doc => {
             const p = doc.data();
             listaPersonagens.push({ id: doc.id, ...p });
@@ -812,7 +940,10 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
         if (idsParaBuscar.length > 0) {
             const usersSnap = await db.collection('usuarios').where('__name__', 'in', idsParaBuscar).get();
             usersSnap.forEach(u => {
-                dadosUsuarios[u.id] = u.data();
+                let userData = u.data();
+                userData.hashId = Buffer.from(u.id).toString('base64url');
+                
+                dadosUsuarios[u.id] = userData;
             });
         }
 

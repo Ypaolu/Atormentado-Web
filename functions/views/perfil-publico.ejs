@@ -1,25 +1,17 @@
 <%- include('partials/cabecalho') %>
 
-<link rel="stylesheet" href="/conta.css"> <style>
-    .input-estatico {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        color: #fff;
-        padding: 12px;
-        border-radius: 8px;
-        font-size: 1.1rem;
-        display: block;
-        width: 100%;
-    }
-    .avatar-publico {
-        cursor: default !important;
-    }
-</style>
+<link rel="stylesheet" href="/conta.css">
+<link rel="stylesheet" href="/comunidade.css"> 
+<link rel="stylesheet" href="/perfil-publico.css"> 
 
 <section class="perfil-section">
     <div class="perfil-card">
+        
+        <a href="javascript:history.back()" class="btn-voltar-topo" title="Voltar">
+            <i class="fa-solid fa-arrow-left"></i>
+        </a>
+
         <div class="perfil-flex-container">
-            
             <div class="perfil-avatar-container">
                 <div class="avatar-wrapper avatar-publico">
                     <% if (perfil.foto) { %>
@@ -55,26 +47,49 @@
                     <label>NOME DE USUÁRIO</label>
                     <div class="input-estatico"><%= perfil.nome %></div>
                 </div>
-                </div> 
+            </div> 
         </div> 
 
         <% if (perfil.moldurasPublicas && perfil.moldurasPublicas.length > 0) { %>
-                    <div class="info-group destaque-group" style="margin-top: 25px; text-align: center;">
-                        <label>MOLDURAS FAVORITAS</label>
-                        <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
-                            <% perfil.moldurasPublicas.forEach(function(m) { %>
-                                <div class="slot-moldura preenchido" style="cursor: default;">
-                                    <img src="/<%= m %>" class="moldura-destaque-img">
-                                </div>
-                            <% }); %>
+            <div class="info-group destaque-group" style="margin-top: 25px; text-align: center;">
+                <label>MOLDURAS FAVORITAS</label>
+                <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
+                    <% perfil.moldurasPublicas.forEach(function(m) { %>
+                        <div class="slot-moldura preenchido" style="cursor: default;">
+                            <img src="/<%= m %>" class="moldura-destaque-img">
                         </div>
-                    </div>
-                <% } %>
+                    <% }); %>
+                </div>
+            </div>
+        <% } %>
 
-        <div class="perfil-acoes">
-            <a href="/comunidade" class="btn-secundario">Voltar para Comunidade</a>
+        <div class="secao-homebrews-perfil">
+            <h3 class="titulo-secao">HOMEBREWS PÚBLICAS</h3>
+            
+            <div class="comunidade-grid">
+                <% if (homebrews && homebrews.length > 0) { %>
+                    <% homebrews.forEach(function(hb) { %>
+                        <div class="card-hb-comunidade">
+                            <div class="hb-tipo-tag"><%= hb.tipo %></div>
+                            <h3 class="hb-nome"><%= hb.nome %></h3>
+                            <p class="hb-autor">Por: <span><%= hb.autor_nome %></span></p>
+                            
+                            <% if (!['origens', 'racas', 'classes', 'divindades'].includes(hb.categoria_hb)) { %>
+                                <p class="hb-resumo"><%= hb.descricao ? hb.descricao.substring(0, 80) + '...' : 'Sem descrição' %></p>
+                            <% } %>
+                            
+                            <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                        </div>
+                    <% }); %>
+                <% } else { %>
+                    <p class="empty-message" style="text-align: center; width: 100%; color: #aaa;">Nenhuma Homebrew Pública na Comunidade.</p>
+                <% } %>
+            </div>
         </div>
     </div>
 </section>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/comunidade.js"></script> 
 
 <%- include('partials/rodape') %>

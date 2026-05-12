@@ -25,77 +25,140 @@
     <div class="abas-navegacao">
         <button class="tab-btn active" onclick="switchTab(event, 'aba-personagens')">Personagens</button>
         <button class="tab-btn" onclick="switchTab(event, 'aba-jogadores')">Jogadores</button>
+        <button class="tab-btn" onclick="switchTab(event, 'aba-mestre')">Mestre</button>
     </div>
 
     <div id="aba-personagens" class="tab-content active">
         <div class="grid-cards">
-            <% personagens.forEach(p => { 
-                const dono = usuarios[p.usuario] || {}; 
-            %>
-                <div class="card-item">
-                    <div class="avatar-container">
-                        <% if (p.fotoUrl) { %>
-                            <img src="<%= p.fotoUrl %>" class="foto-principal">
-                        <% } else { %>
-                            <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
-                        <% } %>
-                        <img src="/<%= p.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
-                    </div>
-                    <div class="item-info">
-                        <h4><%= p.nome %></h4>
-                        <span class="sub"><%= p.raca %></span>
-                        <div class="classes">
-                            <% 
-                                let todasClasses = [p.classe]; 
-                                
-                                if (p.multiclasses && p.multiclasses.length > 0) {
-                                    p.multiclasses.forEach(c => {
-                                        todasClasses.push(c.classe);
-                                    });
-                                }
-                            %>
-                            <span><%= todasClasses.join(', ') %></span>
+            <% if (personagens && personagens.length > 0) { %>
+                <% personagens.forEach(p => { 
+                    const dono = usuarios[p.usuario] || {}; 
+                %>
+                    <div class="card-item">
+                        <div class="avatar-container">
+                            <% if (p.fotoUrl) { %>
+                                <img src="<%= p.fotoUrl %>" class="foto-principal">
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                            <% } %>
+                            <img src="/<%= p.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
                         </div>
-                        <small><%= dono.username || 'Desconhecido' %></small>
+                        <div class="item-info">
+                            <h4><%= p.nome %></h4>
+                            <span class="sub"><%= p.raca %></span>
+                            <div class="classes">
+                                <% 
+                                    let todasClasses = [p.classe]; 
+                                    
+                                    if (p.multiclasses && p.multiclasses.length > 0) {
+                                        p.multiclasses.forEach(c => {
+                                            todasClasses.push(c.classe);
+                                        });
+                                    }
+                                %>
+                                <span><%= todasClasses.join(', ') %></span>
+                            </div>
+                            <small><%= dono.username || 'Desconhecido' %></small>
+                        </div>
                     </div>
-                </div>
-            <% }) %>
+                <% }) %>
+            <% } else { %>
+                <p class="empty-message">Nenhum Personagem na Campanha</p>
+            <% } %>
         </div>
     </div>
 
     <div id="aba-jogadores" class="tab-content">
         <div class="grid-cards">
-            <% Object.keys(campanha.jogadores).forEach(idJ => { 
-                const u = usuarios[idJ] || {};
-                const tierOriginal = parseInt(u.apoiador?.tier) || 0;
-                const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
-            %>
-                <div class="card-item">
-                    <div class="avatar-container">
-                        <% if (u.foto) { %>
-                            <img src="<%= u.foto %>" class="foto-principal">
-                        <% } else { %>
-                            <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
-                        <% } %>
-                        <img src="/<%= u.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
-                    </div>
-                    <div class="item-info">
-                        <h4><%= u.username || 'Usuário' %></h4>
-                        <div class="titulos-lista">
-                            <% if (u.titulos && u.titulos.length > 0) { %>
-                                <% u.titulos.forEach(function(titulo) { %>
-                                    <span class="titulo-badge"><%= titulo %></span>
-                                <% }); %>
+            <% if (campanha.jogadores && Object.keys(campanha.jogadores).length > 0) { %>
+                <% Object.keys(campanha.jogadores).forEach(idJ => { 
+                    const u = usuarios[idJ] || {};
+                    const tierOriginal = parseInt(u.apoiador?.tier) || 0;
+                    const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
+                %>
+                    <div class="card-item">
+                        <% if (u.publico) { %><a href="/perfil/<%= u.hashId %>" class="link-perfil-publico"><% } %>
+                        <div class="avatar-container">
+                            <% if (u.foto) { %>
+                                <img src="<%= u.foto %>" class="foto-principal">
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                            <% } %>
+                            <img src="/<%= u.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
+                        </div>
+                        <% if (u.publico) { %></a><% } %>
+
+                        <div class="item-info">
+                            <% if (u.publico) { %><a href="/perfil/<%= u.hashId %>" class="link-perfil-publico" style="text-decoration: none; color: inherit;"><% } %>
+                            <h4><%= u.username || 'Usuário' %></h4>
+                            <% if (u.publico) { %></a><% } %>
+
+                            <div class="titulos-lista">
+                                <% if (u.titulos && u.titulos.length > 0) { %>
+                                    <% u.titulos.forEach(function(titulo) { %>
+                                        <span class="titulo-badge"><%= titulo %></span>
+                                    <% }); %>
+                                <% } %>
+                            </div>
+                            <% if (textoApoio) { %>
+                                <span class="badge-apoio tier-<%= u.apoiador?.tier %>">
+                                    <%= textoApoio %>
+                                </span>
                             <% } %>
                         </div>
-                        <% if (textoApoio) { %>
-                            <span class="badge-apoio tier-<%= u.apoiador?.tier %>">
-                                <%= textoApoio %>
-                            </span>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <p class="empty-message">Nenhum Jogador na Campanha</p>
+            <% } %>
+        </div>
+    </div>
+
+    <div id="aba-mestre" class="tab-content">
+        <div style="display: flex; justify-content: center; width: 100%; padding-top: 20px;">
+            
+            <% 
+                const idMestre = campanha.mestre.id;
+                const u = usuarios[idMestre] || {};
+                const tierOriginal = parseInt(u.apoiador?.tier) || 0;
+                const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : 
+                                   (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : 
+                                   u.apoiador?.ativo ? "Atormentado" : null;
+            %>
+            
+            <div class="card-item-mestre" style="max-width: 400px; width: 100%;">
+                
+                <% if (u.publico) { %><a href="/perfil/<%= u.hashId %>" class="link-perfil-publico"><% } %>
+                <div class="avatar-container">
+                    <% if (u.foto) { %>
+                        <img src="<%= u.foto %>" class="foto-principal">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                    <% } %>
+                    <img src="/<%= u.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
+                </div>
+                <% if (u.publico) { %></a><% } %>
+                
+                <div class="item-info">
+                    <% if (u.publico) { %><a href="/perfil/<%= u.hashId %>" class="link-perfil-publico" style="text-decoration: none; color: inherit;"><% } %>
+                    <h4><%= u.username || campanha.mestre.nome || 'Mestre' %></h4>
+                    <% if (u.publico) { %></a><% } %>
+
+                    <div class="titulos-lista">
+                        <% if (u.titulos && u.titulos.length > 0) { %>
+                            <% u.titulos.forEach(function(titulo) { %>
+                                <span class="titulo-badge"><%= titulo %></span>
+                            <% }); %>
                         <% } %>
                     </div>
+                    
+                    <% if (textoApoio) { %>
+                        <span class="badge-apoio tier-<%= u.apoiador?.tier %>">
+                            <%= textoApoio %>
+                        </span>
+                    <% } %>
                 </div>
-            <% }) %>
+            </div>
         </div>
     </div>
 </div>

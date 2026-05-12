@@ -1,0 +1,41 @@
+.input-estatico {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        display: block;
+        width: 100%;
+    }
+    .avatar-publico {
+        cursor: default !important;
+    }
+    .perfil-card {
+        position: relative;
+    }
+    .btn-voltar-topo {
+        position: absolute;
+        top: 25px;
+        left: 25px;
+        color: #888;
+        font-size: 1.5rem;
+        transition: 0.3s;
+    }
+    .btn-voltar-topo:hover {
+        color: #fff;
+        transform: scale(1.1);
+    }
+    .secao-homebrews-perfil {
+        margin-top: 40px;
+        padding-top: 25px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        width: 100%;
+    }
+    .secao-homebrews-perfil h3.titulo-secao {
+        text-align: center;
+        font-family: 'Cinzel', serif;
+        color: #fff;
+        margin-bottom: 20px;
+        letter-spacing: 1px;
+    }

@@ -110,11 +110,26 @@
     border-radius: 12px; 
     display: flex; 
     align-items: center; 
-    min-height: 140px;
+    min-height: 160px;
     width: calc(33.333% - 20px); 
     min-width: 310px;
     height: auto;
     gap: 30px; 
+    border: 1px solid #890000;
+    box-sizing: border-box;
+}
+
+.card-item-mestre { 
+    background: rgba(20,20,20,0.8); 
+    padding: 50px 50px 50px;
+    border-radius: 12px; 
+    display: flex; 
+    align-items: center; 
+    min-height: 160px;
+    width: calc(33.333% - 20px); 
+    min-width: 310px;
+    height: auto;
+    gap: 45px;
     border: 1px solid #890000;
     box-sizing: border-box;
 }
@@ -157,9 +172,9 @@
 .item-info {
     display: flex;
     flex-direction: column;
-    padding: 10px;
     flex-grow: 1;
     min-width: 0;
+    align-items: flex-start;
 }
 
 .titulos-lista {
@@ -201,13 +216,12 @@
 }
 
 .badge-apoio {
-    padding: 2px 8px;
-    border-radius: 4px;
+    padding: 2px 7px;
+    border-radius: 3px;
     font-size: 0.6rem;
     font-weight: bold;
     width: fit-content;
     margin-top: 2px;
-    align-self: center; 
     text-transform: uppercase;
     text-align: center;
     color: #ffffff !important;

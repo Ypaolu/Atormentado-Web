@@ -273,3 +273,73 @@ function toggleSecao(idGrid, idSeta) {
         seta.style.transform = "rotate(-90deg)";
     }
 }
+
+let filtroAtualHb = 'todos';
+
+function toggleFiltro() {
+    const dropdown = document.getElementById("dropdownFiltro");
+    dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+}
+
+function aplicarFiltro(tipo) {
+    filtroAtualHb = tipo.toLowerCase();
+    document.getElementById("dropdownFiltro").style.display = "none";
+    
+    const btnFiltro = document.querySelector('.btn-filter-hb');
+    if (btnFiltro) {
+        if (filtroAtualHb !== 'todos') {
+            btnFiltro.classList.add('ativo');
+        } else {
+            btnFiltro.classList.remove('ativo');
+        }
+    }
+
+    filtrarHomebrews();
+}
+
+function filtrarHomebrews() {
+    const inputBusca = document.getElementById("buscaHomebrew").value.toLowerCase();
+    const cards = document.querySelectorAll("#secao-homebrews .card-hb-comunidade");
+    
+    let cardsVisiveis = 0;
+
+    cards.forEach(card => {
+        const nomeEl = card.querySelector(".hb-nome");
+        const autorEl = card.querySelector(".hb-autor span");
+        const tipoEl = card.querySelector(".hb-tipo-tag");
+
+        const nome = nomeEl ? nomeEl.textContent.toLowerCase() : "";
+        const autor = autorEl ? autorEl.textContent.toLowerCase() : "";
+        const tipoNoCard = tipoEl ? tipoEl.textContent.toLowerCase() : "";
+        
+        const textoBuscaCard = nome + " " + autor + " " + tipoNoCard;
+        
+        const passouNaBusca = textoBuscaCard.includes(inputBusca);
+        const passouNoFiltro = (filtroAtualHb === 'todos') || (tipoNoCard.includes(filtroAtualHb));
+
+        if (passouNaBusca && passouNoFiltro) {
+            card.style.display = "flex"; 
+            cardsVisiveis++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    const msgVazio = document.getElementById("msg-sem-resultado-hb");
+    if (msgVazio) {
+        if (cardsVisiveis === 0 && cards.length > 0) {
+            msgVazio.style.display = "block";
+        } else {
+            msgVazio.style.display = "none";
+        }
+    }
+}
+
+window.addEventListener('click', function(event) {
+    if (!event.target.closest('.hb-filter-container')) {
+        const dropdown = document.getElementById("dropdownFiltro");
+        if (dropdown && dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        }
+    }
+});

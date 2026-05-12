@@ -71,3 +71,95 @@ window.onclick = function(event) {
         fecharModal();
     }
 }
+
+function triggerFileUpload() {
+    document.getElementById('avatar-input').click();
+}
+
+document.getElementById('avatar-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Arquivo inválido',
+            text: 'Por favor, selecione uma imagem (PNG, JPG ou WEBP).',
+            background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000'
+        });
+        this.value = '';
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) { 
+        Swal.fire({
+            icon: 'error',
+            title: 'Arquivo muito grande',
+            text: 'A imagem deve ter no máximo 2MB.',
+            background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000'
+        });
+        this.value = '';
+        return;
+    }
+
+    Swal.fire({
+        title: 'Enviando imagem...',
+        text: 'Aguarde enquanto processamos seu novo avatar.',
+        background: '#1e1e1e', color: '#fff',
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    fetch('/upload-avatar', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'sucesso') {
+            const fotoUrl = data.fotoUrl;
+            const imgPreview = document.getElementById('profile-preview');
+            const placeholder = document.getElementById('profile-placeholder');
+
+            if (imgPreview) {
+                imgPreview.src = fotoUrl;
+            } else if (placeholder) {
+                const newImg = document.createElement('img');
+                newImg.src = fotoUrl;
+                newImg.className = 'profile-image';
+                newImg.id = 'profile-preview';
+                placeholder.parentNode.replaceChild(newImg, placeholder);
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Avatar atualizado!',
+                text: 'Sua nova foto de perfil já está ativa.',
+                background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000',
+                timer: 2000, timerProgressBar: true
+            }).then(() => {
+                window.location.reload();
+            });
+        } else {
+            throw new Error(data.mensagem || 'Falha desconhecida no upload.');
+        }
+    })
+    .catch(error => {
+        console.error('Erro no upload:', error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Erro no upload',
+            text: error.message || 'Houve uma falha ao enviar sua imagem. Tente novamente.',
+            background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000'
+        });
+    })
+    .finally(() => {
+        this.value = ''; 
+    });
+});

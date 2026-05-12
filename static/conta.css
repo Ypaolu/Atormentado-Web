@@ -47,6 +47,38 @@
     min-width: 250px;
 }
 
+#avatar-input {
+    display: none;
+}
+
+.btn-change-photo {
+    position: relative;
+    top: 5px; 
+    left: 5px;
+    background-color: #890000;
+    color: #fff;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+    border: 2px solid #1a1a1a;
+}
+
+.btn-change-photo:hover {
+    background-color: #a50000;
+    transform: scale(1.1);
+}
+
+.moldura-overlay {
+    pointer-events: none; 
+}
+
 .perfil-campos {
     flex: 1;
     max-width: 450px;
