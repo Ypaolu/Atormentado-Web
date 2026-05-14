@@ -7,7 +7,7 @@
         <section class="botoes-campanhas">
             <a href="/editar_criar_campanha/<%= campanha.id_doc %>" class="btn-campanha">Editar Campanha</a>
             <a href="/homebrews-campanha/<%= campanha.id_doc %>" class="btn-campanha">Homebrews</a>
-            <a href="/manutencao" class="btn-campanha">Escudo do Mestre</a>
+            <a href="/escudo_mestre/<%= campanha.id_doc %>" class="btn-campanha">Escudo do Mestre</a>
         </section>
      <% } %>
 
@@ -163,6 +163,6 @@
     </div>
 </div>
 
-<script src="/scripts/campanha-detalhes.js"></script>
+<script src="/scripts/switchTab.js"></script>
 
 <%- include('partials/rodape') %>

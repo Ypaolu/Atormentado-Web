@@ -22,7 +22,8 @@ if (!admin.apps.length) {
         try {
             const serviceAccount = require("./atormentado-77fc9-firebase-adminsdk-fbsvc-f9096305f6.json");
             admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount)
+                credential: admin.credential.cert(serviceAccount),
+                storageBucket: "atormentado-77fc9.firebasestorage.app"
             });
         } catch (e) {
             console.error("Rodando sem JSON local. Se estiver no deploy, tudo ok.");
@@ -83,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -1001,6 +1002,80 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
         });
     } catch (error) {
         res.status(500).send("Erro ao carregar campanha.");
+    }
+});
+
+app.get('/escudo_mestre/:id', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const uid = req.session.user;
+
+        const campDoc = await db.collection('campanhas').doc(campId).get();
+        if (!campDoc.exists) return res.status(404).send("Campanha não encontrada.");
+        const campanha = campDoc.data();
+        campanha.id_doc = campDoc.id;
+
+        const personagensSnapshot = await db.collection('personagens').where('campanha', '==', campId).get();
+        let listaPersonagens = [];
+        
+        let idsParaBuscar = Object.keys(campanha.jogadores || {});
+
+        if (campanha.mestre && campanha.mestre.id && !idsParaBuscar.includes(campanha.mestre.id)) {
+            idsParaBuscar.push(campanha.mestre.id);
+        }
+
+        personagensSnapshot.forEach(doc => {
+            const p = doc.data();
+            listaPersonagens.push({ id: doc.id, ...p });
+            if (!idsParaBuscar.includes(p.usuario)) idsParaBuscar.push(p.usuario);
+        });
+
+        let dadosUsuarios = {};
+        if (idsParaBuscar.length > 0) {
+            const usersSnap = await db.collection('usuarios').where('__name__', 'in', idsParaBuscar).get();
+            usersSnap.forEach(u => {
+                let userData = u.data();
+                userData.hashId = Buffer.from(u.id).toString('base64url');
+                
+                dadosUsuarios[u.id] = userData;
+            });
+        }
+
+        res.render('escudo-mestre', { 
+            campanha, 
+            personagens: listaPersonagens, 
+            usuarios: dadosUsuarios,
+            userAtual: uid
+        });
+    } catch (e) {
+        console.error(e);
+        res.status(500).send("Erro ao abrir o escudo do mestre.");
+    }
+});
+
+app.post('/escudo_mestre/:id/rolar', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const novaRolagem = req.body; 
+        await db.collection('campanhas').doc(campId).update({
+            historicoRolagens: admin.firestore.FieldValue.arrayUnion(novaRolagem)
+        });
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ status: 'erro' });
+    }
+});
+
+app.post('/escudo_mestre/:id/resetar_historico', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        await db.collection('campanhas').doc(campId).update({
+            historicoRolagens: [] 
+        });
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        res.status(500).json({ status: 'erro' });
     }
 });
 

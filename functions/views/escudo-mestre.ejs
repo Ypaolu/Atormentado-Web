@@ -1,0 +1,241 @@
+<%- include('partials/cabecalho') %>
+
+<link rel="stylesheet" href="/escudo-mestre.css">
+
+
+<section class="wrapper-escudo-mestre">
+    
+    <aside class="sidebar-historico">
+        <div class="header-historico">
+            <h3>Histórico</h3>
+            <button class="btn-reset-historico" onclick="resetarHistorico('<%= campanha.id_doc %>')">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+        
+        <div class="lista-historico" id="container-historico">
+            
+        </div>
+    </aside>
+
+    <main class="main-escudo">
+        <div class="abas-navegacao">
+            <button class="tab-btn active" onclick="switchTab(event, 'aba-personagens')">Personagens</button>
+            <button class="tab-btn" onclick="switchTab(event, 'aba-dados')">Dados Personalizados</button>
+            <button class="tab-btn" onclick="switchTab(event, 'aba-anotacoes')">Anotações</button>
+        </div>
+
+        <div id="aba-personagens" class="tab-content active">
+            <div class="grid-cards-personagens">
+                <% if (personagens && personagens.length > 0) { %>
+                    <% personagens.forEach(p => { 
+                        const dono = usuarios[p.usuario] || {}; 
+                        let hpAtual = p.vidaAtual || 0;
+                        let hpMax = p.vida || 1;
+                        let pctHp = 0;
+                        let hpExibicaoMax = hpMax;
+                        let corBarraVida = '#890000';
+                        
+                        if (hpAtual <= 0) {
+                            let limiteMorte = Math.max(10, Math.ceil(hpMax / 2));
+                            hpExibicaoMax = `-${limiteMorte}`;
+                            
+                            pctHp = Math.min(100, (Math.abs(hpAtual) / limiteMorte) * 100);
+                            corBarraVida = '#550000'; 
+                        } else {
+                            pctHp = Math.max(0, Math.min(100, (hpAtual / hpMax) * 100));
+                        }
+                        const hpTemp = p.vidaTemp || 0;
+
+                        const manaAtual = p.pontosMecanicaAtual || 0;
+                        const manaMax = p.pontosMecanica || 1;
+                        const pctMana = Math.max(0, Math.min(100, (manaAtual / manaMax) * 100));
+                        const manaTemp = p.pontosMecanicaTemp || 0;
+                    %>
+                        <div class="card-pers-vertical">
+                            <div class="card-topo">
+                                <div class="avatar-container-pequeno">
+                                    <% if (p.fotoUrl) { %>
+                                        <img src="<%= p.fotoUrl %>" class="foto-principal">
+                                    <% } else { %>
+                                        <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                                    <% } %>
+                                    <img src="/<%= p.moldura || 'assets/molduras/molduraVermelha.png' %>" class="moldura-overlay">
+                                </div>
+                                <div class="info-topo">
+                                    <h4><%= p.nome %></h4>
+                                    <small class="jogador-nome"><%= dono.username || 'Desconhecido' %></small>
+                                    <span class="sub-raca"><%= p.raca %></span>
+                                    <span class="sub-classes">
+                                        <% 
+                                            let todasClasses = [p.classe]; 
+                                            if (p.multiclasses && p.multiclasses.length > 0) {
+                                                p.multiclasses.forEach(c => todasClasses.push(c.classe));
+                                            }
+                                        %>
+                                        <%= todasClasses.join(', ') %>
+                                    </span>
+                                </div>
+
+
+                            </div> <% 
+                                // === LÓGICA DE CONDIÇÕES (Defesa e Deslocamento) ===
+                                const condicoes = p.condicoes || [];
+                                
+                                // Defesa
+                                let defesaBase = p.defesa?.defesa || 10;
+                                let penalidadesDefesa = { "Desprevenido": -5, "Indefeso": -10, "Vulnerável": -2 };
+                                let maiorPenalidade = 0;
+                                condicoes.forEach(cond => {
+                                    if (penalidadesDefesa[cond] !== undefined && penalidadesDefesa[cond] < maiorPenalidade) {
+                                        maiorPenalidade = penalidadesDefesa[cond];
+                                    }
+                                });
+                                let defesaFinal = defesaBase + maiorPenalidade;
+
+                                // Deslocamento
+                                let baseStr = p.deslocamento ? p.deslocamento.toString() : '9m';
+                                let desBase = parseFloat(baseStr.replace('m', '')) || 9.0;
+                                let desFinal = desBase;
+
+                                if (condicoes.includes('Imóvel')) {
+                                    desFinal = 0;
+                                } else if (condicoes.includes('Caído')) {
+                                    desFinal = 1.5;
+                                } else {
+                                    let desLento = condicoes.includes('Lento') ? (desBase / 2) : desBase;
+                                    let desCarga = condicoes.includes('Sobrecarregado') ? (desBase - 3) : desBase;
+                                    desFinal = Math.min(desLento, desCarga); // Pega o pior cenário
+
+                                    let frac = desFinal % 1;
+                                    if (frac !== 0.5 && frac !== 0) {
+                                        desFinal = Math.floor(desFinal);
+                                    }
+                                }
+                                if (desFinal < 0) desFinal = 0;
+                                let desTexto = (desFinal % 1 === 0 ? desFinal.toString() : desFinal.toFixed(1)) + 'm';
+
+                                // === ATRIBUTOS ===
+                                const attrs = p.atributos || {};
+                                const listaAttrs = [
+                                    { id: 'forca', sigla: 'FOR', val: attrs['força'] ?? attrs['forca'] ?? 0 },
+                                    { id: 'destreza', sigla: 'DES', val: attrs['destreza'] ?? 0 },
+                                    { id: 'constituicao', sigla: 'CON', val: attrs['constituição'] ?? attrs['constituicao'] ?? 0 },
+                                    { id: 'inteligencia', sigla: 'INT', val: attrs['inteligência'] ?? attrs['inteligencia'] ?? 0 },
+                                    { id: 'sabedoria', sigla: 'SAB', val: attrs['sabedoria'] ?? 0 },
+                                    { id: 'carisma', sigla: 'CAR', val: attrs['carisma'] ?? 0 }
+                                ];
+                            %>
+
+                            <div class="card-atributos">
+                                <% listaAttrs.forEach(a => { %>
+                                    <div class="attr-box">
+                                        <span class="attr-val" id="attr-<%= a.id %>-<%= p.id %>"><%= a.val %></span>
+                                        <span class="attr-sigla"><%= a.sigla %></span>
+                                    </div>
+                                <% }) %>
+                            </div>
+
+                            <div class="card-barras">
+                                <div class="linha-barra-temp">
+                                    <div id="barra-vida-<%= p.id %>" class="barra-status barra-vida" style="background: linear-gradient(90deg, <%= corBarraVida %> <%= pctHp %>%, #222 <%= pctHp %>%);">
+                                        <span id="txt-vida-atual-<%= p.id %>" class="barra-valor left"><%= hpAtual %></span>
+                                        <span id="txt-vida-label-<%= p.id %>" class="barra-label"><%= hpAtual <= 0 ? 'Morrendo' : 'Vida' %></span>
+                                        <span id="txt-vida-max-<%= p.id %>" class="barra-valor right"><%= hpExibicaoMax %></span>
+                                    </div>
+                                    <div id="box-vida-temp-<%= p.id %>" class="box-temp-vida <%= hpTemp > 0 ? 'preenchido' : 'vazio' %>" title="Vida Temporária">
+                                        <%= hpTemp %>
+                                    </div>
+                                </div>
+
+                                <div class="linha-barra-temp">
+                                    <div id="barra-mana-<%= p.id %>" class="barra-status barra-mana" style="background: linear-gradient(90deg, #004489 <%= pctMana %>%, #222 <%= pctMana %>%);">
+                                        <span id="txt-mana-atual-<%= p.id %>" class="barra-valor left"><%= manaAtual %></span>
+                                        <span class="barra-label">Mana</span>
+                                        <span id="txt-mana-max-<%= p.id %>" class="barra-valor right"><%= manaMax %></span>
+                                    </div>
+                                    <div id="box-mana-temp-<%= p.id %>" class="box-temp-mana <%= manaTemp > 0 ? 'preenchido' : 'vazio' %>" title="Mana Temporária">
+                                        <%= manaTemp %>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-base">
+                                <span class="badge-info">Nível: <%= p.nivelPersonagem || 1 %></span>
+                                <span class="badge-info" id="txt-defesa-<%= p.id %>">Defesa: <%= defesaFinal %></span>
+                                <span class="badge-info" id="txt-desloc-<%= p.id %>">Desloc: <%= desTexto %></span>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p class="empty-message">Nenhum Personagem na Campanha</p>
+                <% } %>
+            </div>
+        </div>
+
+        <div id="aba-dados" class="tab-content">
+            <div class="rolador-container">
+                <h3>Rolagem Customizada</h3>
+                
+                <p class="rolador-help">Use 'd' para dados, '+' ou '-' para bônus, e 'k' para manter os maiores (Ex: <strong>1d20+5</strong> ou <strong>3d20k1+2</strong>)</p>
+                
+                <div class="rolador-input-group">
+                    <input type="text" id="input-dado-custom" placeholder="Ex: 1d20+5" onkeypress="if(event.key === 'Enter') rolarDadoCustom('<%= campanha.id_doc %>', 'Mestre', 'Rolagem Personalizada')">
+                    <button class="btn-rolar-dado" onclick="rolarDadoCustom('<%= campanha.id_doc %>', 'Mestre', 'Rolagem Personalizada')">
+                        <i class="fa-solid fa-dice-d20"></i>
+                    </button>
+                </div>
+
+                <div class="dice-section">
+                    <h4>Dados Básicos</h4>
+                    <div class="dice-grid">
+                        <% ['1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '1d100'].forEach(dado => { %>
+                            <button class="btn-dado-pre" onclick="rolarRapido('<%= campanha.id_doc %>', 'Mestre', '<%= dado %>')"><%= dado %></button>
+                        <% }) %>
+                    </div>
+                </div>
+
+                <div class="dice-section">
+                    <div class="header-inline">
+                        <h4>Dados Personalizados</h4>
+                        <button class="btn-add-custom" onclick="promptNovoDado('<%= campanha.id_doc %>')">
+                            <i class="fa-solid fa-plus"></i> Adicionar
+                        </button>
+                    </div>
+                    <div class="grid-dados-personalizados" id="grid-dados-personalizados">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="aba-anotacoes" class="tab-content">
+            <div class="info-group">
+                <textarea id="input-anotacoes-mestre" name="anotacoes" class="input-anotacoes" rows="10" placeholder="Anotações da Campanha"><%= campanha.anotacoes %></textarea>
+                
+                <div class="btn-container-right">
+                    <button class="btn-salvar-anotacao" onclick="salvarAnotacoes('<%= campanha.id_doc %>')">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+</section>
+
+<%- include('partials/rodape') %>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/switchTab.js"></script>
+<script src="/scripts/escudo-mestre.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if (typeof iniciarRadarDeStatus === "function") {
+            iniciarRadarDeStatus('<%= campanha.id_doc %>');
+        }
+        if (typeof iniciarRadarDaCampanha === "function") {
+            iniciarRadarDaCampanha('<%= campanha.id_doc %>');
+        }
+    });
+</script>
