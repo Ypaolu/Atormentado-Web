@@ -72,8 +72,21 @@ window.onclick = function(event) {
     }
 }
 
-function triggerFileUpload() {
+function triggerFileUpload(event) {
+    event.stopPropagation();
     document.getElementById('avatar-input').click();
+}
+
+function bloqueioAvatar(event) {
+    event.stopPropagation();
+    Swal.fire({
+        icon: 'info', 
+        title: 'Recurso Fechado', 
+        text: 'O upload de avatar customizado está disponível apenas para apoiadores do Catarse no momento.', 
+        background: '#1e1e1e', 
+        color: '#fff', 
+        confirmButtonColor: '#890000'
+    });
 }
 
 const inputAvatar = document.getElementById('avatar-input');

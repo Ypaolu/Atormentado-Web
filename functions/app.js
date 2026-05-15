@@ -225,6 +225,13 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
         const listaTitulos = dados.titulos || [];
         const tituloAtivo = dados.tituloAtivo || (listaTitulos.length > 0 ? listaTitulos[0] : "Sem Título");
 
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        let travaImagens = true;
+        
+        if (configDoc.exists && configDoc.data().travaImagens !== undefined) {
+            travaImagens = configDoc.data().travaImagens;
+        }
+
         const assetsRef = await db.collection('assets').doc('YcQOSbPePDVMkvRgCiff').get();
         let todasMolduras = [];
         
@@ -235,7 +242,7 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
 
         const usuario = {
             hashId: Buffer.from(uid).toString('base64url'),
-            foto: req.session.foto,
+            foto: dados.foto || req.session.foto,
             email: req.session.email,
             nome: dados.username || req.session.nome,
             moldura_atual: dados.moldura || 'assets/molduras/molduraVermelha.png',
@@ -266,7 +273,8 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
 
         res.render('conta', { 
             usuario,
-            userAtual: req.session.user
+            userAtual: req.session.user,
+            travaImagens
         });
     } catch (e) {
         res.status(500).send("Erro ao carregar conta: " + e.message);
@@ -281,6 +289,23 @@ app.post('/upload-avatar', loginObrigatorio, async (req, res) => {
 
         const uid = req.session.user;
         const file = req.files.avatar;
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+        const isTier1 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 1;
+
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        let travaImagens = true;
+        
+        if (configDoc.exists && configDoc.data().travaImagens !== undefined) {
+            travaImagens = configDoc.data().travaImagens;
+        }
+
+        const permiteUpload = !travaImagens || isTier1;
+
+        if (!permiteUpload) {
+            return res.status(403).json({ status: 'erro', mensagem: 'O upload de avatar customizado é exclusivo para apoiadores.' });
+        }
 
         const fileName = `avatars/${uid}.png`;
         const blob = bucket.file(fileName);
@@ -312,8 +337,6 @@ app.post('/upload-avatar', loginObrigatorio, async (req, res) => {
                 });
 
                 req.session.foto = publicUrl;
-
-                console.log(`[AVATAR ATUALIZADO] Usuário ${uid}. Nova URL: ${publicUrl}`);
                 
                 res.status(200).json({ status: 'sucesso', fotoUrl: publicUrl });
 
@@ -486,9 +509,8 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
             let homebrewsPublicas = [];
             const mapeamentoTipos = {
                 'classes': 'Classe', 'racas': 'Raça', 'origens': 'Origem',
-                'divindades': 'Divindade', 'poderes': 'Poder', 'magias': 'Magia',
-                'itens': 'Item', 'habilidades': 'Habilidade', 'doencas': 'Doença',
-                'venenos': 'Veneno', 'ameacas': 'Ameaça'
+                'divindades': 'Divindade', 'magias': 'Magia',
+                'itens': 'Item', 'habilidades': 'Habilidade'
             };
 
             if (dados.homebrews) {
@@ -1150,11 +1172,19 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
         const apoiadorData = userData.apoiador || {};
         const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
 
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        let travaImagens = true;
+    
+        if (configDoc.exists) {
+            travaImagens = configDoc.data().travaImagens;
+        }
+
         return res.render('ed-cr-campanha', {
             campanha: null,
             id_doc: 'novo',
             modo: 'criar',
-            tier: tierUsuario
+            tier: tierUsuario,
+            travaImagens: travaImagens
         });
     }
 
@@ -1174,11 +1204,19 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
         const apoiadorData = userData.apoiador || {};
         const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
 
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        let travaImagens = true;
+    
+        if (configDoc.exists) {
+            travaImagens = configDoc.data().travaImagens;
+        }
+
         res.render('ed-cr-campanha', {
             campanha: campanhaData,
             id_doc: id_doc,
             modo: 'editar',
-            tier: tierUsuario
+            tier: tierUsuario,
+            travaImagens: travaImagens
         });
     } catch (error) {
         res.status(500).send("Erro ao carregar campanha.");
@@ -1288,9 +1326,18 @@ app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
             await novaCampRef.update({ id: finalId });
         }
 
-        const isTier3 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 3;
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        let travaImagens = true;
         
-        if (isTier3 && req.files && req.files.fotoCampanha && req.files.fotoCampanha.name) {
+        if (configDoc.exists) {
+            travaImagens = configDoc.data().travaImagens;
+        }
+
+        const isTier1 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 1;
+        
+        const permiteUpload = !travaImagens || isTier1;
+        
+        if (permiteUpload && req.files && req.files.fotoCampanha && req.files.fotoCampanha.name) {
             const file = req.files.fotoCampanha;
             
             if (id_doc !== 'novo' && fotoUrlExistente && fotoUrlExistente.includes('firebasestorage')) {

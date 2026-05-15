@@ -87,7 +87,9 @@
                             <p class="hb-autor">Por: <span><%= hb.autor_nome %></span></p>
                             
                             <% if (!['origens', 'racas', 'classes', 'divindades'].includes(hb.categoria_hb)) { %>
-                                <p class="hb-resumo"><%= hb.descricao ? hb.descricao.substring(0, 80) + '...' : 'Sem descrição' %></p>
+                                <div class="hb-resumo">
+                                    <%- hb.descricao ? hb.descricao : 'Sem descrição' %>
+                                </div>
                             <% } %>
                             
                             <div class="hb-acoes-rodape" style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 15px;">

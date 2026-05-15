@@ -30,7 +30,7 @@
         <div class="form-section">
             <h3>Capa da Campanha</h3>
             
-            <% if (tier >= 1) { %>
+            <% if (!travaImagens || tier >= 1) { %>
                 <div class="form-group">
                     <div class="sub-item-form">
                         <% if (campanha && campanha.fotoUrl) { %>
@@ -66,7 +66,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         var quill = new Quill('#editor-container', {
             theme: 'snow',
-            placeholder: 'Descreva a sua campanha épica...',
+            placeholder: 'Descreva a campanha ...',
             modules: {
                 toolbar: [
                     ['bold', 'italic', 'underline', 'strike'],
