@@ -58,9 +58,15 @@ function adicionarItemDinamico() {
                 <i class="fa-solid fa-trash"></i>
             </button>
         </div>
-        <textarea name="poder_desc[]" placeholder="Descrição..."></textarea>
+        <div class="wrapper-desc-dinamica">
+            <input type="hidden" name="poder_desc[]" value="">
+            <div class="editor-rico"></div>
+        </div>
     `;
     container.appendChild(div);
+    
+    const novoEditor = div.querySelector('.editor-rico');
+    inicializarEditorRico(novoEditor);
     
     const novoSelect = div.querySelector('.select-tipo-beneficio');
     toggleCamposDinamicos(novoSelect);
@@ -93,18 +99,21 @@ function toggleCamposDinamicos(selectElement) {
 
     const inputNome = pai.querySelector('input[name="poder_nome[]"]');
     const selectPericia = pai.querySelector('.select-pericia');
-    const textArea = pai.querySelector('textarea[name="poder_desc[]"]');
+    const wrapperDesc = pai.querySelector('.wrapper-desc-dinamica'); 
+    const inputHiddenDesc = pai.querySelector('input[name="poder_desc[]"]');
 
     const valor = selectElement.value.toLowerCase();
 
     if (valor === "pericia") {
         if(inputNome) { inputNome.style.display = "none"; inputNome.disabled = true; }
-        if(textArea) { textArea.style.display = "none"; textArea.disabled = true; }
+        if(wrapperDesc) { wrapperDesc.style.display = "none"; }
+        if(inputHiddenDesc) { inputHiddenDesc.disabled = true; }
         
         if(selectPericia) { selectPericia.style.display = "block"; selectPericia.disabled = false; }
     } else {
         if(inputNome) { inputNome.style.display = "block"; inputNome.disabled = false; }
-        if(textArea) { textArea.style.display = "block"; textArea.disabled = false; }
+        if(wrapperDesc) { wrapperDesc.style.display = "block"; }
+        if(inputHiddenDesc) { inputHiddenDesc.disabled = false; }
         
         if(selectPericia) { selectPericia.style.display = "none"; selectPericia.disabled = true; }
     }
@@ -319,4 +328,57 @@ function togglePersonalizado(selectElement, containerId) {
         container.style.display = 'none';
         container.querySelector('input').value = '';
     }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var quillDescricao = new Quill('#editor-descricao', {
+        theme: 'snow',
+        placeholder: 'Descrição',
+        modules: {
+            toolbar: [
+                ['bold', 'italic', 'underline', 'strike'], 
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                ['clean'] 
+            ]
+        }
+    });
+
+    var formHb = document.getElementById('form-hb');
+        
+    if (formHb) {
+        formHb.addEventListener('submit', function() {
+            var descHidden = document.getElementById('descricao-hidden');
+                
+            if (quillDescricao.getText().trim().length === 0) {
+                descHidden.value = "";
+            } else {
+                descHidden.value = quillDescricao.root.innerHTML;
+            }
+        });
+    }
+    document.querySelectorAll('.editor-rico').forEach(inicializarEditorRico);
+});
+
+function inicializarEditorRico(containerDiv) {
+    const hiddenInput = containerDiv.previousElementSibling; 
+    
+    const quill = new Quill(containerDiv, {
+        theme: 'snow',
+        placeholder: 'Escreva aqui os detalhes...',
+        modules: {
+            toolbar: [
+                ['bold', 'italic', 'underline', 'strike'], 
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                ['clean'] 
+            ]
+        }
+    });
+
+    quill.on('text-change', function() {
+        if (quill.getText().trim().length === 0) {
+            hiddenInput.value = "";
+        } else {
+            hiddenInput.value = quill.root.innerHTML;
+        }
+    });
 }

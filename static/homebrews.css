@@ -112,6 +112,16 @@
     color: #ccc;
     line-height: 1.6;
     margin-bottom: 20px;
+    word-wrap: break-word;
+}
+
+.hb-description strong,
+.sub-desc strong {
+    display: inline !important; 
+    color: #890000 !important;
+    text-transform: none !important; 
+    font-size: inherit !important;
+    margin-bottom: 0 !important;
 }
 
 .hb-card-actions {
@@ -204,6 +214,20 @@
     font-size: 0.9rem;
     color: #ccc;
     line-height: 1.5;
+}
+
+.hb-description p {
+    margin-bottom: 12px;
+}
+.hb-description p:last-child {
+    margin-bottom: 0;
+}
+
+.hb-description ul, 
+.hb-description ol {
+    margin-top: 5px;
+    margin-bottom: 15px;
+    padding-left: 25px;
 }
 
 .toggle-icon {
@@ -307,7 +331,22 @@
 .sub-desc {
     font-size: 0.85rem;
     color: #aaa;
-    margin: 2px 0 0 12px;
+    margin: 5px 0 0 12px;
+    line-height: 1.5;
+}
+
+.sub-desc p {
+    margin-bottom: 8px;
+}
+.sub-desc p:last-child {
+    margin-bottom: 0;
+}
+
+.sub-desc ul, 
+.sub-desc ol {
+    margin-top: 5px;
+    margin-bottom: 10px;
+    padding-left: 20px;
 }
 
 .hb-divider {

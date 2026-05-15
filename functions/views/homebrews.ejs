@@ -134,7 +134,7 @@
                                 <% hb.poderes.forEach(p => { %>
                                     <div class="hb-sub-item">
                                         <span class="sub-title">• <%= p.nome %></span>
-                                        <p class="sub-desc"><%= p.descricao %></p>
+                                        <div class="sub-desc"><%- p.descricao %></div>
                                     </div>
                                 <% }); %>
                             </div>
@@ -146,7 +146,7 @@
                                 <% hb.habilidades.forEach(h => { %>
                                     <div class="hb-sub-item">
                                         <span class="sub-title">• <%= h.nome %></span>
-                                        <p class="sub-desc"><%= h.descricao %></p>
+                                        <div class="sub-desc"><%- h.descricao %></div>
                                     </div>
                                 <% }); %>
                             </div>
@@ -165,7 +165,7 @@
                                                     (Habilidade)
                                                 <% } %>
                                             </span>
-                                            <p class="sub-desc"><%= b.descricao %></p>
+                                            <div class="sub-desc"><%- b.descricao %></div>
                                         </div>
                                     <% }); %>
                                 </div>
@@ -230,9 +230,9 @@
 
                             <hr class="hb-divider">
                                 <% if (!['classes', 'racas', 'divindades', 'origens'].includes(hb.categoria_origem)) { %>
-                                    <p class="hb-description"><%= hb.descricao %></p>
+                                    <div class="hb-description"><%- hb.descricao %></div>
                                 <% } else if (hb.categoria_origem === 'divindades') { %>
-                                    <p class="hb-description"><%= hb.obrigacoes %></p>
+                                    <div class="hb-description"><%- hb.obrigacoes %></div>
                                 <% } %>
                             </div>
 

@@ -1,5 +1,6 @@
 <%- include('partials/cabecalho') %> 
 
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 <link rel="stylesheet" href="/ed-cr-homebrew.css">
 
 <div class="form-container">
@@ -11,7 +12,7 @@
             actionUrl += `?campanha=${campanhaId}`;
         }
     %>
-    <form action="<%= actionUrl %>" method="POST">
+    <form id="form-hb" action="<%= actionUrl %>" method="POST">
         
         <div class="form-tipo-hb">
             <label>Tipo de Homebrew</label>
@@ -316,13 +317,15 @@
 
         <div class="form-group" id="containerDesc">
             <label>Descrição</label>
-            <textarea name="descricao" rows="5"><%= hb ? hb.descricao : '' %></textarea>
+            <input type="hidden" name="descricao" value="<%= hb ? hb.descricao : '' %>">
+            <div class="editor-rico"><%- hb ? hb.descricao : '' %></div>
         </div>
 
         <div id="campos-divindade" class="categoria-especifica" style="display: none;">
             <div class="form-group">
                 <label>Obrigações e Restrições</label>
-                <textarea name="obrigacoes" rows="3" placeholder="Obrigações e Restrições da Divindade"><%= hb ? hb.obrigacoes : '' %></textarea>
+                <input type="hidden" name="obrigacoes" value="<%= hb ? hb.obrigacoes : '' %>">
+                <div class="editor-rico"><%- hb ? hb.obrigacoes : '' %></div>
             </div>
         </div>
 
@@ -481,8 +484,10 @@
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </div>
-                        <textarea name="poder_desc[]" placeholder="Descrição..." 
-                                style="display: <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'none' : 'block' %>;"><%= p.descricao %></textarea>
+                        <div class="wrapper-desc-dinamica" style="display: <%= (p.tipo && p.tipo.toLowerCase() === 'pericia') ? 'none' : 'block' %>;">
+                            <input type="hidden" name="poder_desc[]" value="<%= p.descricao || '' %>">
+                            <div class="editor-rico"><%- p.descricao || '' %></div>
+                        </div>
                     </div>
                     <% }) %>
                 <% } %>
@@ -518,6 +523,7 @@
     </form>
 </div>
 
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/ed-cr-homebrew.js"></script>
 

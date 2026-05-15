@@ -392,3 +392,32 @@
         column-count: 1;
     }
 }
+
+.ql-toolbar.ql-snow {
+    border-color: #444 !important;
+    background: #1a1a1a;
+    border-radius: 6px 6px 0 0;
+    padding: 5px !important;
+}
+.ql-container.ql-snow {
+    border-color: #444 !important;
+    border-radius: 0 0 6px 6px;
+    background: #222;
+}
+.ql-editor {
+    min-height: 80px; 
+    max-height: 150px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+}
+.ql-snow .ql-stroke { stroke: #ccc !important; }
+.ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: #ccc !important; }
+.ql-editor.ql-blank::before { color: #777 !important; font-style: italic; }
+
+.ql-editor strong, .ql-editor b {
+    color: #890000 !important;
+    font-weight: bold !important;
+}
+.ql-snow.ql-toolbar button:hover .ql-stroke, .ql-snow .ql-toolbar button.ql-active .ql-stroke { stroke: #890000 !important; }
+.ql-snow.ql-toolbar button:hover .ql-fill, .ql-snow .ql-toolbar button.ql-active .ql-fill { fill: #890000 !important; }

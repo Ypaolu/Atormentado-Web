@@ -84,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: false,
+  secure: true,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
