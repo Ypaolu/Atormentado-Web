@@ -1,4 +1,5 @@
 const db = firebase.firestore();
+let quill;
 
 function interpretarRolagem(expressao) {
     let exprFormatada = expressao.replace(/\s+/g, '').toLowerCase().replace(/-/g, '+-');
@@ -261,6 +262,7 @@ function iniciarRadarDaCampanha(campId) {
             `;
             gridCustom.appendChild(card);
         });
+
     });
 }
 
@@ -367,8 +369,7 @@ function atualizarBarrasNaTela(idPersonagem, data) {
 }
 
 window.salvarAnotacoes = async function(campId) {
-    const textarea = document.getElementById('input-anotacoes-mestre');
-    const texto = textarea.value;
+    const texto = quill.root.innerHTML;
     const btn = document.querySelector('.btn-salvar-anotacao');
     
     const originalHtml = btn.innerHTML;

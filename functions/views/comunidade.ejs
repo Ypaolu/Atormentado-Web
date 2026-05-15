@@ -169,13 +169,24 @@
                     <div class="card-hb-comunidade">
                         <div class="hb-tipo-tag"><%= hb.tipo %></div>
                         <h3 class="hb-nome"><%= hb.nome %></h3>
-                        <p class="hb-autor">Por: <span><%= hb.autor_nome %></span></p>
+                        <p class="hb-autor">Por: <a href="/perfil/<%= hb.autor_hashId %>" class="link-autor-hb"><%= hb.autor_nome %></a></p>
                         
                         <% if (!['origens', 'racas', 'classes', 'divindades'].includes(hb.categoria_hb)) { %>
                             <p class="hb-resumo"><%= hb.descricao ? hb.descricao.substring(0, 80) + '...' : 'Sem descrição' %></p>
                         <% } %>
                         
-                        <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                        <div class="hb-acoes-rodape" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+                            <% 
+                                const hbLikes = hb.likes || []; 
+                                const userLikedHb = hbLikes.includes(userAtual); 
+                            %>
+                            <button class="btn-like-hb" onclick="toggleLikeHb('<%= hb.autor_hashId %>', '<%= hb.categoria_hb %>', '<%= hb.id_hb %>', this)">
+                                <i class="<%= userLikedHb ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                                <span class="like-count"><%= hbLikes.length %></span>
+                            </button>
+
+                            <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                        </div>
                     </div>
                 <% }); %>
             <% } else { %>

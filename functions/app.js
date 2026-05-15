@@ -234,12 +234,15 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
         }
 
         const usuario = {
+            hashId: Buffer.from(uid).toString('base64url'),
             foto: req.session.foto,
             email: req.session.email,
             nome: dados.username || req.session.nome,
             moldura_atual: dados.moldura || 'assets/molduras/molduraVermelha.png',
             publico: dados.publico || false,
+            mensagem: dados.mensagem || '',
             moldurasPublicas: dados.moldurasPublicas || [],
+            likes: dados.likes || [],
             cores: todasMolduras.filter(m => 
                 !m.includes('molduraT') && 
                 !m.includes('moldura_insignia_') && 
@@ -261,7 +264,10 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : ativo ? "Atormentado" : null,
         };
 
-        res.render('conta', { usuario });
+        res.render('conta', { 
+            usuario,
+            userAtual: req.session.user
+        });
     } catch (e) {
         res.status(500).send("Erro ao carregar conta: " + e.message);
     }
@@ -337,7 +343,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const uid = req.session.user;
     const formBruto = req.body;
     const novoUsername = formBruto.username;
-
+    const novaMensagem = req.body.mensagem;
     try {
         const isPublico = formBruto.perfil_publico === 'true';
         let moldurasPub = req.body.moldurasPublicas || [];
@@ -351,6 +357,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
             username: novoUsername,
             moldura: formBruto.moldura_selecionada,
             publico: isPublico,
+            mensagem: novaMensagem,
             moldurasPublicas: moldurasPub
         });
 
@@ -406,6 +413,8 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             const hbs = userData.homebrews || {};
             const autor = userData.username || "Anônimo";
 
+            const autorHashId = Buffer.from(userDoc.id).toString('base64url');
+
             Object.keys(hbs).forEach(categoria => {
                 const itens = hbs[categoria];
                 Object.keys(itens).forEach(hbId => {
@@ -415,7 +424,8 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
                             ...hb,
                             id_hb: hbId,
                             categoria_hb: categoria,
-                            autor_nome: autor
+                            autor_nome: autor,
+                            autor_hashId: autorHashId
                         });
                     }
                 });
@@ -434,7 +444,8 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             apoiadores: processarDocs(snapshotAtivos),
             antigos: processarDocs(snapshotAntigos),
             betaTesters: processarDocs(snapshotBetaTesters),
-            homebrews: homebrewsPublicas
+            homebrews: homebrewsPublicas,
+            userAtual: req.session.user
         });
     } catch (e) {
         console.error("Erro na comunidade:", e);
@@ -464,7 +475,9 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                 moldura: dados.moldura || 'assets/molduras/molduraVermelha.png',
                 titulos: dados.titulos || [],
                 tier_original: tierNum,
+                mensagem: dados.mensagem,
                 moldurasPublicas: dados.moldurasPublicas || [],
+                likes: dados.likes || [],
                 texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : 
                              (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : 
                              ativo ? "Atormentado" : null
@@ -488,19 +501,78 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                             hb.categoria_hb = categoria;
                             hb.tipo = mapeamentoTipos[categoria] || 'Homebrew';
                             hb.autor_nome = perfil.nome; 
+                            hb.autor_hashId = req.params.id;
                             homebrewsPublicas.push(hb);
                         }
                     });
                 });
             }
 
-            res.render('perfil-publico', { perfil, homebrews: homebrewsPublicas });
+            res.render('perfil-publico', { 
+                perfil, 
+                homebrews: homebrewsPublicas,
+                hashIdDestino: req.params.id,
+                userAtual: req.session.user
+            });
         } else {
             res.redirect('/comunidade'); 
         }
     } catch (e) {
         console.error(e);
         res.redirect('/comunidade');
+    }
+});
+
+app.post('/api/perfil/:hashId/like', loginObrigatorio, async (req, res) => {
+    try {
+        const meuId = req.session.user;
+        const targetId = Buffer.from(req.params.hashId, 'base64url').toString('utf-8'); 
+
+        const userRef = db.collection('usuarios').doc(targetId);
+        const doc = await userRef.get();
+        if (!doc.exists) return res.status(404).json({ erro: "Usuário não encontrado" });
+
+        const likes = doc.data().likes || [];
+        const jaCurtiu = likes.includes(meuId);
+
+        if (jaCurtiu) {
+            await userRef.update({ likes: FieldValue.arrayRemove(meuId) });
+            res.json({ liked: false, count: likes.length - 1 });
+        } else {
+            await userRef.update({ likes: FieldValue.arrayUnion(meuId) });
+            res.json({ liked: true, count: likes.length + 1 });
+        }
+    } catch (e) {
+        res.status(500).json({ erro: e.message });
+    }
+});
+
+app.post('/api/homebrew/:autorHash/:categoria/:hbId/like', loginObrigatorio, async (req, res) => {
+    try {
+        const meuId = req.session.user;
+        const { autorHash, categoria, hbId } = req.params;
+        const autorId = Buffer.from(autorHash, 'base64url').toString('utf-8');
+
+        const userRef = db.collection('usuarios').doc(autorId);
+        const doc = await userRef.get();
+        if (!doc.exists) return res.status(404).json({ erro: "Autor não encontrado" });
+
+        const hbData = doc.data().homebrews?.[categoria]?.[hbId];
+        if (!hbData) return res.status(404).json({ erro: "Homebrew não encontrada" });
+
+        const likes = hbData.likes || [];
+        const jaCurtiu = likes.includes(meuId);
+        const caminhoHb = `homebrews.${categoria}.${hbId}.likes`;
+
+        if (jaCurtiu) {
+            await userRef.update({ [caminhoHb]: FieldValue.arrayRemove(meuId) });
+            res.json({ liked: false, count: likes.length - 1 });
+        } else {
+            await userRef.update({ [caminhoHb]: FieldValue.arrayUnion(meuId) });
+            res.json({ liked: true, count: likes.length + 1 });
+        }
+    } catch (e) {
+        res.status(500).json({ erro: e.message });
     }
 });
 
@@ -957,6 +1029,114 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
     } catch (e) {
         console.error(e);
         res.status(500).send("Erro ao abrir campanha.");
+    }
+});
+
+app.post('/api/campanha/:id/remover_personagem/:persId', loginObrigatorio, async (req, res) => {
+    try {
+        const persId = req.params.persId;
+        await db.collection('personagens').doc(persId).update({
+            campanha: ""
+        });
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ status: 'erro' });
+    }
+});
+
+app.post('/api/campanha/:id/remover_jogador/:jogId', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const jogId = req.params.jogId;
+        
+        const { FieldValue } = require('firebase-admin/firestore');
+        
+        const campoJogador = `jogadores.${jogId}`;
+        
+        await db.collection('campanhas').doc(campId).update({
+            [campoJogador]: FieldValue.delete()
+        });
+        
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error("Erro ao remover jogador:", e);
+        res.status(500).json({ status: 'erro' });
+    }
+});
+
+app.post('/api/campanha/:id/entrar', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        
+        const userId = typeof req.session?.user === 'string' ? req.session.user : (req.session?.user?.id || req.session?.userId);
+        
+        if (!userId || typeof userId !== 'string') {
+            console.error("ERRO: userId indefinido. Estrutura da sessão:", req.session);
+            return res.status(401).json({ status: 'erro', mensagem: 'Sessão inválida. Faça login novamente.' });
+        }
+
+        const campRef = db.collection('campanhas').doc(campId);
+        const campDoc = await campRef.get();
+
+        if (!campDoc.exists) {
+            return res.status(404).json({ status: 'erro', mensagem: 'Campanha não encontrada.' });
+        }
+
+        const campanha = campDoc.data();
+        const jogadoresAtuais = campanha.jogadores || {};
+
+        const mestreId = campanha.mestre?.id || (typeof campanha.mestre === 'string' ? campanha.mestre : null);
+        
+        if (mestreId === userId) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Você já é o Mestre desta campanha!' });
+        }
+
+        if (jogadoresAtuais[userId]) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Você já está participando desta campanha!' });
+        }
+
+        let mestreTier = 0;
+        if (mestreId) {
+            const mestreDoc = await db.collection('usuarios').doc(mestreId).get();
+            if (mestreDoc.exists) {
+                const mestreData = mestreDoc.data();
+                if (mestreData.apoiador && mestreData.apoiador.ativo) {
+                    mestreTier = parseInt(mestreData.apoiador.tier) || 0;
+                }
+            }
+        }
+
+        const qtdJogadores = Object.keys(jogadoresAtuais).length;
+        if (qtdJogadores >= 6 && mestreTier < 2) {
+            return res.status(400).json({ 
+                status: 'erro', 
+                mensagem: 'A Campanha já está cheia! O Mestre pode apoiar o projeto com o Tier 2 para ter mais vagas!).' 
+            });
+        }
+
+        const userDoc = await db.collection('usuarios').doc(userId).get();
+        let nomeParaSalvar = 'Usuário Desconhecido';
+        
+        if (userDoc.exists) {
+            const userData = userDoc.data();
+            nomeParaSalvar = userData.username || userData.nome || req.session?.nome || 'Usuário';
+        } else {
+            nomeParaSalvar = req.session?.nome || 'Usuário';
+        }
+
+        const campoJogador = `jogadores.${userId}`;
+        await campRef.update({
+            [campoJogador]: {
+                id: userId,
+                nome: nomeParaSalvar
+            }
+        });
+
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error("Erro na rota de entrar na campanha:", e);
+        res.status(500).json({ status: 'erro', mensagem: 'Falha no servidor ao processar o convite.' });
     }
 });
 

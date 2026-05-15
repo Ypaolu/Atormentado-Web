@@ -495,3 +495,91 @@
         max-width: 100%;
     }
 }
+
+.ql-toolbar.ql-snow {
+    border-color: #444 !important;
+    background: #1a1a1a;
+    border-radius: 6px 6px 0 0;
+    padding: 5px !important;
+}
+.ql-container.ql-snow {
+    border-color: #444 !important;
+    border-radius: 0 0 6px 6px;
+    background: #222;
+}
+.ql-editor {
+    min-height: 80px; 
+    max-height: 150px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+}
+.ql-snow .ql-stroke { stroke: #ccc !important; }
+.ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: #ccc !important; }
+.ql-editor.ql-blank::before { color: #777 !important; font-style: italic; }
+
+.ql-editor strong, .ql-editor b {
+    color: #890000 !important;
+    font-weight: bold !important;
+}
+.ql-snow.ql-toolbar button:hover .ql-stroke, .ql-snow .ql-toolbar button.ql-active .ql-stroke { stroke: #890000 !important; }
+.ql-snow.ql-toolbar button:hover .ql-fill, .ql-snow .ql-toolbar button.ql-active .ql-fill { fill: #890000 !important; }
+
+.mensagem-perfil {
+    margin-top: 10px;
+    color: #bbb;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    text-align: center;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: break-word;
+}
+
+.mensagem-perfil strong, .mensagem-perfil b {
+    color: #890000 !important;
+}
+
+.link-perfil-publico {
+    color: #a1a1a1;
+    font-size: 0.8rem;
+}
+
+.link-perfil-publico:hover {
+    color: #e0e0e0;
+}
+
+.btn-like-perfil {
+    background: rgba(20, 20, 20, 0.8);
+    border: 1px solid #444;
+    color: #bbb;
+    cursor: pointer;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    transition: 0.2s ease;
+}
+
+.btn-like-perfil i {
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.btn-like-perfil:hover {
+    border-color: #890000;
+    color: #fff;
+}
+
+.btn-like-perfil:hover i {
+    color: #890000;
+}
+
+.btn-like-hb i.fa-solid,
+.btn-like-perfil i.fa-solid {
+    color: #890000 !important;
+}

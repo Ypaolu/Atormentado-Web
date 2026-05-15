@@ -343,3 +343,30 @@ window.addEventListener('click', function(event) {
         }
     }
 });
+
+async function toggleLikeHb(autorHash, categoria, hbId, btnElement) {
+    const icone = btnElement.querySelector('i');
+    const contadorSpan = btnElement.querySelector('.like-count');
+    
+    icone.style.transform = 'scale(1.2)';
+    setTimeout(() => icone.style.transform = 'scale(1)', 200);
+
+    try {
+        const response = await fetch(`/api/homebrew/${autorHash}/${categoria}/${hbId}/like`, { method: 'POST' });
+        const data = await response.json();
+
+        if (data.liked) {
+            icone.classList.remove('fa-regular');
+            icone.classList.add('fa-solid');
+            icone.style.color = '#890000';
+        } else {
+            icone.classList.remove('fa-solid');
+            icone.classList.add('fa-regular');
+            icone.style.color = '#bbb';
+        }
+        
+        contadorSpan.innerText = data.count;
+    } catch (error) {
+        console.error("Erro ao dar like:", error);
+    }
+}

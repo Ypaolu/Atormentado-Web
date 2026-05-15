@@ -8,6 +8,9 @@
             <a href="/editar_criar_campanha/<%= campanha.id_doc %>" class="btn-campanha">Editar Campanha</a>
             <a href="/homebrews-campanha/<%= campanha.id_doc %>" class="btn-campanha">Homebrews</a>
             <a href="/escudo_mestre/<%= campanha.id_doc %>" class="btn-campanha">Escudo do Mestre</a>
+            <button onclick="copiarLinkConvite('<%= campanha.id_doc %>')" class="btn-campanha" style="cursor: pointer;>
+                <i class="fa-solid fa-link"></i> Convidar para a Campanha
+            </button>
         </section>
      <% } %>
 
@@ -18,7 +21,7 @@
 
         <div class="header-texto">
             <h1><%= campanha.nome %></h1>
-            <p class="descricao"><%= campanha.descricao %></p>
+            <div class="descricao"><%- campanha.descricao %></div>
         </div>
     </section>
 
@@ -35,6 +38,11 @@
                     const dono = usuarios[p.usuario] || {}; 
                 %>
                     <div class="card-item">
+                        <% if (userAtual === campanha.mestre.id || userAtual === p.usuario) { %>
+                            <button class="btn-remover-pers" onclick="removerPersonagem('<%= campanha.id_doc %>', '<%= p.id %>', '<%= p.nome %>')" title="Remover da Campanha">
+                                <i class="fa-regular fa-circle-xmark"></i>
+                            </button>
+                        <% } %>
                         <div class="avatar-container">
                             <% if (p.fotoUrl) { %>
                                 <img src="<%= p.fotoUrl %>" class="foto-principal">
@@ -77,6 +85,11 @@
                     const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
                 %>
                     <div class="card-item">
+                        <% if (userAtual === campanha.mestre.id || userAtual === idJ) { %>
+                            <button class="btn-remover-pers" onclick="removerJogador('<%= campanha.id_doc %>', '<%= idJ %>', '<%= u.username || 'Usuário' %>', <%= userAtual === idJ %>)" title="<%= userAtual === idJ ? 'Sair da Campanha' : 'Remover Jogador' %>">
+                                <i class="fa-regular fa-circle-xmark"></i>
+                            </button>
+                        <% } %>
                         <% if (u.publico) { %><a href="/perfil/<%= u.hashId %>" class="link-perfil-publico"><% } %>
                         <div class="avatar-container">
                             <% if (u.foto) { %>
@@ -164,5 +177,7 @@
 </div>
 
 <script src="/scripts/switchTab.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/campanha-detalhes.js"></script>
 
 <%- include('partials/rodape') %>

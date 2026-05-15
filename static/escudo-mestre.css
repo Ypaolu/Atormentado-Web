@@ -574,3 +574,47 @@
         width: 100%;
     }
 }
+
+.ql-toolbar.ql-snow {
+    border-color: #444 !important;
+    background: #1a1a1a;
+    border-radius: 10px 10px 0 0;
+}
+.ql-container.ql-snow {
+    border-color: #444 !important;
+    border-radius: 0 0 10px 10px;
+    background: #222;
+}
+.ql-editor {
+    min-height: 200px;
+    color: white;
+    font-size: 1.1rem;
+    font-family: inherit;
+}
+.ql-snow .ql-stroke { stroke: #ccc !important; }
+.ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: #ccc !important; }
+.ql-snow .ql-picker { color: #ccc !important; }
+.ql-editor.ql-blank::before { color: #777 !important; font-style: italic; }
+
+.ql-editor strong, .ql-editor b {
+    color: #890000;
+    font-weight: bold;
+}
+
+.ql-snow.ql-toolbar button:hover .ql-stroke,
+.ql-snow .ql-toolbar button:hover .ql-stroke {
+    stroke: #890000 !important;
+}
+.ql-snow.ql-toolbar button:hover .ql-fill,
+.ql-snow .ql-toolbar button:hover .ql-fill {
+    fill: #890000 !important;
+}
+
+.ql-snow.ql-toolbar button.ql-active .ql-stroke,
+.ql-snow .ql-toolbar button.ql-active .ql-stroke {
+    stroke: #890000 !important;
+}
+.ql-snow.ql-toolbar button.ql-active .ql-fill,
+.ql-snow .ql-toolbar button.ql-active .ql-fill {
+    fill: #890000 !important;
+}

@@ -43,6 +43,11 @@
     max-width: 300px;
 }
 
+.descricao strong, .descricao b {
+    color: #890000 !important;
+    font-weight: bold !important;
+}
+
 .abas-navegacao {
     display: flex;
     gap: 5px;
@@ -117,6 +122,7 @@
     gap: 30px; 
     border: 1px solid #890000;
     box-sizing: border-box;
+    position: relative;
 }
 
 .card-item-mestre { 
@@ -249,6 +255,23 @@
 
 .tab-content.active { 
     display: block !important;
+}
+
+.btn-remover-pers {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: 0.3s;
+    z-index: 10;
+}
+.btn-remover-pers:hover {
+    color: #890000;
+    transform: scale(1.1);
 }
 
 @keyframes fadeIn { 

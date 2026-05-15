@@ -7,9 +7,20 @@
 <section class="perfil-section">
     <div class="perfil-card">
         
-        <a href="javascript:history.back()" class="btn-voltar-topo" title="Voltar">
-            <i class="fa-solid fa-arrow-left"></i>
-        </a>
+        <div class="header-botoes-perfil" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 20px;">
+            <a href="javascript:history.back()" class="btn-voltar-topo" title="Voltar" style="position: static; margin: 0;">
+                <i class="fa-solid fa-arrow-left"></i>
+            </a>
+
+            <% 
+                const perfilLikes = perfil.likes || [];
+                const userLikedPerfil = typeof userAtual !== 'undefined' && perfilLikes.includes(userAtual);
+            %>
+            <button class="btn-like-perfil" onclick="toggleLikePerfil('<%= hashIdDestino %>', this)" title="Curtir Perfil">
+                <i class="<%= userLikedPerfil ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                <span class="like-count"><%= perfilLikes.length %></span>
+            </button>
+        </div>
 
         <div class="perfil-flex-container">
             <div class="perfil-avatar-container">
@@ -46,6 +57,7 @@
                 <div class="info-group">
                     <label>NOME DE USUÁRIO</label>
                     <div class="input-estatico"><%= perfil.nome %></div>
+                    <div class="mensagem-perfil"><%- perfil.mensagem %></div>
                 </div>
             </div> 
         </div> 
@@ -78,7 +90,17 @@
                                 <p class="hb-resumo"><%= hb.descricao ? hb.descricao.substring(0, 80) + '...' : 'Sem descrição' %></p>
                             <% } %>
                             
-                            <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                            <div class="hb-acoes-rodape" style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 15px;">
+                                <% 
+                                    const hbLikes = hb.likes || []; 
+                                    const userLikedHb = typeof userAtual !== 'undefined' && hbLikes.includes(userAtual); 
+                                %>
+                                <button class="btn-like-hb" onclick="toggleLikeHb('<%= hb.autor_hashId %>', '<%= hb.categoria_hb %>', '<%= hb.id_hb %>', this)">
+                                    <i class="<%= userLikedHb ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                                    <span class="like-count"><%= hbLikes.length %></span>
+                                </button>
+                                <button class="btn-abrir-hb" onclick="verDetalhesHB(<%= JSON.stringify(hb) %>)">Abrir</button>
+                            </div>
                         </div>
                     <% }); %>
                 <% } else { %>
@@ -91,5 +113,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/comunidade.js"></script> 
+<script src="/scripts/conta.js"></script> 
 
 <%- include('partials/rodape') %>
