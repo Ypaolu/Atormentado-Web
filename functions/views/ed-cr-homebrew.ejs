@@ -275,6 +275,14 @@
                     <input type="text" name="tipoDano_personalizado" value="<%= hb ? hb.tipoDano_personalizado : '' %>" placeholder="Ex: Mágico">
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Soma Atributo?</label>
+                    <select name="somaAtributo">
+                        <% ['Não', 'Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'].forEach(sma => { %>
+                            <option value="<%= sma %>" <%= (hb && hb.somaAtributo === sma) ? 'selected' : '' %>><%= sma %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Margem de Ameaça</label>
                     <input type="text" name="margemAmeaca" value="<%= hb ? hb.margemAmeaca : '' %>" placeholder="Ex: 20">
                 </div>
@@ -285,6 +293,14 @@
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Bônus no Teste de Ataque</label>
                     <input type="text" name="bonus" value="<%= hb ? hb.bonus : '' %>" placeholder="Ex: 5">
+                </div>
+                <div class="form-group grp-arma grp-escudo" style="display: none;">
+                    <label>Perícia Diferente no Teste?</label>
+                    <select name="periciaDiferente">
+                        <% ['PADRÃO'].concat(pericias).forEach(pdt => { %>
+                            <option value="<%= pdt %>" <%= (hb && hb.periciaDiferente === pdt) ? 'selected' : '' %>><%= pdt %></option>
+                        <% }) %>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label>Espaço</label>

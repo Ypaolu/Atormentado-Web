@@ -170,10 +170,10 @@ async function rolarDadoCustom(campId, nomeUsuario, nomeRolagem) {
     try {
         const resultado = interpretarRolagem(expressao);
         const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+        
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
         
         const pacote = {
-            id: Date.now(),
             nome: nomeRolagem,
             personagem: nomeUsuario,   
             detalhes: `${expressao}: ${resultado.textoFinal}`,
@@ -211,7 +211,7 @@ function iniciarRadarDaCampanha(campId) {
         if (!doc.exists) return;
         const data = doc.data();
         
-        const historico = data.historicoRolagens || [];
+        let historico = data.historicoRolagens || [];
         if (historico.length >= 50) {
             db.collection('campanhas').doc(campId).update({ historicoRolagens: [] });
             Swal.fire({
@@ -220,10 +220,46 @@ function iniciarRadarDaCampanha(campId) {
             return; 
         }
 
+        function getMilissegundos(timestamp) {
+            if (!timestamp) return 0;
+            
+            if (typeof timestamp === 'object') {
+                if (typeof timestamp.toDate === 'function') return timestamp.toDate().getTime();
+                if (timestamp.seconds) return timestamp.seconds * 1000;
+            }
+            
+            if (typeof timestamp === 'string') {
+                const partes = timestamp.split(/[\s/:]+/);
+                if (partes.length >= 5) {
+                    return new Date(partes[2], partes[1] - 1, partes[0], partes[3], partes[4], partes[5] || 0).getTime();
+                }
+            }
+            return 0;
+        }
+
+        historico.sort((a, b) => getMilissegundos(a.timestamp) - getMilissegundos(b.timestamp));
+
         const container = document.getElementById('container-historico');
         container.innerHTML = '';
+        
         historico.forEach(rol => {
-            let horaTexto = typeof rol.timestamp === 'object' ? 'Agora' : rol.timestamp;
+            let horaExibicao = rol.timestamp;
+            
+            if (typeof rol.timestamp === 'object' && rol.timestamp !== null) {
+                let dataObj;
+                if (typeof rol.timestamp.toDate === 'function') {
+                    dataObj = rol.timestamp.toDate();
+                } else if (rol.timestamp.seconds) {
+                    dataObj = new Date(rol.timestamp.seconds * 1000);
+                }
+                
+                if (dataObj) {
+                    horaExibicao = `${String(dataObj.getDate()).padStart(2, '0')}/${String(dataObj.getMonth() + 1).padStart(2, '0')}/${dataObj.getFullYear()} ${String(dataObj.getHours()).padStart(2, '0')}:${String(dataObj.getMinutes()).padStart(2, '0')}:${String(dataObj.getSeconds()).padStart(2, '0')}`;
+                } else {
+                    horaExibicao = 'Data Inválida';
+                }
+            }
+
             const html = `
                 <div class="rolagem-item">
                     <span class="user-historico">${rol.personagem}</span>
@@ -231,10 +267,11 @@ function iniciarRadarDaCampanha(campId) {
                         <strong class="personagem-historico">${rol.nome}</strong>
                         <p class="detalhe-historico">${rol.detalhes}</p>
                     </div>
-                    <span class="time-historico">${horaTexto}</span>
+                    <span class="time-historico">${horaExibicao}</span>
                 </div>`;
             container.insertAdjacentHTML('beforeend', html);
         });
+        
         container.scrollTop = container.scrollHeight;
 
         const gridCustom = document.getElementById('grid-dados-personalizados');

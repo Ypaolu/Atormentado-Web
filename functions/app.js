@@ -84,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -216,6 +216,8 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
     try {
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const dados = userDoc.exists ? userDoc.data() : {};
+
+        req.session.foto = dados.foto;
 
         const insignias = dados.insignias || [];
         const apoiador = dados.apoiador || {};
@@ -806,9 +808,15 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             const camposObrigatorios = [];
 
             const dicionarioCampos = {
-                'Armas': ['categoriaArma', 'proposito', 'empunhadura', 'alcance', 'dano', 'danoSecundario', 'tipoDano', 'margemAmeaca', 'multiplicador', 'bonus'],
+                'Armas': [
+                    'categoriaArma', 'proposito', 'empunhadura', 'alcance', 'dano', 'danoSecundario', 
+                    'tipoDano', 'margemAmeaca', 'multiplicador', 'bonus', 'periciaDiferente', 'somaAtributo'
+                ],
                 'Armaduras': ['categoriaArmadura', 'bonusDefesa', 'penalidadeArmadura'],
-                'Escudos': ['bonusDefesa', 'penalidadeArmadura', 'dano', 'danoSecundario', 'tipoDano', 'margemAmeaca', 'multiplicador', 'bonus'],
+                'Escudos': [
+                    'bonusDefesa', 'penalidadeArmadura', 'dano', 'danoSecundario', 
+                    'tipoDano', 'margemAmeaca', 'multiplicador', 'bonus', 'periciaDiferente', 'somaAtributo'
+                ],
                 'Munições': ['quantidade'],
                 'Gerais': ['categoriaItem'],
                 'Acessórios': []

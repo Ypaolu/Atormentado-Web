@@ -26,12 +26,12 @@
                 <input type="text" id="buscaHomebrew" placeholder="Pesquisar..." onkeyup="filtrarHomebrews()">
             </div>
             <div class="hb-counter">
-                <span id="contador-hb"><%= total %>/30 homebrews</span>
+                <span id="contador-hb"><%= total %>/50 homebrews</span>
             </div>
         </div>
 
         <%
-            const atingiuLimite = (total >= 30 && usuario.tier_original < 3);
+            const atingiuLimite = (total >= 50 && usuario.tier_original < 3);
 
             const linkCriar = contexto === 'campanha' 
                 ? `/editar_criar_homebrew/habilidades/novo?campanha=${campanhaId}` 
@@ -205,7 +205,9 @@
                                 <% if (hb.categoriaArma) { %><span><b>Proficiência:</b> <%= hb.categoriaArma %></span><% } %>
                                 <% if (hb.empunhadura) { %><span><b>Empunhadura:</b> <%= hb.empunhadura %></span><% } %>
                                 <% if (hb.tipoDano) { %><span><b>Tipo do Dano:</b> <%= hb.tipoDano %></span><% } %>
-                                
+                                <% if (hb.periciaDiferente && hb.periciaDiferente !== 'NÃO') { %><span><b>Perícia Diferente:</b> <%= hb.periciaDiferente %></span><% } %>
+                                <% if (hb.somaAtributo) { %><span><b>Soma:</b> <%= hb.somaAtributo %></span><% } %>
+
                                 <% if (hb.categoria === 'Armaduras' || hb.categoria === 'Escudos') { %>
                                     <% if (hb.bonusDefesa !== undefined) { %><span><b>Bônus da Defesa:</b> <%= hb.bonusDefesa %></span><% } %>
                                     <% if (hb.penalidadeArmadura !== undefined) { %><span><b>Penalidade de Armadura:</b> <%= hb.penalidadeArmadura %></span><% } %>
