@@ -79,7 +79,6 @@
 
 
                             </div> <% 
-                                // === LÓGICA DE CONDIÇÕES (Defesa e Deslocamento) ===
                                 const condicoes = p.condicoes || [];
                                 
                                 // Defesa
@@ -243,7 +242,7 @@
         if (document.getElementById('editor-container')) {
             quill = new Quill('#editor-container', {
                 theme: 'snow',
-                placeholder: 'Suas anotações secretas...',
+                placeholder: 'Anotações da Campanha...',
                 modules: {
                     toolbar: [
                         ['bold', 'italic', 'underline', 'strike'],

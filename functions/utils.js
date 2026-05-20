@@ -39,6 +39,10 @@ function mapearHomebrew(chaveId, categoria, hbDados, contexto = 'usuario') {
         multiplicador: hbDados.multiplicador || 2,
         proposito: hbDados.proposito || '',
         tipoDano: hbDados.tipoDano || '',
+        periciaDiferente: hbDados.periciaDiferente || '',
+        somaAtributo: hbDados.somaAtributo || '',
+        melhorias: hbDados.melhorias || [],
+        encantamentos: hbDados.encantamentos || [],
         bonusDefesa: hbDados.bonusDefesa || 0,
         penalidadeArmadura: hbDados.penalidadeArmadura || 0,
         quantidade: hbDados.quantidade || 0,
@@ -59,4 +63,45 @@ function mapearHomebrew(chaveId, categoria, hbDados, contexto = 'usuario') {
     };
 }
 
-module.exports = { mapearHomebrew };
+const melhoriasDisponiveis = [
+  {
+    id: "ajustada",
+    nome: "Ajustada",
+    descricao: "O item tem a sua penalidade de armadura diminuída em 1.",
+    tiposPermitidos: ["Armaduras", "Escudos"],
+    automa: { campo: "penalidadeArmadura", operacao: "subtracao", valor: 1 }
+  },
+  {
+    id: "certeira",
+    nome: "Certeira",
+    descricao: "A arma fornece +1 nos testes de ataque.",
+    tiposPermitidos: ["Armas"],
+    automa: { campo: "bonus", operacao: "soma", valor: 1 }
+  },
+  {
+    id: "cruel",
+    nome: "Cruel",
+    descricao: "Ela fornece +1 nas rolagens de dano.",
+    tiposPermitidos: ["Armas"],
+    automa: { campo: "danoSecundario", operacao: "concatenacao", valor: 1 }
+  },
+  {
+    id: "macica",
+    nome: "Maciça",
+    descricao: "O multiplicador de crítico da arma aumenta em 1 ponto. Uma arma não pode ser maciça e precisa.",
+    tiposPermitidos: ["Armas"],
+    automa: { campo: "multiplicador", operacao: "soma", valor: 1 }
+  },
+  {
+    id: "precisa",
+    nome: "Precisa",
+    descricao: "A margem de ameaça aumenta em 1 ponto. Uma arma não pode ser precisa e maciça.",
+    tiposPermitidos: ["Armas"],
+    automa: { campo: "margemAmeaca", operacao: "subtracao", valor: 1 }
+  }
+];
+
+module.exports = { 
+    mapearHomebrew, 
+    melhoriasDisponiveis 
+};

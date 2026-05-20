@@ -205,8 +205,8 @@
                                 <% if (hb.categoriaArma) { %><span><b>Proficiência:</b> <%= hb.categoriaArma %></span><% } %>
                                 <% if (hb.empunhadura) { %><span><b>Empunhadura:</b> <%= hb.empunhadura %></span><% } %>
                                 <% if (hb.tipoDano) { %><span><b>Tipo do Dano:</b> <%= hb.tipoDano %></span><% } %>
-                                <% if (hb.periciaDiferente && hb.periciaDiferente !== 'NÃO') { %><span><b>Perícia Diferente:</b> <%= hb.periciaDiferente %></span><% } %>
-                                <% if (hb.somaAtributo) { %><span><b>Soma:</b> <%= hb.somaAtributo %></span><% } %>
+                                <% if (hb.periciaDiferente && hb.periciaDiferente !== 'PADRÃO' && hb.periciaDiferente !== undefined) { %><span><b>Perícia Diferente:</b> <%= hb.periciaDiferente %></span><% } %>
+                                <% if (hb.somaAtributo && hb.somaAtributo !== '' && hb.somaAtributo !== 'Não') { %><span><b>Soma:</b> <%= hb.somaAtributo %></span><% } %>
 
                                 <% if (hb.categoria === 'Armaduras' || hb.categoria === 'Escudos') { %>
                                     <% if (hb.bonusDefesa !== undefined) { %><span><b>Bônus da Defesa:</b> <%= hb.bonusDefesa %></span><% } %>

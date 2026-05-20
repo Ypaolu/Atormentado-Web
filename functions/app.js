@@ -414,30 +414,36 @@ app.get('/logout', (req, res) => {
   res.redirect('/');
 });
 
+let cacheComunidade = {
+    dados: null,
+    ultimaAtualizacao: 0
+};
+
 app.get('/comunidade', loginObrigatorio, async (req, res) => {
     try {
-        const snapshotAtivos = await db.collection('usuarios')
-            .where('apoiador.ativo', '==', true)
-            .where('email', '!=', 'golinho412@gmail.com' )
-            .get();
+        const agora = Date.now();
+        const TEMPO_CACHE_MINUTOS = 5;
 
-        const snapshotAntigos = await db.collection('usuarios')
-            .where('apoiador.ativo', '==', false)
-            .where('titulos', 'array-contains', 'Herói do Catarse')
-            .get();
+        if (cacheComunidade.dados && (agora - cacheComunidade.ultimaAtualizacao < TEMPO_CACHE_MINUTOS * 60 * 1000)) {
+            return res.render('comunidade', {
+                ...cacheComunidade.dados,
+                userAtual: req.session.user
+            });
+        }
 
-        const snapshotBetaTesters = await db.collection('usuarios')
-            .where('titulos', 'array-contains', 'Beta Tester')
-            .get();
+        const [snapshotAtivos, snapshotAntigos, snapshotBetaTesters, snapshotUsuarios] = await Promise.all([
+            db.collection('usuarios').where('apoiador.ativo', '==', true).where('email', '!=', 'golinho412@gmail.com').get(),
+            db.collection('usuarios').where('apoiador.ativo', '==', false).where('titulos', 'array-contains', 'Herói do Catarse').get(),
+            db.collection('usuarios').where('titulos', 'array-contains', 'Beta Tester').get(),
+            db.collection('usuarios').get()
+        ]);
 
-        const snapshotUsuarios = await db.collection('usuarios').get();
         let homebrewsPublicas = [];
 
         snapshotUsuarios.forEach(userDoc => {
             const userData = userDoc.data();
             const hbs = userData.homebrews || {};
             const autor = userData.username || "Anônimo";
-
             const autorHashId = Buffer.from(userDoc.id).toString('base64url');
 
             Object.keys(hbs).forEach(categoria => {
@@ -465,13 +471,19 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             }));
         };
 
-        res.render('comunidade', {
+        cacheComunidade.dados = {
             apoiadores: processarDocs(snapshotAtivos),
             antigos: processarDocs(snapshotAntigos),
             betaTesters: processarDocs(snapshotBetaTesters),
-            homebrews: homebrewsPublicas,
+            homebrews: homebrewsPublicas
+        };
+        cacheComunidade.ultimaAtualizacao = agora;
+
+        res.render('comunidade', {
+            ...cacheComunidade.dados,
             userAtual: req.session.user
         });
+
     } catch (e) {
         console.error("Erro na comunidade:", e);
         res.status(500).send("Erro ao carregar comunidade: " + e.message);
@@ -669,6 +681,8 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
     const { categoria, id_doc } = req.params;
     const campanhaId = req.query.campanha;
     
+    const { melhoriasDisponiveis } = require('./utils.js');
+
     const LISTA_PERICIAS = [
         "ACROBACIA+", "ADESTRAMENTO*", "ATLETISMO", "ATUAÇÃO", "CAVALGAR",
         "CONHECIMENTO*", "CURA", "DIPLOMACIA", "ENGANAÇÃO", "FORTITUDE",
@@ -713,6 +727,7 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
         id_doc: id_doc,
         pericias: LISTA_PERICIAS,
         modo: 'editar',
+        melhoriasDisponiveis: melhoriasDisponiveis,
         campanhaId: campanhaId || null
     });
 });
@@ -742,6 +757,7 @@ app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, r
 
 app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     try {
+        const { melhoriasDisponiveis } = require('./utils.js');
         console.log("DEBUG FORM:", req.body);
         const uid = req.session.user;
         const formBruto = req.body;
@@ -802,8 +818,10 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             dados.categoria = subCategoria;
             dados.equipado = false;
             dados.descricao = formBruto.descricao;
-
             dados.espaco = parseFloat(formBruto.espaco) || 0;
+
+            const idsMelhorias = garantirArray(formBruto.melhoriasSelecionadas);
+            dados.melhorias = melhoriasDisponiveis.filter(m => idsMelhorias.includes(m.id));
 
             const camposObrigatorios = [];
 

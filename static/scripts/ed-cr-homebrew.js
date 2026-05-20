@@ -250,6 +250,8 @@ function atualizarInterface() {
         const todosEspecificos = camposItem.querySelectorAll('.grp-gerais, .grp-quantidade, .grp-armadura, .grp-escudo, .grp-arma');
         todosEspecificos.forEach(el => el.style.display = 'none');
 
+        atualizarMelhoriasPorTipoItem();
+
         if (subCategoria === 'Gerais') {
             camposItem.querySelectorAll('.grp-gerais').forEach(el => el.style.display = 'block');
         } 
@@ -382,3 +384,100 @@ function inicializarEditorRico(containerDiv) {
         }
     });
 }
+
+function alternarMelhoria(checkbox) {
+    const idCampoAlvo = checkbox.dataset.campo;      
+    const operacao = checkbox.dataset.operacao;      
+    const valorAutomacao = checkbox.dataset.valor;
+
+    const campoAlvo = document.getElementById(idCampoAlvo);
+
+    if (!campoAlvo) return;
+
+    if (operacao === 'soma' || operacao === 'subtracao') {
+        let valorAtual = parseFloat(campoAlvo.value) || 0;
+        let numAutomacao = parseFloat(valorAutomacao);
+
+        if (!isNaN(numAutomacao)) {
+            if (checkbox.checked) {
+                if (operacao === 'subtracao') {
+                    campoAlvo.value = valorAtual - numAutomacao; 
+                } else if (operacao === 'soma') {
+                    campoAlvo.value = valorAtual + numAutomacao;
+                }
+            } else {
+                if (operacao === 'subtracao') {
+                    campoAlvo.value = valorAtual + numAutomacao; 
+                } else if (operacao === 'soma') {
+                    campoAlvo.value = valorAtual - numAutomacao;
+                }
+            }
+        }
+    } 
+    
+    else if (operacao === 'concatenacao') {
+        let valorAtual = campoAlvo.value.trim();
+        let textoAdicionar = `+ ${valorAutomacao}`;
+
+        if (checkbox.checked) {
+            if (valorAtual === "") {
+                campoAlvo.value = textoAdicionar;
+            } else {
+                campoAlvo.value = `${valorAtual} ${textoAdicionar}`;
+            }
+        } 
+        else {
+
+            let regexRemocao = new RegExp(`\\s*\\+\\s*${valorAutomacao}$`);
+            
+            if (regexRemocao.test(valorAtual)) {
+                campoAlvo.value = valorAtual.replace(regexRemocao, '').trim();
+            } else {
+                campoAlvo.value = valorAtual.replace(`+${valorAutomacao}`, '').trim();
+            }
+        }
+    }
+}
+
+function toggleDropdownMelhorias() {
+    const conteudo = document.getElementById("lista-melhorias");
+    const icone = document.querySelector(".seta-melhorias");
+    
+    if (conteudo.style.display === "none") {
+        conteudo.style.display = "grid";
+        icone.classList.remove("fa-chevron-down");
+        icone.classList.add("fa-chevron-up");
+    } else {
+        conteudo.style.display = "none";
+        icone.classList.remove("fa-chevron-up");
+        icone.classList.add("fa-chevron-down");
+    }
+}
+
+function atualizarMelhoriasPorTipoItem() {
+    const selectCategoria = document.getElementById("catSelect");
+    if (!selectCategoria) return; 
+    
+    const tipoItemSelecionado = selectCategoria.value;
+    const blocosMelhoria = document.querySelectorAll(".opcao-melhoria");
+
+    blocosMelhoria.forEach(bloco => {
+        const tiposPermitidos = bloco.dataset.tipos.split(",");
+        const checkbox = bloco.querySelector(".chk-automacao");
+
+        if (tiposPermitidos.includes(tipoItemSelecionado)) {
+            bloco.style.display = "flex"; 
+        } else {
+            bloco.style.display = "none"; 
+            
+            if (checkbox.checked) {
+                checkbox.checked = false;  
+                alternarMelhoria(checkbox); 
+            }
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    atualizarMelhoriasPorTipoItem();
+});

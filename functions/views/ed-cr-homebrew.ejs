@@ -216,7 +216,7 @@
                 </div>
                 <div class="form-group grp-armadura grp-escudo" style="display: none;">
                     <label>Penalidade da Armadura</label>
-                    <input type="text" name="penalidadeArmadura" value="<%= hb ? hb.penalidadeArmadura : '' %>" placeholder="Ex: 2">
+                    <input type="text" id="penalidadeArmadura" name="penalidadeArmadura" value="<%= hb ? hb.penalidadeArmadura : '' %>" placeholder="Ex: 2">
                 </div>
 
                 <div class="form-group grp-arma" style="display: none;">
@@ -258,7 +258,7 @@
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Dano Secundário (Não Multiplicável)</label>
-                    <input type="text" name="danoSecundario" value="<%= hb ? hb.danoSecundario : '' %>" placeholder="Ex: 1d8 + 2">
+                    <input type="text" id="danoSecundario" name="danoSecundario" value="<%= hb ? hb.danoSecundario : '' %>" placeholder="Ex: 1d8 + 2">
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Tipo de Dano</label>
@@ -284,15 +284,15 @@
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Margem de Ameaça</label>
-                    <input type="text" name="margemAmeaca" value="<%= hb ? hb.margemAmeaca : '' %>" placeholder="Ex: 20">
+                    <input type="text" id="margemAmeaca" name="margemAmeaca" value="<%= hb ? hb.margemAmeaca : '' %>" placeholder="Ex: 20">
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Multiplicador</label>
-                    <input type="text" name="multiplicador" value="<%= hb ? hb.multiplicador : '' %>" placeholder="Ex: 2">
+                    <input type="text" id="multiplicador" name="multiplicador" value="<%= hb ? hb.multiplicador : '' %>" placeholder="Ex: 2">
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Bônus no Teste de Ataque</label>
-                    <input type="text" name="bonus" value="<%= hb ? hb.bonus : '' %>" placeholder="Ex: 5">
+                    <input type="text" id="bonus" name="bonus" value="<%= hb ? hb.bonus : '' %>" placeholder="Ex: 5">
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Perícia Diferente no Teste?</label>
@@ -307,8 +307,36 @@
                     <input type="text" name="espaco" value="<%= hb ? hb.espaco : '' %>" placeholder="Ex: 0.5">
                 </div>
             </div>
+            <div class="form-group" style="width: 100%; margin-top: 15px;">
+                <label class="label-destaque">Melhorias</label>
+                <div class="dropdown-melhorias-container">
+                    <button type="button" class="btn-toggle-melhorias" onclick="toggleDropdownMelhorias()">
+                        Selecionar Melhorias do Item <i class="fa-solid fa-chevron-down seta-melhorias"></i>
+                    </button>
+                    <div id="lista-melhorias" class="conteudo-melhorias" style="display: none;">
+                        <% melhoriasDisponiveis.forEach(melhoria => { %>
+                            <% const estaMarcada = (hb && hb.melhorias && hb.melhorias.some(m => m.id === melhoria.id)); %>
+                            <div class="opcao-melhoria" data-tipos="<%= melhoria.tiposPermitidos.join(',') %>">
+                                <input 
+                                    type="checkbox" 
+                                    class="chk-automacao" 
+                                    id="chk-<%= melhoria.id %>"
+                                    name="melhoriasSelecionadas"
+                                    value="<%= melhoria.id %>"
+                                    data-campo="<%= melhoria.automa.campo %>" 
+                                    data-operacao="<%= melhoria.automa.operacao %>" 
+                                    data-valor="<%= melhoria.automa.valor %>"
+                                    <%= estaMarcada ? 'checked' : '' %> onchange="alternarMelhoria(this)">
+                                <label for="chk-<%= melhoria.id %>">
+                                    <strong><%= melhoria.nome %></strong><br>
+                                    <small><%= melhoria.descricao %></small>
+                                </label>
+                            </div>
+                        <% }); %>
+                    </div>
+                </div>
+            </div>
         </div>
-
         <div id="campos-habilidade" class="categoria-especifica" style="display: none;">
             <div class="form-row">
                 <% 
