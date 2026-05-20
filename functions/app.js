@@ -10,7 +10,7 @@ const Busboy = require('busboy');
 const sharp = require('sharp');
 const uuid = require('uuid-v4');
 
-const { mapearHomebrew } = require('./utils');
+const { mapearHomebrew, encantamentosDisponiveis } = require('./utils');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -681,7 +681,7 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
     const { categoria, id_doc } = req.params;
     const campanhaId = req.query.campanha;
     
-    const { melhoriasDisponiveis } = require('./utils.js');
+    const { melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils.js');
 
     const LISTA_PERICIAS = [
         "ACROBACIA+", "ADESTRAMENTO*", "ATLETISMO", "ATUAÇÃO", "CAVALGAR",
@@ -700,7 +700,9 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
             id_doc: uuidv4(),
             pericias: LISTA_PERICIAS,
             modo: 'criar',
-            campanhaId: campanhaId || null
+            campanhaId: campanhaId || null,
+            melhoriasDisponiveis,      
+            encantamentosDisponiveis
         });
     }
 
@@ -728,6 +730,7 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
         pericias: LISTA_PERICIAS,
         modo: 'editar',
         melhoriasDisponiveis: melhoriasDisponiveis,
+        encantamentosDisponiveis: encantamentosDisponiveis,
         campanhaId: campanhaId || null
     });
 });
@@ -758,6 +761,7 @@ app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, r
 app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     try {
         const { melhoriasDisponiveis } = require('./utils.js');
+        const { encantamentosDisponiveis } = require('./utils.js');
         console.log("DEBUG FORM:", req.body);
         const uid = req.session.user;
         const formBruto = req.body;
@@ -822,6 +826,9 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
 
             const idsMelhorias = garantirArray(formBruto.melhoriasSelecionadas);
             dados.melhorias = melhoriasDisponiveis.filter(m => idsMelhorias.includes(m.id));
+
+            const idsEncantamentos = garantirArray(formBruto.encantamentosSelecionados);
+            dados.encantamentos = encantamentosDisponiveis.filter(e => idsEncantamentos.includes(e.id));
 
             const camposObrigatorios = [];
 
@@ -976,6 +983,75 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         console.error("Erro ao salvar homebrew:", error);
         res.status(500).send("Erro ao salvar os dados.");
     }
+});
+
+app.get('/personagens', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+
+        const personagemSnapshot = await db.collection('personagens').where('usuario', '==', uid).get();
+
+        let listaPersonagens = [];
+
+        personagemSnapshot.forEach((doc) => { 
+            const pgmDados = doc.data();
+
+            let classes = [];
+            
+            if (pgmDados.classe) {
+                classes.push(pgmDados.classe); 
+            }
+            
+            if (pgmDados.multiclasses && pgmDados.multiclasses.length > 0) {
+                pgmDados.multiclasses.forEach(c => {
+                    classes.push(c.classe);
+                });
+            }
+
+            listaPersonagens.push({
+                id_doc: doc.id,
+                nome: pgmDados.nome || 'Sem Nome',
+                foto: pgmDados.fotoUrl || '',
+                raca: pgmDados.raca || '',
+                classe: classes.join(', '),
+                nivel: pgmDados.nivelPersonagem || '1'
+            });
+        });
+
+        res.render('personagens', {
+            personagens: listaPersonagens,
+            total: listaPersonagens.length,
+            usuario: {
+                tier_original: parseInt(userData.apoiador?.tier) || 0 
+            }
+        });
+    } catch (error) {
+        console.error("Erro ao carregar os personagens:", error);
+        res.status(500).send("Erro ao processar seus personagens.");
+    }
+});
+
+app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
+	try{
+		const persoId = req.params.id;
+		const uid = req.session.user;
+
+		const persoDoc = await db.collection('personagens').doc(persoId).get();
+		if(!persoDoc.exists) return res.status(404).send("Personagem não encontrado.");
+		const personagem = persoDoc.data();
+		personagem.id_doc = persoDoc.id;
+
+		res.render('personagem-detalhes', {
+			personagem,
+			userAtual: uid
+		});
+	} catch (e) {
+		console.error(e);
+		res.status(500).send("Erro ao abrir personagem.");
+	}
 });
 
 app.get('/campanhas', loginObrigatorio, async (req, res) => {

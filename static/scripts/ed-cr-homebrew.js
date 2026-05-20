@@ -386,62 +386,120 @@ function inicializarEditorRico(containerDiv) {
 }
 
 function alternarMelhoria(checkbox) {
-    const idCampoAlvo = checkbox.dataset.campo;      
-    const operacao = checkbox.dataset.operacao;      
-    const valorAutomacao = checkbox.dataset.valor;
+    let regrasAutomacao = JSON.parse(checkbox.dataset.automa);
 
-    const campoAlvo = document.getElementById(idCampoAlvo);
+    if (!Array.isArray(regrasAutomacao)) {
+        regrasAutomacao = [regrasAutomacao];
+    }
 
-    if (!campoAlvo) return;
+    regrasAutomacao.forEach(regra => {
+        const idCampoAlvo = regra.campo;      
+        const operacao = regra.operacao;      
+        const valorAutomacao = regra.valor; 
 
-    if (operacao === 'soma' || operacao === 'subtracao') {
-        let valorAtual = parseFloat(campoAlvo.value) || 0;
-        let numAutomacao = parseFloat(valorAutomacao);
+        const campoAlvo = document.getElementById(idCampoAlvo);
+        if (!campoAlvo) return;
 
-        if (!isNaN(numAutomacao)) {
-            if (checkbox.checked) {
-                if (operacao === 'subtracao') {
-                    campoAlvo.value = valorAtual - numAutomacao; 
-                } else if (operacao === 'soma') {
-                    campoAlvo.value = valorAtual + numAutomacao;
+        if (operacao === 'soma' || operacao === 'subtracao') {
+            let valorAtual = parseFloat(campoAlvo.value) || 0;
+            let numAutomacao = parseFloat(valorAutomacao);
+
+            if (!isNaN(numAutomacao)) {
+                if (checkbox.checked) {
+                    if (operacao === 'subtracao') {
+                        campoAlvo.value = valorAtual - numAutomacao; 
+                    } else if (operacao === 'soma') {
+                        campoAlvo.value = valorAtual + numAutomacao;
+                    }
+                } else {
+                    if (operacao === 'subtracao') {
+                        campoAlvo.value = valorAtual + numAutomacao; 
+                    } else if (operacao === 'soma') {
+                        campoAlvo.value = valorAtual - numAutomacao;
+                    }
                 }
-            } else {
-                if (operacao === 'subtracao') {
-                    campoAlvo.value = valorAtual + numAutomacao; 
-                } else if (operacao === 'soma') {
-                    campoAlvo.value = valorAtual - numAutomacao;
-                }
-            }
-        }
-    } 
-    
-    else if (operacao === 'concatenacao') {
-        let valorAtual = campoAlvo.value.trim();
-        let textoAdicionar = `+ ${valorAutomacao}`;
-
-        if (checkbox.checked) {
-            if (valorAtual === "") {
-                campoAlvo.value = textoAdicionar;
-            } else {
-                campoAlvo.value = `${valorAtual} ${textoAdicionar}`;
             }
         } 
-        else {
+        
+        else if (operacao === 'concatenacao') {
+            let valorAtual = campoAlvo.value.trim();
+            let textoAdicionar = `+ ${valorAutomacao}`;
 
-            let regexRemocao = new RegExp(`\\s*\\+\\s*${valorAutomacao}$`);
-            
-            if (regexRemocao.test(valorAtual)) {
-                campoAlvo.value = valorAtual.replace(regexRemocao, '').trim();
-            } else {
-                campoAlvo.value = valorAtual.replace(`+${valorAutomacao}`, '').trim();
+            if (checkbox.checked) {
+                if (valorAtual === "") {
+                    campoAlvo.value = textoAdicionar;
+                } else {
+                    campoAlvo.value = `${valorAtual} ${textoAdicionar}`;
+                }
+            } 
+            else {
+                let regexRemocao = new RegExp(`\\s*\\+\\s*${valorAutomacao}$`);
+                if (regexRemocao.test(valorAtual)) {
+                    campoAlvo.value = valorAtual.replace(regexRemocao, '').trim();
+                } else {
+                    campoAlvo.value = valorAtual.replace(`+${valorAutomacao}`, '').trim();
+                }
             }
         }
-    }
+
+        else if (operacao === 'avanca_select') {
+            if (campoAlvo.tagName === 'SELECT') {
+                let degraus = parseInt(valorAutomacao) || 1;
+                let indiceAtual = campoAlvo.selectedIndex;
+
+                if (checkbox.checked) {
+                    let novoIndice = indiceAtual + degraus;
+                    let maxIndice = campoAlvo.options.length - 2; 
+                    if (novoIndice > maxIndice) novoIndice = maxIndice;
+                    campoAlvo.selectedIndex = novoIndice;
+                } 
+                else {
+                    let novoIndice = indiceAtual - degraus;
+                    if (novoIndice < 0) novoIndice = 0;
+                    campoAlvo.selectedIndex = novoIndice;
+                }
+
+                campoAlvo.dispatchEvent(new Event('change'));
+            }
+        }
+
+        else if (operacao === 'mudar_valor') {
+            if (checkbox.checked) {
+                campoAlvo.dataset.valorAnterior = campoAlvo.value;
+                
+                campoAlvo.value = valorAutomacao;
+            } 
+            else {
+                if (campoAlvo.dataset.valorAnterior !== undefined) {
+                    campoAlvo.value = campoAlvo.dataset.valorAnterior;
+                    
+                    delete campoAlvo.dataset.valorAnterior;
+                }
+            }
+
+            campoAlvo.dispatchEvent(new Event('change'));
+        }
+    });
 }
 
 function toggleDropdownMelhorias() {
     const conteudo = document.getElementById("lista-melhorias");
     const icone = document.querySelector(".seta-melhorias");
+    
+    if (conteudo.style.display === "none") {
+        conteudo.style.display = "grid";
+        icone.classList.remove("fa-chevron-down");
+        icone.classList.add("fa-chevron-up");
+    } else {
+        conteudo.style.display = "none";
+        icone.classList.remove("fa-chevron-up");
+        icone.classList.add("fa-chevron-down");
+    }
+}
+
+function toggleDropdownEncantamentos() {
+    const conteudo = document.getElementById("lista-encantamentos");
+    const icone = document.querySelector(".seta-encantamentos");
     
     if (conteudo.style.display === "none") {
         conteudo.style.display = "grid";
@@ -466,6 +524,46 @@ function atualizarMelhoriasPorTipoItem() {
         const checkbox = bloco.querySelector(".chk-automacao");
 
         if (tiposPermitidos.includes(tipoItemSelecionado)) {
+            bloco.style.display = "flex"; 
+        } else {
+            bloco.style.display = "none"; 
+            
+            if (checkbox.checked) {
+                checkbox.checked = false;  
+                alternarMelhoria(checkbox); 
+            }
+        }
+    });
+}
+
+function atualizarMelhoriasPorTipoItem() {
+    const selectCategoria = document.getElementById("catSelect");
+    if (!selectCategoria) return; 
+    
+    const tipoItemSelecionado = selectCategoria.value; 
+    let subTipoSelecionado = "";
+
+    if (tipoItemSelecionado === "Gerais") {
+        const selectSub = document.querySelector('select[name="categoriaItem"]');
+        if (selectSub) {
+            subTipoSelecionado = selectSub.value; 
+        }
+    }
+
+    const blocosMelhoria = document.querySelectorAll(".opcao-melhoria");
+
+    blocosMelhoria.forEach(bloco => {
+        const tiposPermitidos = bloco.dataset.tipos.split(",");
+        const checkbox = bloco.querySelector(".chk-automacao");
+
+        const tipoComposto = `${tipoItemSelecionado}.${subTipoSelecionado}`; 
+
+        const isPermitido = 
+            tiposPermitidos.includes(tipoItemSelecionado) || 
+            (subTipoSelecionado && tiposPermitidos.includes(subTipoSelecionado)) ||
+            (subTipoSelecionado && tiposPermitidos.includes(tipoComposto));
+
+        if (isPermitido) {
             bloco.style.display = "flex"; 
         } else {
             bloco.style.display = "none"; 

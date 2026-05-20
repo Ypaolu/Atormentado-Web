@@ -323,13 +323,40 @@
                                     id="chk-<%= melhoria.id %>"
                                     name="melhoriasSelecionadas"
                                     value="<%= melhoria.id %>"
-                                    data-campo="<%= melhoria.automa.campo %>" 
-                                    data-operacao="<%= melhoria.automa.operacao %>" 
-                                    data-valor="<%= melhoria.automa.valor %>"
-                                    <%= estaMarcada ? 'checked' : '' %> onchange="alternarMelhoria(this)">
-                                <label for="chk-<%= melhoria.id %>">
+                                    data-automa="<%= JSON.stringify(melhoria.automa) %>" 
+                                    <%= estaMarcada ? 'checked' : '' %>
+                                    onchange="alternarMelhoria(this)"> <label for="chk-<%= melhoria.id %>">
                                     <strong><%= melhoria.nome %></strong><br>
                                     <small><%= melhoria.descricao %></small>
+                                </label>
+                            </div>
+                        <% }); %>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" style="width: 100%; margin-top: 15px;">
+                <label class="label-destaque">Encantamentos</label>
+                <div class="dropdown-melhorias-container">
+                    
+                    <button type="button" class="btn-toggle-melhorias" onclick="toggleDropdownEncantamentos()">
+                        Selecionar Encantamentos do Item <i class="fa-solid fa-chevron-down seta-encantamentos"></i>
+                    </button>
+                    
+                    <div id="lista-encantamentos" class="conteudo-melhorias" style="display: none;">
+                        <% encantamentosDisponiveis.forEach(encantamento => { %>
+                            <% const estaMarcada = (hb && hb.encantamentos && hb.encantamentos.some(m => m.id === encantamento.id)); %>
+                            <div class="opcao-melhoria" data-tipos="<%= encantamento.tiposPermitidos.join(',') %>">
+                                <input 
+                                    type="checkbox" 
+                                    class="chk-automacao" 
+                                    id="chk-<%= encantamento.id %>"
+                                    name="encantamentosSelecionados"
+                                    value="<%= encantamento.id %>"
+                                    data-automa="<%= JSON.stringify(encantamento.automa) %>" 
+                                    <%= estaMarcada ? 'checked' : '' %>
+                                    onchange="alternarMelhoria(this)"> <label for="chk-<%= encantamento.id %>">
+                                    <strong><%= encantamento.nome %></strong><br>
+                                    <small><%= encantamento.descricao %></small>
                                 </label>
                             </div>
                         <% }); %>
