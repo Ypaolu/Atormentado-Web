@@ -107,7 +107,7 @@
 }
 
 .hb-description {
-    padding-top: 15px;
+    padding-top: 5px;
     font-size: 0.95rem;
     color: #ccc;
     line-height: 1.6;
@@ -122,6 +122,45 @@
     text-transform: none !important; 
     font-size: inherit !important;
     margin-bottom: 0 !important;
+}
+
+.hb-label-vermelha {
+    display: block;
+    color: #890000;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+    margin-top: 15px;
+}
+
+.hb-description {
+    font-size: 0.9rem;
+    color: #ccc;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.hb-description p:first-child {
+    margin-top: 0;
+}
+
+.hb-description p {
+    margin-bottom: 12px;
+}
+
+.hb-description p:last-child {
+    margin-bottom: 0;
+}
+
+.hb-description ul, 
+.hb-description ol {
+    margin-top: 5px;
+    margin-bottom: 15px;
+    padding-left: 25px;
 }
 
 .hb-card-actions {

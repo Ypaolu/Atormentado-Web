@@ -785,6 +785,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         let dados = {
             nome: req.body.nome,
             tipo: tipoFormatado,
+            descricao: formBruto.descricao
         };
 
         if (idCampanha) {
@@ -794,7 +795,6 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         }
 
         if (novaCat === 'magias') {
-            dados.descricao = formBruto.descricao;
             const camposMagia = [
                 'circulo', 'escola', 'alcance', 'duracao', 'execucao', 'area',
                 'resistencia', 'resistenciaQntd', 'dano1', 'dano2', 'dano3', 
@@ -873,6 +873,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             dados.descricao = formBruto.descricao;
 
         } else if (novaCat === 'divindades') {
+            dados.tipoDivindade = formBruto.tipoDivindade;
             dados.obrigacoes = formBruto.obrigacoes;
             
             const poderesNomes = garantirArray(formBruto['poder_nome'] || formBruto['poder_nome[]']);
@@ -1015,6 +1016,7 @@ app.get('/personagens', loginObrigatorio, async (req, res) => {
                 id_doc: doc.id,
                 nome: pgmDados.nome || 'Sem Nome',
                 foto: pgmDados.fotoUrl || '',
+                moldura: pgmDados.moldura || 'assets/molduras/molduraVermelha.png',
                 raca: pgmDados.raca || '',
                 classe: classes.join(', '),
                 nivel: pgmDados.nivelPersonagem || '1'

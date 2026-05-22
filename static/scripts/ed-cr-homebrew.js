@@ -162,11 +162,6 @@ function atualizarInterface() {
     const containerDesc = document.getElementById('containerDesc');
     const titulo = document.getElementById('titulo-dinamico');
     const btnAdd = document.getElementById('btn-adicionar-geral');
-
-    if (containerDesc) {
-        const categoriasSemDescricao = ['divindades', 'racas', 'classes', 'origens'];
-        containerDesc.style.display = categoriasSemDescricao.includes(categoria) ? 'none' : 'block';
-    }
     
     if (camposMagia) camposMagia.style.display = (categoria === 'magias') ? 'block' : 'none';
     if (camposHabilidade) camposHabilidade.style.display = (categoria === 'habilidades') ? 'block' : 'none';
@@ -333,31 +328,6 @@ function togglePersonalizado(selectElement, containerId) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    var quillDescricao = new Quill('#editor-descricao', {
-        theme: 'snow',
-        placeholder: 'Descrição',
-        modules: {
-            toolbar: [
-                ['bold', 'italic', 'underline', 'strike'], 
-                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                ['clean'] 
-            ]
-        }
-    });
-
-    var formHb = document.getElementById('form-hb');
-        
-    if (formHb) {
-        formHb.addEventListener('submit', function() {
-            var descHidden = document.getElementById('descricao-hidden');
-                
-            if (quillDescricao.getText().trim().length === 0) {
-                descHidden.value = "";
-            } else {
-                descHidden.value = quillDescricao.root.innerHTML;
-            }
-        });
-    }
     document.querySelectorAll('.editor-rico').forEach(inicializarEditorRico);
 });
 

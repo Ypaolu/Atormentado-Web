@@ -32,6 +32,15 @@
             <input type="text" name="nome" value="<%= hb ? hb.nome : '' %>" required>
         </div>
 
+        <div class="form-group" id="campos-divindade" style="display: none;">
+            <label>Tipo Divindade</label>
+            <select name="tipoDivindade" id="tipoDivindadeSelect" onchange="atualizarInterface()">
+                <% ['Maior', 'Menor'].forEach(tipoDivindade => { %>
+                    <option value="<%= tipoDivindade %>" <%= (hb && hb.tipoDivindade === tipoDivindade) ? 'selected' : '' %>><%= tipoDivindade %></option>
+                <% }) %>
+            </select>
+        </div>
+
         <div id="campos-magia" class="categoria-especifica" style="display: none;">
             <div class="form-row">
                 <div class="form-group">
@@ -386,20 +395,6 @@
             </div>
         </div>
 
-        <div class="form-group" id="containerDesc">
-            <label>Descrição</label>
-            <input type="hidden" name="descricao" value="<%= hb ? hb.descricao : '' %>">
-            <div class="editor-rico"><%- hb ? hb.descricao : '' %></div>
-        </div>
-
-        <div id="campos-divindade" class="categoria-especifica" style="display: none;">
-            <div class="form-group">
-                <label>Obrigações e Restrições</label>
-                <input type="hidden" name="obrigacoes" value="<%= hb ? hb.obrigacoes : '' %>">
-                <div class="editor-rico"><%- hb ? hb.obrigacoes : '' %></div>
-            </div>
-        </div>
-
         <div class="form-section" id="secao-devotos" style="display: none;">
             <h3>Devotos Permitidos</h3>
             <div id="lista-devotos">
@@ -566,6 +561,20 @@
             <button type="button" onclick="adicionarItemDinamico()" class="btn-secundario" id="btn-adicionar-geral">
                 + Adicionar
             </button>
+        </div>
+
+        <div id="campos-divindade" class="categoria-especifica" style="display: none;">
+            <div class="form-group">
+                <label>Obrigações e Restrições</label>
+                <input type="hidden" name="obrigacoes" value="<%= hb ? hb.obrigacoes : '' %>">
+                <div class="editor-rico"><%- hb ? hb.obrigacoes : '' %></div>
+            </div>
+        </div>
+
+        <div class="form-group" id="containerDesc">
+            <label>Descrição</label>
+            <input type="hidden" name="descricao" value="<%= hb ? hb.descricao : '' %>">
+            <div class="editor-rico"><%- hb ? hb.descricao : '' %></div>
         </div>
 
         <div class="form-section">

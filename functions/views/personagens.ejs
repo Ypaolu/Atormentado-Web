@@ -1,0 +1,61 @@
+<%- include('partials/cabecalho') %>
+
+    <link rel="stylesheet" href="/personagens.css">
+
+    <div class="personagens-wrapper">
+        <div class="personagens-header-top">
+            <span>
+                <%= total %>/10 Personagens
+            </span>
+
+            <% const atingiuLimite=(total>= 10 && usuario.tier_original < 2); %>
+
+            <% if (atingiuLimite) { %>
+                <a onclick="alertaLimitePersonagem()" class="btn-add" style="cursor: pointer;">Criar Personagem</a>
+            <% } else { %>
+                <a href="/manutencao" class="btn-add">Criar Personagem</a>
+            <% } %>
+
+        </div>
+        
+            <div class="grid-cards">
+                <% if (personagens && personagens.length > 0) { %>
+                    <% personagens.forEach(pgm => { %>
+                        <div class="card-item">
+                            <button class="btn-config">
+                                <i class="fa-solid fa-gear"></i>
+                            </button>
+                            <div class="avatar-container">
+                                <% if (pgm.foto) { %>
+                                    <img src="<%= pgm.foto %>" class="foto-principal">
+                                <% } else { %>
+                                    <i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>
+                                <% } %>
+                                <img src="/<%= pgm.moldura %>" class="moldura-overlay">
+                            </div>
+                            <div class="item-info">
+                                <h4><%= pgm.nome %></h4>
+                                <span class="sub"><%= pgm.raca %></span>
+                                <div class="classes">
+                                    <% 
+                                        let todasClasses = [pgm.classe]; 
+                                        
+                                        if (pgm.multiclasses && pgm.multiclasses.length > 0) {
+                                            pgm.multiclasses.forEach(c => {
+                                                todasClasses.push(c.classe);
+                                            });
+                                        }
+                                    %>
+                                    <span><%= todasClasses.join(', ') %></span>
+                                </div>
+                            </div>
+                            <a href="/personagem/<%= pgm.id_doc %>" class="btn-acessar">ACESSAR</a>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p class="empty-message">Você ainda não tem nenhum personagem.</p>
+                <% } %>
+            </div>
+    </div> <script src="/scripts/personagens.js"></script>
+
+<%- include('partials/rodape') %>

@@ -70,7 +70,15 @@
                                     </span>
                                 <% } %>
                             </div>
-                            <span class="hb-subtitle"><%= hb.tipo %></span>
+                            <% if (hb.tipo === 'Divindade' && hb.tipoDivindade) { %>
+                                <span class="hb-subtitle"><%= hb.tipo %> <%= hb.tipoDivindade %></span>
+                            <% } else if (hb.tipo === 'Item' && hb.categoria) { %>
+                                <span class="hb-subtitle"><%= hb.tipo %> - <%= hb.categoria %></span>
+                            <% } else if (hb.tipo === 'Habilidade' && hb.tag) { %>
+                                <span class="hb-subtitle"><%= hb.tipo %> - <%= hb.tag %></span>
+                            <% } else { %>
+                                <span class="hb-subtitle"><%= hb.tipo %></span>
+                            <% } %>
                         </div>
                         <i class="fa-solid fa-chevron-down toggle-icon"></i>
                     </div>
@@ -88,10 +96,6 @@
                                     <% if (hb.circulo) { %><span class="info-badge"><%= hb.circulo %> Círculo</span><% } %>
                                     <% if (hb.classificacao) { %><span class="info-badge"><%= hb.classificacao %></span><% } %>
                                     <% if (hb.escola) { %><span class="info-badge"><%= hb.escola %></span><% } %>
-                                <% } %>
-
-                                <% if (hb.categoria_origem === 'habilidades') { %>
-                                    <% if (hb.tag) { %><span class="info-badge"><%= hb.tag %></span><% } %>
                                 <% } %>
 
                                 <% if (hb.categoria_origem === 'racas') { %>
@@ -230,13 +234,26 @@
                                 </div>
                             <% } %>
 
+                        <% if (hb.categoria_origem !== 'habilidades' && hb.tipo !== 'Habilidade') { %>
                             <hr class="hb-divider">
-                                <% if (!['classes', 'racas', 'divindades', 'origens'].includes(hb.categoria_origem)) { %>
-                                    <div class="hb-description"><%- hb.descricao %></div>
-                                <% } else if (hb.categoria_origem === 'divindades') { %>
-                                    <div class="hb-description"><%- hb.obrigacoes %></div>
-                                <% } %>
+                        <% } %>
+
+                        <% if (hb.categoria_origem === 'divindades') { %>
+                            <div class="descricao-container">
+                                <strong class="hb-label-vermelha">Obrigações e Restrições</strong>
+                                <div class="hb-description"><%- hb.obrigacoes %></div>
                             </div>
+                        <% } %>
+
+                        <% if (hb.descricao) { %>
+                            <div class="descricao-container">
+                                <strong class="hb-label-vermelha">Descrição</strong>
+                                <div class="hb-description"><%- hb.descricao %></div>
+                            </div>
+                        <% } else { %>
+                            <p class="empty-message">Sem descrição.</p>
+                        <% } %>
+                        </div>
 
                         <div class="hb-card-actions">
                             <% 

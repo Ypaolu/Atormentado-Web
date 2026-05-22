@@ -1,0 +1,56 @@
+<%- include('partials/cabecalho') %>
+
+    <link rel="stylesheet" href="/personagem-detalhes.css">
+
+    <div class="personagem-header">
+        <div class="header-col col-left">
+            <div class="info-group">
+                <label>ORIGEM</label>
+                <span class="texto-personagem"><%= personagem.origem || '-' %></span>
+            </div>
+            <div class="info-group" style="position: relative;">
+                <label>DIVINDADE</label>
+                <div class="dropdown-trigger input-personagem" onclick="toggleDropdownDivindade(event)">
+                    <span id="texto-divindade"><%= personagem.deus || 'Nenhuma' %></span>
+                </div>
+                <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
+                </div>
+                <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
+            </div>
+        </div>
+
+        <div class="header-col col-center">
+            <div class="avatar-wrapper" onclick="abrirModal()">
+                <% if (personagem.fotoUrl) { %>
+                    <img src="<%= personagem.fotoUrl %>" class="perso-image">
+                <% } else { %>
+                    <i class="fa-solid fa-circle-user perso-avatar"></i>
+                <% } %>
+
+                <img src="/<%= personagem.moldura || 'assets/molduras/molduraVermelha.png'%>" 
+                    id="moldura-preview" 
+                    class="moldura-overlay">
+
+                <input type="hidden" name="moldura_selecionada" id="input-moldura" value="<%= personagem.moldura %>">
+            </div>
+            <div class="info-group">
+                <label>NOME</label>
+                <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
+            </div>
+        </div>
+
+        <div class="header-col col-right">
+            <div class="info-group">
+                <label>CLASSE</label>
+                <span class="texto-personagem"><%= personagem.classe || '-' %></span>
+            </div>
+            <div class="info-group">
+                <label>RAÇA</label>
+                <span class="texto-personagem"><%= personagem.raca || '-' %></span>
+            </div>
+        </div>
+    </div>
+
+    </div> <script src="/scripts/personagem-detalhes.js"></script>
+
+<%- include('partials/rodape') %>

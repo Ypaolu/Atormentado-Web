@@ -140,24 +140,29 @@ function verDetalhesHB(hb) {
     });
 
     let descricaoHtml = '';
-    const categoriasSemDescricao = ['classes', 'racas', 'origens'];
-
-    if (!categoriasSemDescricao.includes(hb.categoria_hb)) {
-        let textoDescricao = '';
+    let htmlObriga = '';
+    let htmlDesc = '';
         
-        if (hb.categoria_hb === 'divindades') {
-            textoDescricao = hb.obrigacoes || 'Sem obrigações e restrições listadas.';
-        } else {
-            textoDescricao = hb.descricao || 'Sem descrição disponível.';
-        }
-
-        descricaoHtml = `
-            <div class="hb-description-container" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 5px; border-left: 3px solid #890000; margin-top: 15px;">
-                <p class="hb-description" style="margin: 0; color: #eee; line-height: 1.5; font-size: 0.95rem;">
-                    ${textoDescricao}
-                </p>
-            </div>`;
+    if (hb.categoria_hb === 'divindades') {
+        let textoObriga = hb.obrigacoes || '<p>Sem obrigações e restrições listadas.</p>';
+        htmlObriga = `
+            <strong class="hb-label-vermelha">Obrigações e Restrições</strong>
+            <div class="hb-description">${textoObriga}</div>
+        `;
     }
+
+    let textoDesc = hb.descricao || '<p>Sem descrição disponível.</p>';
+    htmlDesc = `
+        <strong class="hb-label-vermelha">Descrição</strong>
+        <div class="hb-description">${textoDesc}</div>
+    `;
+
+    descricaoHtml = `
+        <div class="hb-description-container" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 5px; border-left: 3px solid #890000; margin-top: 15px;">
+            ${htmlObriga}
+            ${htmlDesc}
+        </div>
+    `;
 
     const modalHtml = `
         <div class="hb-details" style="text-align: left; padding: 10px;">
@@ -305,7 +310,7 @@ function filtrarHomebrews() {
 
     cards.forEach(card => {
         const nomeEl = card.querySelector(".hb-nome");
-        const autorEl = card.querySelector(".hb-autor span");
+        const autorEl = card.querySelector(".link-autor-hb");
         const tipoEl = card.querySelector(".hb-tipo-tag");
 
         const nome = nomeEl ? nomeEl.textContent.toLowerCase() : "";
