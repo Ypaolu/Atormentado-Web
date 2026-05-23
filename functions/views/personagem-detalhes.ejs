@@ -2,55 +2,229 @@
 
     <link rel="stylesheet" href="/personagem-detalhes.css">
 
-    <div class="personagem-header">
-        <div class="header-col col-left">
-            <div class="info-group">
-                <label>ORIGEM</label>
-                <span class="texto-personagem"><%= personagem.origem || '-' %></span>
+    <div class="center-container">
+        <div class="personagem-header">
+            <div class="header-col col-left">
+                <div class="info-group">
+                    <label>ORIGEM</label>
+                    <span class="texto-personagem">
+                        <%= personagem.origem || '-' %>
+                    </span>
+                </div>
+                <div class="info-group" style="position: relative;">
+                    <label>DIVINDADE</label>
+                    <div class="dropdown-trigger input-personagem" onclick="toggleDropdownDivindade(event)">
+                        <span id="texto-divindade">
+                            <%= personagem.deus || 'Nenhuma' %>
+                        </span>
+                    </div>
+                    <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
+                    </div>
+                    <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
+                </div>
             </div>
-            <div class="info-group" style="position: relative;">
-                <label>DIVINDADE</label>
-                <div class="dropdown-trigger input-personagem" onclick="toggleDropdownDivindade(event)">
-                    <span id="texto-divindade"><%= personagem.deus || 'Nenhuma' %></span>
+
+            <div class="header-col col-center">
+                <div class="avatar-wrapper" onclick="abrirModal()">
+                    <% if (personagem.fotoUrl) { %>
+                        <img src="<%= personagem.fotoUrl %>" class="perso-image">
+                        <% } else { %>
+                            <i class="fa-solid fa-circle-user perso-avatar"></i>
+                            <% } %>
+
+                                <img src="/<%= personagem.moldura || 'assets/molduras/molduraVermelha.png'%>"
+                                    id="moldura-preview" class="moldura-overlay">
+
+                                <input type="hidden" name="moldura_selecionada" id="input-moldura"
+                                    value="<%= personagem.moldura %>">
                 </div>
-                <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
+                <div class="info-group">
+                    <label>NOME</label>
+                    <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
                 </div>
-                <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
+            </div>
+
+            <div class="header-col col-right">
+                <div class="info-group" style="position: relative;">
+                    <label>CLASSE</label>
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <span class="texto-personagem" style="width: auto;">
+                            <%= personagem.classe || '-' %>
+                        </span>
+                        
+                        <div class="dropdown-trigger" onclick="toggleDropdownNivel(event)" style="display: flex; align-items: center;">
+                            <span id="texto-nivel" class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">
+                                <%= personagem.nivel || '1' %>
+                            </span>
+                            <span class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">°</span>
+                        </div>
+                    </div>
+                    
+                    <div id="dropdown-nivel" class="dropdown-menu-custom" style="display: none; left: 0; right: auto;">
+                    </div>
+                    <input type="hidden" name="nivel" id="input-nivel" value="<%= personagem.nivel || '1' %>">
+                </div>
+                <div class="info-group">
+                    <label>RAÇA</label>
+                    <span class="texto-personagem">
+                        <%= personagem.raca || '-' %>
+                    </span>
+                </div>
             </div>
         </div>
-
-        <div class="header-col col-center">
-            <div class="avatar-wrapper" onclick="abrirModal()">
-                <% if (personagem.fotoUrl) { %>
-                    <img src="<%= personagem.fotoUrl %>" class="perso-image">
-                <% } else { %>
-                    <i class="fa-solid fa-circle-user perso-avatar"></i>
-                <% } %>
-
-                <img src="/<%= personagem.moldura || 'assets/molduras/molduraVermelha.png'%>" 
-                    id="moldura-preview" 
-                    class="moldura-overlay">
-
-                <input type="hidden" name="moldura_selecionada" id="input-moldura" value="<%= personagem.moldura %>">
+        <div class="personagem-infos">
+           <div class="info-nivel-inline" style="position: relative;">
+                <label>NÍVEL</label>
+                <div class="input-nivel-valor">
+                    <span id="texto-nivel-estatico">
+                        <%= personagem.nivelPersonagem || '1' %>
+                    </span>
+                </div>
             </div>
-            <div class="info-group">
-                <label>NOME</label>
-                <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
+
+            <div class="info-box-bottom">
+                <input type="text" name="pontosExp" value="<%= personagem.pontosExp || '0' %>" class="input-box-border" style="width: 140px;">
+                <label>PONTOS EXPERIÊNCIA</label>
+            </div>
+
+            <div class="info-box-bottom">
+                <input type="text" name="deslocamento" value="<%= personagem.deslocamento || '0' %>m" class="input-box-border" style="width: 90px;">
+                <label>DESLOCAMENTO</label>
             </div>
         </div>
-
-        <div class="header-col col-right">
-            <div class="info-group">
-                <label>CLASSE</label>
-                <span class="texto-personagem"><%= personagem.classe || '-' %></span>
+        <div class="card-barras">
+            <div class="container-barra-completa">
+                <div class="label-acima">
+                    <span id="txt-vida-label">Vida</span>
+                </div>
+                <div class="linha-barra-temp">
+                    <div id="barra-vida" class="barra-status barra-vida">
+                        
+                        <div class="controles-esq">
+                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
+                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
+                        </div>
+                        
+                        <div class="valores-centro">
+                            <input type="number" id="in-vida-atual" class="input-status" value="<%= personagem.vidaAtual || 0 %>" onchange="salvarStatus('vidaAtual', this.value)">
+                            <span class="separador-valores">/</span>
+                            <span id="txt-vida-max" class="barra-valor-max" data-max="<%= personagem.vida || 1 %>"><%= personagem.vida || 1 %></span>
+                        </div>
+                        
+                        <div class="controles-dir">
+                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
+                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
+                        </div>
+                        
+                    </div>
+                    <div id="box-vida-temp" class="box-temp-vida" title="Vida Temporária">
+                        <input type="number" id="in-vida-temp" class="input-temp" value="<%= personagem.vidaTemp || 0 %>" onchange="salvarStatus('vidaTemp', this.value)">
+                    </div>
+                </div>
             </div>
-            <div class="info-group">
-                <label>RAÇA</label>
-                <span class="texto-personagem"><%= personagem.raca || '-' %></span>
+
+            <div class="container-barra-completa">
+                <div class="label-acima">
+                    <span>Mana</span>
+                </div>
+                <div class="linha-barra-temp">
+                    <div id="barra-mana" class="barra-status barra-mana">
+                        
+                        <div class="controles-esq">
+                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
+                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
+                        </div>
+                        
+                        <div class="valores-centro">
+                            <input type="number" id="in-mana-atual" class="input-status" value="<%= personagem.pontosMecanicaAtual || 0 %>" onchange="salvarStatus('pontosMecanicaAtual', this.value)">
+                            <span class="separador-valores">/</span>
+                            <span id="txt-mana-max" class="barra-valor-max"><%= personagem.pontosMecanica || 1 %></span>
+                        </div>
+                        
+                        <div class="controles-dir">
+                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
+                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
+                        </div>
+                        
+                    </div>
+                    <div id="box-mana-temp" class="box-temp-mana" title="Mana Temporária">
+                        <input type="number" id="in-mana-temp" class="input-temp" value="<%= personagem.pontosMecanicaTemp || 0 %>" onchange="salvarStatus('pontosMecanicaTemp', this.value)">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <% 
+            let agi = (personagem.atributos && personagem.atributos.destreza) ? parseInt(personagem.atributos.destreza) : 0;
+            
+            let bonusEquip = 0;
+            if (personagem.inventario && personagem.inventario.itens) {
+                let armaduras = personagem.inventario.itens.armaduras || [];
+                let escudos = personagem.inventario.itens.escudos || [];
+                
+                [...armaduras, ...escudos].forEach(item => {
+                    if (item.equipado === true || item.equipado === 'true') {
+                        bonusEquip += parseInt(item.bonusDefesa) || 0;
+                    }
+                });
+            }
+
+            let bonusOutros = (personagem.defesa && personagem.defesa.bonusOutros) ? parseInt(personagem.defesa.bonusOutros) : 0;
+            let defesaTotal = 10 + agi + bonusEquip + bonusOutros;
+        %>
+
+        <div class="personagem-infos">
+            <div class="defesa-bloco">
+                
+                <div class="defesa-equacao">
+                    <div class="def-eq-group">
+                        <span class="def-eq-val" id="defesa-eq-total" style="font-size: 1.6rem; color: #fff;"><%= defesaTotal %></span>
+                        <label>DEFESA</label>
+                    </div>
+                    <span class="def-eq-sinal">=</span>
+                    <span class="def-eq-val">10</span>
+                    <span class="def-eq-sinal">+</span>
+                    
+                    <div class="def-eq-group">
+                        <span class="def-eq-val" id="defesa-agi-val"><%= agi %></span>
+                        <label>AGI</label>
+                    </div>
+                    <span class="def-eq-sinal">+</span>
+                    
+                    <div class="def-eq-group">
+                        <span class="def-eq-val" id="defesa-equip-val"><%= bonusEquip %></span>
+                        <label>Equip.</label>
+                    </div>
+                    <span class="def-eq-sinal">+</span>
+                    
+                    <div class="def-eq-group">
+                        <input type="number" id="in-defesa-outros" class="input-status def-input-outros" value="<%= bonusOutros %>" onchange="salvarDefesaOutros(this.value)">
+                        <label>Outros</label>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div class="personagem-infos" style="flex-direction: column; width: 100%; max-width: 480px; margin: 20px auto; gap: 0px;">
+            <div class="label-acima">
+                    <span id="txt-prof-label">Proficiências</span>
+                </div>
+            
+            <div class="proficiencias-container">
+                <div id="lista-proficiencias" class="proficiencias-lista">
+                    <% 
+                        let profs = personagem.proficiencias || [];
+                        profs.forEach(function(prof) { 
+                    %>
+                        <span class="proficiencia-tag" onclick="removerProficiencia(this, '<%= prof %>')"><%= prof %></span>
+                    <% }); %>
+                </div>
+                
+                <input type="text" id="in-nova-proficiencia" class="input-nova-proficiencia" placeholder="+ Digite e aperte Enter" onkeypress="adicionarProficiencia(event)">
             </div>
         </div>
     </div>
+</div>
 
-    </div> <script src="/scripts/personagem-detalhes.js"></script>
+<script src="/scripts/personagem-detalhes.js"></script>
 
 <%- include('partials/rodape') %>

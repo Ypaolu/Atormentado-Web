@@ -76,6 +76,8 @@
                                 <span class="hb-subtitle"><%= hb.tipo %> - <%= hb.categoria %></span>
                             <% } else if (hb.tipo === 'Habilidade' && hb.tag) { %>
                                 <span class="hb-subtitle"><%= hb.tipo %> - <%= hb.tag %></span>
+                            <% } else if (hb.tipo === 'Magia') { %>
+                                <span class="hb-subtitle"><%= hb.tipo %> <%= hb.classificacao %> <%= hb.escola %> <%= hb.circulo %></span>
                             <% } else { %>
                                 <span class="hb-subtitle"><%= hb.tipo %></span>
                             <% } %>

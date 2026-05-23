@@ -1056,6 +1056,39 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 	}
 });
 
+app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const dadosParaAtualizar = req.body; 
+
+        const camposPermitidos = [
+            'vidaAtual', 
+            'vidaTemp', 
+            'pontosMecanicaAtual', 
+            'pontosMecanicaTemp', 
+            'defesa.bonusOutros', 
+            'defesa.defesa',
+            'proficiencias'
+        ];
+        const updates = {};
+
+        for (let campo in dadosParaAtualizar) {
+            if (camposPermitidos.includes(campo)) {
+                updates[campo] = dadosParaAtualizar[campo];
+            }
+        }
+
+        if (Object.keys(updates).length > 0) {
+            await db.collection('personagens').doc(persoId).update(updates);
+        }
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao atualizar status dinâmico:", error);
+        res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
 app.get('/campanhas', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;

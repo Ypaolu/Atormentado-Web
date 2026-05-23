@@ -170,9 +170,15 @@
                         <% if (hb.tipo === 'Divindade' && hb.tipoDivindade) { %>
                                 <span class="hb-tipo-tag"><%= hb.tipo %> <%= hb.tipoDivindade %></span>
                             <% } else if (hb.tipo === 'Item' && hb.categoria) { %>
-                                <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.categoria %></span>
+                                <% if (hb.categoria === 'Gerais') { %>
+                                    <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.categoria %> - <%= hb.categoriaItem %></span>
+                                <% } else { %>
+                                    <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.categoria %></span>
+                                <% } %>
                             <% } else if (hb.tipo === 'Habilidade' && hb.tag) { %>
                                 <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.tag %></span>
+                            <% } else if (hb.tipo === 'Magia') { %>
+                                <span class="hb-tipo-tag"><%= hb.tipo %> <%= hb.classificacao %> <%= hb.escola %> <%= hb.circulo %></span>
                             <% } else { %>
                                 <span class="hb-tipo-tag"><%= hb.tipo %></span>
                             <% } %>

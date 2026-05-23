@@ -82,15 +82,27 @@
                 <% if (homebrews && homebrews.length > 0) { %>
                     <% homebrews.forEach(function(hb) { %>
                         <div class="card-hb-comunidade">
-                            <div class="hb-tipo-tag"><%= hb.tipo %></div>
+                            <% if (hb.tipo === 'Divindade' && hb.tipoDivindade) { %>
+                                <span class="hb-tipo-tag"><%= hb.tipo %> <%= hb.tipoDivindade %></span>
+                            <% } else if (hb.tipo === 'Item' && hb.categoria) { %>
+                                <% if (hb.categoria === 'Gerais') { %>
+                                    <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.categoria %> - <%= hb.categoriaItem %></span>
+                                <% } else { %>
+                                    <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.categoria %></span>
+                                <% } %>
+                            <% } else if (hb.tipo === 'Habilidade' && hb.tag) { %>
+                                <span class="hb-tipo-tag"><%= hb.tipo %> - <%= hb.tag %></span>
+                            <% } else if (hb.tipo === 'Magia') { %>
+                                <span class="hb-tipo-tag"><%= hb.tipo %> <%= hb.classificacao %> <%= hb.escola %> <%= hb.circulo %></span>
+                            <% } else { %>
+                                <span class="hb-tipo-tag"><%= hb.tipo %></span>
+                            <% } %>
                             <h3 class="hb-nome"><%= hb.nome %></h3>
                             <p class="hb-autor">Por: <span><%= hb.autor_nome %></span></p>
                             
-                            <% if (!['origens', 'racas', 'classes', 'divindades'].includes(hb.categoria_hb)) { %>
-                                <div class="hb-resumo">
-                                    <%- hb.descricao ? hb.descricao : 'Sem descrição' %>
-                                </div>
-                            <% } %>
+                            <div class="hb-resumo">
+                                <%- hb.descricao ? hb.descricao : 'Sem descrição' %>
+                            </div>
                             
                             <div class="hb-acoes-rodape" style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 15px;">
                                 <% 

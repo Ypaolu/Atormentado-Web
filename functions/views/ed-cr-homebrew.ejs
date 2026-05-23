@@ -32,13 +32,23 @@
             <input type="text" name="nome" value="<%= hb ? hb.nome : '' %>" required>
         </div>
 
-        <div class="form-group" id="campos-divindade" style="display: none;">
-            <label>Tipo Divindade</label>
-            <select name="tipoDivindade" id="tipoDivindadeSelect" onchange="atualizarInterface()">
-                <% ['Maior', 'Menor'].forEach(tipoDivindade => { %>
-                    <option value="<%= tipoDivindade %>" <%= (hb && hb.tipoDivindade === tipoDivindade) ? 'selected' : '' %>><%= tipoDivindade %></option>
-                <% }) %>
-            </select>
+        <div id="campos-divindade" class="categoria-especifica" style="display: none;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tipo Divindade</label>
+                    <select name="tipoDivindade" id="tipoDivindadeSelect">
+                        <% ['Maior', 'Menor'].forEach(tipoDivindade => { %>
+                            <option value="<%= tipoDivindade %>" <%= (hb && hb.tipoDivindade === tipoDivindade) ? 'selected' : '' %>><%= tipoDivindade %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Obrigações e Restrições</label>
+                <input type="hidden" name="obrigacoes" value="<%= hb ? hb.obrigacoes : '' %>">
+                <div class="editor-rico"><%- hb ? hb.obrigacoes : '' %></div>
+            </div>
         </div>
 
         <div id="campos-magia" class="categoria-especifica" style="display: none;">
@@ -561,14 +571,6 @@
             <button type="button" onclick="adicionarItemDinamico()" class="btn-secundario" id="btn-adicionar-geral">
                 + Adicionar
             </button>
-        </div>
-
-        <div id="campos-divindade" class="categoria-especifica" style="display: none;">
-            <div class="form-group">
-                <label>Obrigações e Restrições</label>
-                <input type="hidden" name="obrigacoes" value="<%= hb ? hb.obrigacoes : '' %>">
-                <div class="editor-rico"><%- hb ? hb.obrigacoes : '' %></div>
-            </div>
         </div>
 
         <div class="form-group" id="containerDesc">
