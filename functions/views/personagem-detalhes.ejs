@@ -72,6 +72,72 @@
                 </div>
             </div>
         </div>
+        <% 
+            let attr = personagem.atributos || {};
+            let forca = attr.forca || attr['força'] || 0;
+            let destreza = attr.destreza || 0;
+            let constituicao = attr.constituicao || attr['constituição'] || 0;
+            let inteligencia = attr.inteligencia || attr['inteligência'] || 0;
+            let sabedoria = attr.sabedoria || 0;
+            let carisma = attr.carisma || 0;
+        %>
+
+        <input type="hidden" id="hidden-campanha-id" value="<%= personagem.campanha || '' %>">
+        <input type="hidden" id="hidden-perso-nome" value="<%= personagem.nome || 'Desconhecido' %>">
+
+        <div class="personagem-infos atributos-wrapper" style="position: relative; padding-top: 15px;">
+            <button id="btn-edit-attr" class="btn-edit-attr" onclick="toggleEditAtributos()">
+                <i class="fa-solid fa-pencil"></i>
+            </button>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Força', 'forca')">
+                    <span class="attr-val" id="span-attr-forca"><%= forca %></span>
+                    <input type="number" class="attr-input" id="in-attr-forca" value="<%= forca %>" style="display: none;">
+                </div>
+                <label>FOR</label>
+            </div>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Destreza', 'destreza')">
+                    <span class="attr-val" id="span-attr-destreza"><%= destreza %></span>
+                    <input type="number" class="attr-input" id="in-attr-destreza" value="<%= destreza %>" style="display: none;">
+                </div>
+                <label>DES</label>
+            </div>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Constituição', 'constituicao')">
+                    <span class="attr-val" id="span-attr-constituicao"><%= constituicao %></span>
+                    <input type="number" class="attr-input" id="in-attr-constituicao" value="<%= constituicao %>" style="display: none;">
+                </div>
+                <label>CON</label>
+            </div>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Inteligência', 'inteligencia')">
+                    <span class="attr-val" id="span-attr-inteligencia"><%= inteligencia %></span>
+                    <input type="number" class="attr-input" id="in-attr-inteligencia" value="<%= inteligencia %>" style="display: none;">
+                </div>
+                <label>INT</label>
+            </div>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Sabedoria', 'sabedoria')">
+                    <span class="attr-val" id="span-attr-sabedoria"><%= sabedoria %></span>
+                    <input type="number" class="attr-input" id="in-attr-sabedoria" value="<%= sabedoria %>" style="display: none;">
+                </div>
+                <label>SAB</label>
+            </div>
+
+            <div class="atributo-box">
+                <div class="attr-square" onclick="rolarAtributo('Carisma', 'carisma')">
+                    <span class="attr-val" id="span-attr-carisma"><%= carisma %></span>
+                    <input type="number" class="attr-input" id="in-attr-carisma" value="<%= carisma %>" style="display: none;">
+                </div>
+                <label>CAR</label>
+            </div>
+        </div>
         <div class="personagem-infos">
            <div class="info-nivel-inline" style="position: relative;">
                 <label>NÍVEL</label>
@@ -204,27 +270,30 @@
 
             </div>
         </div>
-        <div class="personagem-infos" style="flex-direction: column; width: 100%; max-width: 480px; margin: 20px auto; gap: 0px;">
-            <div class="label-acima">
-                    <span id="txt-prof-label">Proficiências</span>
-                </div>
+        <div class="personagem-infos" style="flex-direction: column; width: 100%; max-width: 480px; margin: 10px auto; gap: 15px;">
             
-            <div class="proficiencias-container">
-                <div id="lista-proficiencias" class="proficiencias-lista">
-                    <% 
-                        let profs = personagem.proficiencias || [];
-                        profs.forEach(function(prof) { 
-                    %>
-                        <span class="proficiencia-tag" onclick="removerProficiencia(this, '<%= prof %>')"><%= prof %></span>
-                    <% }); %>
-                </div>
-                
-                <input type="text" id="in-nova-proficiencia" class="input-nova-proficiencia" placeholder="+ Digite e aperte Enter" onkeypress="adicionarProficiencia(event)">
+            <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
+                <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">PROFICIÊNCIAS</label>
+                <% 
+                    let profsStr = (personagem.proficiencias || []).join(', ');
+                %>
+                <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarProficienciasLinha(this.value)"><%= profsStr %></textarea>
             </div>
+
+            <div id="lista-condicoes" class="texto-lista-simples">
+                <% 
+                    let condicoes = personagem.condicoes || [];
+                    condicoes.forEach(function(condicao) { 
+                %>
+                    <span class="condicao-tag" onclick="removerCondicao(this, '<%= condicao %>')"><%= condicao %></span>
+                <% }); %>
+            </div>
+
         </div>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/personagem-detalhes.js"></script>
 
 <%- include('partials/rodape') %>

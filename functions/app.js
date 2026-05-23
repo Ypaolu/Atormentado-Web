@@ -1068,7 +1068,14 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'pontosMecanicaTemp', 
             'defesa.bonusOutros', 
             'defesa.defesa',
-            'proficiencias'
+            'proficiencias',
+            'condicoes',
+            'atributos.forca',
+            'atributos.destreza',
+            'atributos.constituicao',
+            'atributos.inteligencia',
+            'atributos.sabedoria',
+            'atributos.carisma'
         ];
         const updates = {};
 
@@ -1086,6 +1093,22 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
     } catch (error) {
         console.error("Erro ao atualizar status dinâmico:", error);
         res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
+app.post('/api/campanha/:id/rolagem', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const pacoteRolagem = req.body;
+
+        await db.collection('campanhas').doc(campId).update({
+            historicoRolagens: FieldValue.arrayUnion(pacoteRolagem)
+        });
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao salvar rolagem no histórico da campanha:", error);
+        res.status(500).json({ erro: "Erro ao salvar rolagem." });
     }
 });
 

@@ -84,7 +84,7 @@
     display: block;
     color: #700011;
     font-weight: bold;
-    font-size: 0.9rem;
+    font-size: 0.65rem;
     margin-bottom: 5px;
     letter-spacing: 2px;
 }
@@ -393,7 +393,7 @@
 }
 
 .defesa-main-value {
-    font-size: 2rem;
+    font-size: 1rem;
     font-weight: bold;
     color: white;
     text-shadow: 2px 2px 4px black;
@@ -430,7 +430,7 @@
 }
 
 .def-eq-group label {
-    font-size: 0.6rem;
+    font-size: 0.5rem;
     color: #aaa;
     font-family: sans-serif;
     letter-spacing: 1px;
@@ -456,56 +456,132 @@
     border-color: #890000 !important;
 }
 
-.proficiencias-container {
-    border: 2px solid white;
-    border-radius: 30px;
-    padding: 10px;
-    width: 75%;
-    min-height: 20px;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-}
-
-.proficiencias-lista {
+.texto-lista-simples {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
     justify-content: center;
+    gap: 4px;
+    width: 100%;
 }
 
-.proficiencia-tag {
+.condicao-tag {
     background-color: #890000;
     color: white;
-    padding: 5px 15px;
-    border-radius: 20px;
+    padding: 2px 10px;
+    border-radius: 12px;
     font-size: 0.7rem;
     font-weight: bold;
     text-transform: uppercase;
     cursor: pointer;
     transition: 0.2s;
+    font-family: sans-serif;
+    display: inline-block;
+    margin: 2px;
 }
 
-.proficiencia-tag:hover {
+.condicao-tag:hover {
     background-color: #550000;
     text-decoration: line-through;
 }
 
-.input-nova-proficiencia {
-    background: transparent;
-    border: none;
-    border-bottom: 1px dashed #aaa;
-    color: white;
-    text-align: center;
-    font-size: 0.9rem;
-    outline: none;
-    padding: 5px;
-    font-family: inherit;
-    width: 180px;
-    margin: 0 auto;
-    transition: 0.3s;
+.condicao-tag::after {
+    content: none !important;
 }
 
-.input-nova-proficiencia:focus {
+.input-linha-prof {
+    flex: 1; 
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #555;
+    color: white;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 0.8rem;
+    outline: none;
+    padding: 0 5px 2px 5px;
+    transition: border-color 0.3s;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.4;
+    min-height: 20px;
+}
+
+.input-linha-prof:focus {
+    border-bottom-color: #890000;
+}
+
+.atributos-wrapper {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.btn-edit-attr {
+    position: absolute;
+    top: -30px; 
+    left: 65%;
+    background: transparent;
+    border: none;
+    color: #888;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: 0.2s;
+    z-index: 10;
+}
+
+.btn-edit-attr:hover {
+    color: #fff;
+    transform: scale(1.2);
+}
+
+.atributo-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.attr-square {
+    width: 40px;
+    height: 40px;
+    border: 2px solid white;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: 0.2s;
+    background-color: #1a1a1a;
+}
+
+.attr-square:hover {
     border-color: #890000;
+    background-color: #330000;
+}
+
+.attr-val {
+    color: white;
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.attr-input {
+    width: 40px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed white;
+    color: white;
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: bold;
+    outline: none;
+    font-family: inherit;
+}
+
+.atributo-box label {
+    color: #ccc;
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 1px;
 }

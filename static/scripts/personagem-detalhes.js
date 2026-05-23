@@ -100,59 +100,155 @@ async function salvarDefesaOutros(valor) {
     }
 }
 
-async function adicionarProficiencia(event) {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        let input = document.getElementById('in-nova-proficiencia');
-        let valor = input.value.trim();
-
-        if (!valor) return;
-
-        let lista = document.getElementById('lista-proficiencias');
-        let span = document.createElement('span');
-        span.className = 'proficiencia-tag';
-        span.innerText = valor;
-        
-        span.onclick = function() { 
-            this.remove(); 
-            salvarListaProficiencias();
-        };
-        
-        lista.appendChild(span);
-        input.value = ''; 
-
-        await salvarListaProficiencias();
+async function salvarProficienciasLinha(valor) {
+    const persoId = window.location.pathname.split('/').pop();
+    
+    let profArray = valor.split(',')
+                         .map(p => p.trim())
+                         .filter(p => p !== '');
+    
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ proficiencias: profArray }) 
+        });
+    } catch (error) { 
+        console.error("Erro ao salvar proficiências:", error); 
     }
 }
 
-document.querySelectorAll('.proficiencia-tag').forEach(tag => {
+function ajustarAlturaTextarea(el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px'; 
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const txtArea = document.getElementById('in-proficiencias');
+    if (txtArea) ajustarAlturaTextarea(txtArea);
+});
+
+async function salvarListaCondicoes() {
+    const persoId = window.location.pathname.split('/').pop();
+    let tags = document.querySelectorAll('.condicao-tag');
+    let condArray = [];
+    tags.forEach(t => condArray.push(t.textContent));
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ condicoes: condArray }) });
+    } catch (error) { console.error(error); }
+}
+
+
+document.querySelectorAll('.condicao-tag').forEach(tag => {
     tag.onclick = function() {
         this.remove();
-        salvarListaProficiencias();
+        salvarListaCondicoes();
     };
 });
 
-async function salvarListaProficiencias() {
-    const persoId = window.location.pathname.split('/').pop();
-    
-    let tags = document.querySelectorAll('.proficiencia-tag');
-    let profArray = [];
-    tags.forEach(t => profArray.push(t.innerText));
-
-    try {
-        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ proficiencias: profArray })
-        });
-    } catch (error) {
-        console.error("Erro ao salvar proficiências:", error);
-    }
-}
-
-function removerProficiencia(elemento, valor) {
-    if (confirm(`Deseja remover a proficiência "${valor}"?`)) {
+function removerCondicao(elemento, valor) {
+    if (confirm(`Deseja remover a condição "${valor}"?`)) {
         elemento.remove();
-        salvarListaProficiencias();
+        salvarListaCondicoes();
     }
 }
+
+let editandoAtributos = false;
+
+window.toggleEditAtributos = async function() {
+    const btn = document.getElementById('btn-edit-attr');
+    const spans = document.querySelectorAll('.attr-val');
+    const inputs = document.querySelectorAll('.attr-input');
+    
+    if (!editandoAtributos) {
+        editandoAtributos = true;
+        btn.innerHTML = '<i class="fa-solid fa-check" style="color: #4CAF50;"></i>';
+        
+        spans.forEach(span => span.style.display = 'none');
+        inputs.forEach(input => input.style.display = 'block');
+    } else {
+        editandoAtributos = false;
+        btn.innerHTML = '<i class="fa-solid fa-pencil"></i>';
+        
+        const atributosAtualizados = {
+            "atributos.forca": parseInt(document.getElementById('in-attr-forca').value) || 0,
+            "atributos.destreza": parseInt(document.getElementById('in-attr-destreza').value) || 0,
+            "atributos.constituicao": parseInt(document.getElementById('in-attr-constituicao').value) || 0,
+            "atributos.inteligencia": parseInt(document.getElementById('in-attr-inteligencia').value) || 0,
+            "atributos.sabedoria": parseInt(document.getElementById('in-attr-sabedoria').value) || 0,
+            "atributos.carisma": parseInt(document.getElementById('in-attr-carisma').value) || 0
+        };
+
+        spans.forEach(span => {
+            let key = span.id.replace('span-attr-', 'atributos.');
+            span.textContent = atributosAtualizados[key];
+            span.style.display = 'block';
+        });
+        inputs.forEach(input => input.style.display = 'none');
+
+        const spanAgiDefesa = document.getElementById('defesa-agi-val');
+        if (spanAgiDefesa) {
+            spanAgiDefesa.innerText = atributosAtualizados["atributos.destreza"];
+            const valOutros = document.getElementById('in-defesa-outros').value;
+            salvarDefesaOutros(valOutros); 
+        }
+
+        const persoId = window.location.pathname.split('/').pop();
+        try {
+            await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(atributosAtualizados)
+            });
+        } catch (error) { console.error("Erro ao salvar atributos", error); }
+    }
+};
+
+window.rolarAtributo = async function(nomeExibicao, attrKey) {
+    if (editandoAtributos) return; 
+
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
+    
+    const valor = parseInt(document.getElementById('span-attr-' + attrKey).textContent) || 0;
+
+    const d20 = Math.floor(Math.random() * 20) + 1;
+    const total = d20 + valor;
+    const sinal = valor >= 0 ? '+' : '';
+    
+    const expressao = `1d20${sinal}${Math.abs(valor)}`;
+    const detalheText = `${sinal} [${d20}] ${sinal} ${Math.abs(valor)} = ${total}`;
+
+    Swal.fire({
+        title: `Teste de ${nomeExibicao}`,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: white;">${total}</div>
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">(D20: ${d20}) ${sinal} ${Math.abs(valor)}</div>`,
+        background: '#111',
+        color: '#fff',
+        confirmButtonColor: '#890000',
+        confirmButtonText: 'Fechar'
+    });
+
+    if (campId && campId.trim() !== '') {
+        const agora = new Date();
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+        
+        const pacote = {
+            nome: `Teste de ${nomeExibicao}`,
+            personagem: persoNome,
+            detalhes: `${expressao}: ${detalheText}`,
+            timestamp: dataStr
+        };
+
+        try {
+            await fetch(`/api/campanha/${campId}/rolagem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+        } catch (error) {
+            console.error("Erro ao mandar rolagem pro histórico:", error);
+        }
+    }
+};
