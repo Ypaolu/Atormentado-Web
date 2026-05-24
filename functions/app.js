@@ -1061,21 +1061,25 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
         const persoId = req.params.id;
         const dadosParaAtualizar = req.body; 
 
+        if (dadosParaAtualizar.atualizarPericia) {
+            const nomePericia = dadosParaAtualizar.atualizarPericia.nome;
+            const dadosPericia = dadosParaAtualizar.atualizarPericia.dados;
+            
+            await db.collection('personagens').doc(persoId).set({
+                pericias: {
+                    [nomePericia]: dadosPericia
+                }
+            }, { merge: true });
+            
+            return res.status(200).json({ status: "sucesso" });
+        }
+
         const camposPermitidos = [
-            'vidaAtual', 
-            'vidaTemp', 
-            'pontosMecanicaAtual', 
-            'pontosMecanicaTemp', 
-            'defesa.bonusOutros', 
-            'defesa.defesa',
-            'proficiencias',
-            'condicoes',
-            'atributos.forca',
-            'atributos.destreza',
-            'atributos.constituicao',
-            'atributos.inteligencia',
-            'atributos.sabedoria',
-            'atributos.carisma'
+            'vidaAtual', 'vidaTemp', 'pontosMecanicaAtual', 'pontosMecanicaTemp', 
+            'defesa.bonusOutros', 'defesa.defesa', 'proficiencias', 'condicoes', 
+            'resistencias', 'tamanho', 'imunidades',
+            'atributos.força', 'atributos.destreza', 'atributos.constituição',
+            'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma'
         ];
         const updates = {};
 

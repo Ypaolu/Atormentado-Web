@@ -2,293 +2,487 @@
 
     <link rel="stylesheet" href="/personagem-detalhes.css">
 
-    <div class="center-container">
-        <div class="personagem-header">
-            <div class="header-col col-left">
-                <div class="info-group">
-                    <label>ORIGEM</label>
-                    <span class="texto-personagem">
-                        <%= personagem.origem || '-' %>
-                    </span>
-                </div>
-                <div class="info-group" style="position: relative;">
-                    <label>DIVINDADE</label>
-                    <div class="dropdown-trigger input-personagem" onclick="toggleDropdownDivindade(event)">
-                        <span id="texto-divindade">
-                            <%= personagem.deus || 'Nenhuma' %>
-                        </span>
-                    </div>
-                    <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
-                    </div>
-                    <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
-                </div>
+    <div class="main-layout" style="display: flex; justify-content: center; gap: 30px; max-width: 1200px; margin: 20px auto; align-items: flex-start; flex-wrap: wrap;">
+        <div class="left-column">
+            <div class="tabs-header">
+                <div class="tab-btn active" id="btn-pericias" onclick="mudarAbaEsq('pericias')">PERÍCIAS</div>
+                <div class="tab-btn" id="btn-condicoes" onclick="mudarAbaEsq('condicoes')">CONDIÇÕES</div>
             </div>
 
-            <div class="header-col col-center">
-                <div class="avatar-wrapper" onclick="abrirModal()">
-                    <% if (personagem.fotoUrl) { %>
-                        <img src="<%= personagem.fotoUrl %>" class="perso-image">
-                        <% } else { %>
-                            <i class="fa-solid fa-circle-user perso-avatar"></i>
-                            <% } %>
-
-                                <img src="/<%= personagem.moldura || 'assets/molduras/molduraVermelha.png'%>"
-                                    id="moldura-preview" class="moldura-overlay">
-
-                                <input type="hidden" name="moldura_selecionada" id="input-moldura"
-                                    value="<%= personagem.moldura %>">
+            <div id="aba-pericias" class="tab-content active">
+                <div class="pericias-grid-header">
+                    <span>PERÍCIA</span>
+                    <span>ATRIBUTO</span>
+                    <span>TREINO</span>
+                    <span>OUTROS</span>
+                    <span></span> <span>TOTAL</span>
+                    <span></span>
                 </div>
-                <div class="info-group">
-                    <label>NOME</label>
-                    <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
-                </div>
-            </div>
-
-            <div class="header-col col-right">
-                <div class="info-group" style="position: relative;">
-                    <label>CLASSE</label>
-                    <div style="display: flex; align-items: center; gap: 5px;">
-                        <span class="texto-personagem" style="width: auto;">
-                            <%= personagem.classe || '-' %>
-                        </span>
-                        
-                        <div class="dropdown-trigger" onclick="toggleDropdownNivel(event)" style="display: flex; align-items: center;">
-                            <span id="texto-nivel" class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">
-                                <%= personagem.nivel || '1' %>
-                            </span>
-                            <span class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">°</span>
-                        </div>
-                    </div>
-                    
-                    <div id="dropdown-nivel" class="dropdown-menu-custom" style="display: none; left: 0; right: auto;">
-                    </div>
-                    <input type="hidden" name="nivel" id="input-nivel" value="<%= personagem.nivel || '1' %>">
-                </div>
-                <div class="info-group">
-                    <label>RAÇA</label>
-                    <span class="texto-personagem">
-                        <%= personagem.raca || '-' %>
-                    </span>
-                </div>
-            </div>
-        </div>
-        <% 
-            let attr = personagem.atributos || {};
-            let forca = attr.forca || attr['força'] || 0;
-            let destreza = attr.destreza || 0;
-            let constituicao = attr.constituicao || attr['constituição'] || 0;
-            let inteligencia = attr.inteligencia || attr['inteligência'] || 0;
-            let sabedoria = attr.sabedoria || 0;
-            let carisma = attr.carisma || 0;
-        %>
-
-        <input type="hidden" id="hidden-campanha-id" value="<%= personagem.campanha || '' %>">
-        <input type="hidden" id="hidden-perso-nome" value="<%= personagem.nome || 'Desconhecido' %>">
-
-        <div class="personagem-infos atributos-wrapper" style="position: relative; padding-top: 15px;">
-            <button id="btn-edit-attr" class="btn-edit-attr" onclick="toggleEditAtributos()">
-                <i class="fa-solid fa-pencil"></i>
-            </button>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Força', 'forca')">
-                    <span class="attr-val" id="span-attr-forca"><%= forca %></span>
-                    <input type="number" class="attr-input" id="in-attr-forca" value="<%= forca %>" style="display: none;">
-                </div>
-                <label>FOR</label>
-            </div>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Destreza', 'destreza')">
-                    <span class="attr-val" id="span-attr-destreza"><%= destreza %></span>
-                    <input type="number" class="attr-input" id="in-attr-destreza" value="<%= destreza %>" style="display: none;">
-                </div>
-                <label>DES</label>
-            </div>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Constituição', 'constituicao')">
-                    <span class="attr-val" id="span-attr-constituicao"><%= constituicao %></span>
-                    <input type="number" class="attr-input" id="in-attr-constituicao" value="<%= constituicao %>" style="display: none;">
-                </div>
-                <label>CON</label>
-            </div>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Inteligência', 'inteligencia')">
-                    <span class="attr-val" id="span-attr-inteligencia"><%= inteligencia %></span>
-                    <input type="number" class="attr-input" id="in-attr-inteligencia" value="<%= inteligencia %>" style="display: none;">
-                </div>
-                <label>INT</label>
-            </div>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Sabedoria', 'sabedoria')">
-                    <span class="attr-val" id="span-attr-sabedoria"><%= sabedoria %></span>
-                    <input type="number" class="attr-input" id="in-attr-sabedoria" value="<%= sabedoria %>" style="display: none;">
-                </div>
-                <label>SAB</label>
-            </div>
-
-            <div class="atributo-box">
-                <div class="attr-square" onclick="rolarAtributo('Carisma', 'carisma')">
-                    <span class="attr-val" id="span-attr-carisma"><%= carisma %></span>
-                    <input type="number" class="attr-input" id="in-attr-carisma" value="<%= carisma %>" style="display: none;">
-                </div>
-                <label>CAR</label>
-            </div>
-        </div>
-        <div class="personagem-infos">
-           <div class="info-nivel-inline" style="position: relative;">
-                <label>NÍVEL</label>
-                <div class="input-nivel-valor">
-                    <span id="texto-nivel-estatico">
-                        <%= personagem.nivelPersonagem || '1' %>
-                    </span>
-                </div>
-            </div>
-
-            <div class="info-box-bottom">
-                <input type="text" name="pontosExp" value="<%= personagem.pontosExp || '0' %>" class="input-box-border" style="width: 140px;">
-                <label>PONTOS EXPERIÊNCIA</label>
-            </div>
-
-            <div class="info-box-bottom">
-                <input type="text" name="deslocamento" value="<%= personagem.deslocamento || '0' %>m" class="input-box-border" style="width: 90px;">
-                <label>DESLOCAMENTO</label>
-            </div>
-        </div>
-        <div class="card-barras">
-            <div class="container-barra-completa">
-                <div class="label-acima">
-                    <span id="txt-vida-label">Vida</span>
-                </div>
-                <div class="linha-barra-temp">
-                    <div id="barra-vida" class="barra-status barra-vida">
-                        
-                        <div class="controles-esq">
-                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
-                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
-                        </div>
-                        
-                        <div class="valores-centro">
-                            <input type="number" id="in-vida-atual" class="input-status" value="<%= personagem.vidaAtual || 0 %>" onchange="salvarStatus('vidaAtual', this.value)">
-                            <span class="separador-valores">/</span>
-                            <span id="txt-vida-max" class="barra-valor-max" data-max="<%= personagem.vida || 1 %>"><%= personagem.vida || 1 %></span>
-                        </div>
-                        
-                        <div class="controles-dir">
-                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
-                            <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
-                        </div>
-                        
-                    </div>
-                    <div id="box-vida-temp" class="box-temp-vida" title="Vida Temporária">
-                        <input type="number" id="in-vida-temp" class="input-temp" value="<%= personagem.vidaTemp || 0 %>" onchange="salvarStatus('vidaTemp', this.value)">
-                    </div>
-                </div>
-            </div>
-
-            <div class="container-barra-completa">
-                <div class="label-acima">
-                    <span>Mana</span>
-                </div>
-                <div class="linha-barra-temp">
-                    <div id="barra-mana" class="barra-status barra-mana">
-                        
-                        <div class="controles-esq">
-                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
-                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
-                        </div>
-                        
-                        <div class="valores-centro">
-                            <input type="number" id="in-mana-atual" class="input-status" value="<%= personagem.pontosMecanicaAtual || 0 %>" onchange="salvarStatus('pontosMecanicaAtual', this.value)">
-                            <span class="separador-valores">/</span>
-                            <span id="txt-mana-max" class="barra-valor-max"><%= personagem.pontosMecanica || 1 %></span>
-                        </div>
-                        
-                        <div class="controles-dir">
-                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
-                            <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
-                        </div>
-                        
-                    </div>
-                    <div id="box-mana-temp" class="box-temp-mana" title="Mana Temporária">
-                        <input type="number" id="in-mana-temp" class="input-temp" value="<%= personagem.pontosMecanicaTemp || 0 %>" onchange="salvarStatus('pontosMecanicaTemp', this.value)">
-                    </div>
-                </div>
-            </div>
-        </div>
-        <% 
-            let agi = (personagem.atributos && personagem.atributos.destreza) ? parseInt(personagem.atributos.destreza) : 0;
-            
-            let bonusEquip = 0;
-            if (personagem.inventario && personagem.inventario.itens) {
-                let armaduras = personagem.inventario.itens.armaduras || [];
-                let escudos = personagem.inventario.itens.escudos || [];
                 
-                [...armaduras, ...escudos].forEach(item => {
-                    if (item.equipado === true || item.equipado === 'true') {
-                        bonusEquip += parseInt(item.bonusDefesa) || 0;
-                    }
-                });
-            }
+                <div class="pericias-lista-scroll">
+                <% 
+                    const listaPericias = ["ACROBACIA+","ADESTRAMENTO*","ATLETISMO","ATUAÇÃO","CAVALGAR","CONHECIMENTO*","CURA","DIPLOMACIA","ENGANAÇÃO","FORTITUDE","FURTIVIDADE+","GUERRA*","INICIATIVA","INTIMIDAÇÃO","INTUIÇÃO","INVESTIGAÇÃO","JOGATINA*","LADINAGEM*+","LUTA","MISTICISMO*","NOBREZA*","OFÍCIO*","PERCEPÇÃO","PILOTAGEM*","PONTARIA","REFLEXOS","RELIGIÃO*","SOBREVIVÊNCIA","VONTADE"];
+                    const periciasRestritas = ["ADESTRAMENTO*","CONHECIMENTO*","GUERRA*","JOGATINA*","LADINAGEM*+","MISTICISMO*","NOBREZA*","OFÍCIO*","PILOTAGEM*","RELIGIÃO*"];
+                    const periciasPenalidade = ["ACROBACIA+","FURTIVIDADE+","LADINAGEM*+"];
+                    const periciaParaAtributo = {"ACROBACIA+": "destreza","ADESTRAMENTO*": "carisma","ATLETISMO": "força","ATUAÇÃO": "carisma","CAVALGAR": "destreza","CONHECIMENTO*": "inteligência","CURA": "sabedoria","DIPLOMACIA": "carisma","ENGANAÇÃO": "carisma","FORTITUDE": "constituição","FURTIVIDADE+": "destreza","GUERRA*": "inteligência","INICIATIVA": "destreza","INTIMIDAÇÃO": "carisma","INTUIÇÃO": "sabedoria","INVESTIGAÇÃO": "inteligência","JOGATINA*": "carisma","LADINAGEM*+": "destreza","LUTA": "força","MISTICISMO*": "inteligência","NOBREZA*": "inteligência","OFÍCIO*": "inteligência","PERCEPÇÃO": "sabedoria","PILOTAGEM*": "destreza","PONTARIA": "destreza","REFLEXOS": "destreza","RELIGIÃO*": "sabedoria","SOBREVIVÊNCIA": "sabedoria","VONTADE": "sabedoria"};
+                    const abrevAtributo = {'força': 'FOR', 'destreza': 'DES', 'constituição': 'CON', 'inteligência': 'INT', 'sabedoria': 'SAB', 'carisma': 'CAR'};
+                    
+                    const tamBonus = {"Minúsculo": 5, "Pequeno": 2, "Grande": -2, "Enorme": -5, "Colossal": -10};
+                    const tamanhoPerso = personagem.tamanho || 'Médio';
+                    const bonusTamanhoFurtividade = tamBonus[tamanhoPerso] || 0;
 
-            let bonusOutros = (personagem.defesa && personagem.defesa.bonusOutros) ? parseInt(personagem.defesa.bonusOutros) : 0;
-            let defesaTotal = 10 + agi + bonusEquip + bonusOutros;
-        %>
+                    let nivel = parseInt(personagem.nivelPersonagem) || 1;
+                    let condicoesAtivas = personagem.condicoes || [];
+                    
+                    let penArmadura = 0;
+                    let armaduras = (personagem.inventario && personagem.inventario.itens && personagem.inventario.itens.armaduras) ? personagem.inventario.itens.armaduras : [];
+                    let escudos = (personagem.inventario && personagem.inventario.itens && personagem.inventario.itens.escudos) ? personagem.inventario.itens.escudos : [];
+                    [...armaduras, ...escudos].forEach(item => {
+                        if (item.equipado === true || item.equipado === 'true') {
+                            let val = parseInt(item.penalidadeArmadura) || 0;
+                            if (val > 0) val = -val;
+                            penArmadura += val;
+                        }
+                    });
 
-        <div class="personagem-infos">
-            <div class="defesa-bloco">
-                
-                <div class="defesa-equacao">
-                    <div class="def-eq-group">
-                        <span class="def-eq-val" id="defesa-eq-total" style="font-size: 1.6rem; color: #fff;"><%= defesaTotal %></span>
-                        <label>DEFESA</label>
-                    </div>
-                    <span class="def-eq-sinal">=</span>
-                    <span class="def-eq-val">10</span>
-                    <span class="def-eq-sinal">+</span>
+                    listaPericias.forEach(nome => {
+                        let periciaInfo = (personagem.pericias && personagem.pericias[nome]) ? personagem.pericias[nome] : {};
+                        let treinada = periciaInfo.treinada === true;
+                        let outros = parseInt(periciaInfo.outros) || 0;
+                        let attrChave = periciaInfo.atributo || periciaParaAtributo[nome] || 'força';
+                        let valorAttr = parseInt((personagem.atributos && personagem.atributos[attrChave]) ? personagem.atributos[attrChave] : 0);
+                        
+                        let ehRestrita = periciasRestritas.includes(nome);
+                        let penalizaArmadura = periciasPenalidade.includes(nome);
+                        
+                        let metadeNivel = (!treinada && ehRestrita) ? 0 : Math.floor(nivel / 2);
+                        let attrMostrado = (!treinada && ehRestrita) ? 0 : valorAttr;
+                        
+                        let bonusTreino = 0;
+                        if (treinada) {
+                            if (nivel >= 15) bonusTreino = 6;
+                            else if (nivel >= 7) bonusTreino = 4;
+                            else if (nivel >= 1) bonusTreino = 2;
+                        }
+
+                        let penCondicao = 0;
+                        condicoesAtivas.forEach(c => {
+                            let p = 0;
+                            let aL = attrChave.toLowerCase();
+                            let nL = nome.toLowerCase();
+                            switch(c) {
+                                case "Abalado": p = -2; break;
+                                case "Apavorado": p = -5; break;
+                                case "Bebum": if(["carisma", "destreza"].includes(aL)) p = -5; break;
+                                case "Cego": if(["força", "destreza"].includes(aL)) p = -5; break;
+                                case "Debilitado": if(["força", "destreza", "constituição"].includes(aL)) p = -5; break;
+                                case "Desprevenido": if(nL === "reflexos") p = -5; break;
+                                case "Embriagado": if(["carisma", "destreza"].includes(aL)) p = -2; break;
+                                case "Esmorecido": if(["inteligência", "sabedoria", "carisma"].includes(aL)) p = -5; break;
+                                case "Fascinado": if(nL === "percepção") p = -5; break;
+                                case "Fraco": if(["força", "destreza", "constituição"].includes(aL)) p = -2; break;
+                                case "Frustrado": if(["inteligência", "sabedoria", "carisma"].includes(aL)) p = -2; break;
+                                case "Ofuscado": if(nL === "percepção") p = -2; break;
+                                case "Sobrecarregado": if(["acrobacia+", "furtividade+", "ladinagem*+"].includes(nL)) p = -5; break;
+                                case "Surdo": if(nL === "iniciativa") p = -5; break;
+                            }
+                            if (p < penCondicao) penCondicao = p;
+                        });
+
+                        let penArmaduraAplicada = penalizaArmadura ? penArmadura : 0;
+                        let bonusTamApli = (nome === 'FURTIVIDADE+') ? bonusTamanhoFurtividade : 0;
+                        
+                        let penalidadesTotaisVisuais = penCondicao + penArmaduraAplicada + bonusTamApli;
+                        
+                        let total = metadeNivel + attrMostrado + bonusTreino + outros + penalidadesTotaisVisuais;
+                %>
+                    <div class="pericia-row">
+                    <span class="p-nome" id="nome-<%= nome.replace(/[\*\+]/g, '') %>" data-treinada="<%= treinada %>" 
+                          style="<%= treinada ? 'color: #ff4d4d; font-weight: bold;' : 'color: #888;' %>; cursor: pointer;" 
+                          onclick="toggleTreinoPericiaDOM('<%= nome %>')">
+                        <%= nome %>
+                    </span>
                     
-                    <div class="def-eq-group">
-                        <span class="def-eq-val" id="defesa-agi-val"><%= agi %></span>
-                        <label>AGI</label>
-                    </div>
-                    <span class="def-eq-sinal">+</span>
+                    <select class="p-attr-select" id="attr-<%= nome.replace(/[\*\+]/g, '') %>" onchange="salvarAtributoPericiaDOM('<%= nome %>')">
+                        <option value="força" <%= attrChave === 'força' ? 'selected' : '' %>>FOR</option>
+                        <option value="destreza" <%= attrChave === 'destreza' ? 'selected' : '' %>>DES</option>
+                        <option value="constituição" <%= attrChave === 'constituição' ? 'selected' : '' %>>CON</option>
+                        <option value="inteligência" <%= attrChave === 'inteligência' ? 'selected' : '' %>>INT</option>
+                        <option value="sabedoria" <%= attrChave === 'sabedoria' ? 'selected' : '' %>>SAB</option>
+                        <option value="carisma" <%= attrChave === 'carisma' ? 'selected' : '' %>>CAR</option>
+                    </select>
+
+                    <span class="p-treino"><%= bonusTreino %></span>
                     
-                    <div class="def-eq-group">
-                        <span class="def-eq-val" id="defesa-equip-val"><%= bonusEquip %></span>
-                        <label>Equip.</label>
+                    <div class="p-outros-wrapper">
+                        <input type="number" class="p-outros-input" id="outros-<%= nome.replace(/[\*\+]/g, '') %>" value="<%= outros %>" onchange="salvarOutrosPericiaDOM('<%= nome %>', <%= total - outros %>)">
                     </div>
-                    <span class="def-eq-sinal">+</span>
+
+                    <div class="p-penalidades-wrapper">
+                        <% if (penalidadesTotaisVisuais !== 0) { %>
+                            <span class="p-penalidade" title="Penalidades"><%= penalidadesTotaisVisuais > 0 ? '+'+penalidadesTotaisVisuais : penalidadesTotaisVisuais %></span>
+                        <% } %>
+                    </div>
                     
-                    <div class="def-eq-group">
-                        <input type="number" id="in-defesa-outros" class="input-status def-input-outros" value="<%= bonusOutros %>" onchange="salvarDefesaOutros(this.value)">
-                        <label>Outros</label>
+                    <div class="p-total-wrapper">
+                        <span style="color: #666; margin-right: 4px;">=</span>
+                        <span class="p-total" id="total-<%= nome.replace(/[\*\+]/g, '') %>"><%= total %></span>
                     </div>
+
+                    <button class="p-dice-btn" onclick="rolarTestePericia('<%= nome %>', <%= total %>)">
+                        <i class="fa-solid fa-dice-d20"></i>
+                    </button>
                 </div>
-
-            </div>
-        </div>
-        <div class="personagem-infos" style="flex-direction: column; width: 100%; max-width: 480px; margin: 10px auto; gap: 15px;">
-            
-            <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
-                <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">PROFICIÊNCIAS</label>
-                <% 
-                    let profsStr = (personagem.proficiencias || []).join(', ');
-                %>
-                <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarProficienciasLinha(this.value)"><%= profsStr %></textarea>
-            </div>
-
-            <div id="lista-condicoes" class="texto-lista-simples">
-                <% 
-                    let condicoes = personagem.condicoes || [];
-                    condicoes.forEach(function(condicao) { 
-                %>
-                    <span class="condicao-tag" onclick="removerCondicao(this, '<%= condicao %>')"><%= condicao %></span>
                 <% }); %>
+                </div>
             </div>
 
+            <div id="aba-condicoes" class="tab-content" style="display: none; padding: 20px; text-align: center;">
+                <div id="lista-condicoes-esq" class="texto-lista-simples">
+                    <% 
+                        if (condicoesAtivas.length === 0) {
+                    %>
+                        <span style="color: #888; font-size: 0.8rem; font-style: italic;">Nenhuma condição ativa.</span>
+                    <% } else {
+                        condicoesAtivas.forEach(function(condicao) { 
+                    %>
+                        <span class="condicao-tag" onclick="removerCondicao(this, '<%= condicao %>')"><%= condicao %></span>
+                    <% }); } %>
+                </div>
+                </div>
+        </div>
+        <div class="center-container">
+            <div class="personagem-header">
+                <div class="header-col col-left">
+                    <div class="info-group">
+                        <label>ORIGEM</label>
+                        <span class="texto-personagem">
+                            <%= personagem.origem || '-' %>
+                        </span>
+                    </div>
+                    <div class="info-group" style="position: relative;">
+                        <label>DIVINDADE</label>
+                        <div class="dropdown-trigger input-personagem" onclick="toggleDropdownDivindade(event)">
+                            <span id="texto-divindade">
+                                <%= personagem.deus || 'Nenhuma' %>
+                            </span>
+                        </div>
+                        <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
+                        </div>
+                        <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
+                    </div>
+                </div>
+
+                <div class="header-col col-center">
+                    <div class="avatar-wrapper" onclick="abrirModal()">
+                        <% if (personagem.fotoUrl) { %>
+                            <img src="<%= personagem.fotoUrl %>" class="perso-image">
+                            <% } else { %>
+                                <i class="fa-solid fa-circle-user perso-avatar"></i>
+                                <% } %>
+
+                                    <img src="/<%= personagem.moldura || 'assets/molduras/molduraVermelha.png'%>"
+                                        id="moldura-preview" class="moldura-overlay">
+
+                                    <input type="hidden" name="moldura_selecionada" id="input-moldura"
+                                        value="<%= personagem.moldura %>">
+                    </div>
+                    <div class="info-group">
+                        <label>NOME</label>
+                        <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
+                    </div>
+                </div>
+
+                <div class="header-col col-right">
+                    <div class="info-group" style="position: relative;">
+                        <label>CLASSE</label>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <span class="texto-personagem" style="width: auto;">
+                                <%= personagem.classe || '-' %>
+                            </span>
+                            
+                            <div class="dropdown-trigger" onclick="toggleDropdownNivel(event)" style="display: flex; align-items: center;">
+                                <span id="texto-nivel" class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">
+                                    <%= personagem.nivel || '1' %>
+                                </span>
+                                <span class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">°</span>
+                            </div>
+                        </div>
+                        
+                        <div id="dropdown-nivel" class="dropdown-menu-custom" style="display: none; left: 0; right: auto;">
+                        </div>
+                        <input type="hidden" name="nivel" id="input-nivel" value="<%= personagem.nivel || '1' %>">
+                    </div>
+                    <div class="info-group">
+                        <label>RAÇA</label>
+                        <span class="texto-personagem">
+                            <%= personagem.raca || '-' %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <% 
+                let attr = personagem.atributos || {};
+                let forca = attr.forca || attr['força'] || 0;
+                let destreza = attr.destreza || 0;
+                let constituicao = attr.constituicao || attr['constituição'] || 0;
+                let inteligencia = attr.inteligencia || attr['inteligência'] || 0;
+                let sabedoria = attr.sabedoria || 0;
+                let carisma = attr.carisma || 0;
+            %>
+
+            <input type="hidden" id="hidden-campanha-id" value="<%= personagem.campanha || '' %>">
+            <input type="hidden" id="hidden-perso-nome" value="<%= personagem.nome || 'Desconhecido' %>">
+
+            <div class="personagem-infos atributos-wrapper" style="position: relative; padding-top: 15px;">
+                <button id="btn-edit-attr" class="btn-edit-attr" onclick="toggleEditAtributos()">
+                    <i class="fa-solid fa-pencil"></i>
+                </button>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Força', 'forca')">
+                        <span class="attr-val" id="span-attr-forca"><%= forca %></span>
+                        <input type="number" class="attr-input" id="in-attr-forca" value="<%= forca %>" style="display: none;">
+                    </div>
+                    <label>FOR</label>
+                </div>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Destreza', 'destreza')">
+                        <span class="attr-val" id="span-attr-destreza"><%= destreza %></span>
+                        <input type="number" class="attr-input" id="in-attr-destreza" value="<%= destreza %>" style="display: none;">
+                    </div>
+                    <label>DES</label>
+                </div>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Constituição', 'constituicao')">
+                        <span class="attr-val" id="span-attr-constituicao"><%= constituicao %></span>
+                        <input type="number" class="attr-input" id="in-attr-constituicao" value="<%= constituicao %>" style="display: none;">
+                    </div>
+                    <label>CON</label>
+                </div>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Inteligência', 'inteligencia')">
+                        <span class="attr-val" id="span-attr-inteligencia"><%= inteligencia %></span>
+                        <input type="number" class="attr-input" id="in-attr-inteligencia" value="<%= inteligencia %>" style="display: none;">
+                    </div>
+                    <label>INT</label>
+                </div>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Sabedoria', 'sabedoria')">
+                        <span class="attr-val" id="span-attr-sabedoria"><%= sabedoria %></span>
+                        <input type="number" class="attr-input" id="in-attr-sabedoria" value="<%= sabedoria %>" style="display: none;">
+                    </div>
+                    <label>SAB</label>
+                </div>
+
+                <div class="atributo-box">
+                    <div class="attr-square" onclick="rolarAtributo('Carisma', 'carisma')">
+                        <span class="attr-val" id="span-attr-carisma"><%= carisma %></span>
+                        <input type="number" class="attr-input" id="in-attr-carisma" value="<%= carisma %>" style="display: none;">
+                    </div>
+                    <label>CAR</label>
+                </div>
+            </div>
+            <div class="personagem-infos">
+            <div class="info-nivel-inline" style="position: relative;">
+                    <label>NÍVEL</label>
+                    <div class="input-nivel-valor">
+                        <span id="texto-nivel-estatico">
+                            <%= personagem.nivelPersonagem || '1' %>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="info-box-bottom">
+                    <input type="text" name="pontosExp" value="<%= personagem.pontosExp || '0' %>" class="input-box-border" style="width: 140px;">
+                    <label>PONTOS EXPERIÊNCIA</label>
+                </div>
+
+                <div class="info-box-bottom">
+                    <input type="text" name="deslocamento" value="<%= personagem.deslocamento || '0' %>m" class="input-box-border" style="width: 90px;">
+                    <label>DESLOCAMENTO</label>
+                </div>
+            </div>
+            <div class="card-barras">
+                <div class="container-barra-completa">
+                    <div class="label-acima">
+                        <span id="txt-vida-label">Vida</span>
+                    </div>
+                    <div class="linha-barra-temp">
+                        <div id="barra-vida" class="barra-status barra-vida">
+                            
+                            <div class="controles-esq">
+                                <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
+                                <button class="btn-barra" onclick="ajustarStatus('vidaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
+                            </div>
+                            
+                            <div class="valores-centro">
+                                <input type="number" id="in-vida-atual" class="input-status" value="<%= personagem.vidaAtual || 0 %>" onchange="salvarStatus('vidaAtual', this.value)">
+                                <span class="separador-valores">/</span>
+                                <span id="txt-vida-max" class="barra-valor-max" data-max="<%= personagem.vida || 1 %>"><%= personagem.vida || 1 %></span>
+                            </div>
+                            
+                            <div class="controles-dir">
+                                <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
+                                <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
+                            </div>
+                            
+                        </div>
+                        <div id="box-vida-temp" class="box-temp-vida" title="Vida Temporária">
+                            <input type="number" id="in-vida-temp" class="input-temp" value="<%= personagem.vidaTemp || 0 %>" onchange="salvarStatus('vidaTemp', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="container-barra-completa">
+                    <div class="label-acima">
+                        <span>Mana</span>
+                    </div>
+                    <div class="linha-barra-temp">
+                        <div id="barra-mana" class="barra-status barra-mana">
+                            
+                            <div class="controles-esq">
+                                <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -5)"><i class="fa-solid fa-angles-left"></i></button>
+                                <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', -1)"><i class="fa-solid fa-angle-left"></i></button>
+                            </div>
+                            
+                            <div class="valores-centro">
+                                <input type="number" id="in-mana-atual" class="input-status" value="<%= personagem.pontosMecanicaAtual || 0 %>" onchange="salvarStatus('pontosMecanicaAtual', this.value)">
+                                <span class="separador-valores">/</span>
+                                <span id="txt-mana-max" class="barra-valor-max"><%= personagem.pontosMecanica || 1 %></span>
+                            </div>
+                            
+                            <div class="controles-dir">
+                                <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
+                                <button class="btn-barra" onclick="ajustarStatus('pontosMecanicaAtual', 5)"><i class="fa-solid fa-angles-right"></i></button>
+                            </div>
+                            
+                        </div>
+                        <div id="box-mana-temp" class="box-temp-mana" title="Mana Temporária">
+                            <input type="number" id="in-mana-temp" class="input-temp" value="<%= personagem.pontosMecanicaTemp || 0 %>" onchange="salvarStatus('pontosMecanicaTemp', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <% 
+                let agi = (personagem.atributos && personagem.atributos.destreza) ? parseInt(personagem.atributos.destreza) : 0;
+                
+                let bonusEquip = 0;
+                if (personagem.inventario && personagem.inventario.itens) {
+                    let armaduras = personagem.inventario.itens.armaduras || [];
+                    let escudos = personagem.inventario.itens.escudos || [];
+                    
+                    [...armaduras, ...escudos].forEach(item => {
+                        if (item.equipado === true || item.equipado === 'true') {
+                            bonusEquip += parseInt(item.bonusDefesa) || 0;
+                        }
+                    });
+                }
+
+                let bonusOutros = (personagem.defesa && personagem.defesa.bonusOutros) ? parseInt(personagem.defesa.bonusOutros) : 0;
+                let defesaTotal = 10 + agi + bonusEquip + bonusOutros;
+            %>
+
+            <div class="personagem-infos">
+                <div class="defesa-bloco">
+                    <div class="defesa-equacao">
+                        <div class="def-eq-group">
+                            <span class="def-eq-val" id="defesa-eq-total" style="font-size: 1.6rem; color: #fff;"><%= defesaTotal %></span>
+                            <label>DEFESA</label>
+                        </div>
+                        <span class="def-eq-sinal">=</span>
+                        <span class="def-eq-val">10</span>
+                        <span class="def-eq-sinal">+</span>
+                        
+                        <div class="def-eq-group">
+                            <span class="def-eq-val" id="defesa-agi-val"><%= agi %></span>
+                            <label>AGI</label>
+                        </div>
+                        <span class="def-eq-sinal">+</span>
+                        
+                        <div class="def-eq-group">
+                            <span class="def-eq-val" id="defesa-equip-val"><%= bonusEquip %></span>
+                            <label>Equip.</label>
+                        </div>
+                        <span class="def-eq-sinal">+</span>
+                        
+                        <div class="def-eq-group">
+                            <input type="number" id="in-defesa-outros" class="input-status def-input-outros" value="<%= bonusOutros %>" onchange="salvarDefesaOutros(this.value)">
+                            <label>Outros</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="tamanho-dropdown" style="position: relative; text-align: center;">
+                    <div class="label-acima">
+                        <span>Tamanho</span>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <div class="dropdown-trigger input-personagem" onclick="toggleDropdownTamanho(event)">
+                            <span id="texto-tamanho"><%= personagem.tamanho || 'Médio' %></span>
+                        </div>
+                        
+                        <div class="tooltip-wrapper">
+                            <i class="fa-solid fa-circle-question" style="color: #888; cursor: pointer;"></i>
+                            <div class="tooltip-text" id="tooltip-tamanho">
+                                <% 
+                                    const descricoes = {
+                                        'Médio': 'Sem modificador. Alcance: 1,5m.',
+                                        'Minúsculo': '+5 em testes de Furtividade, -5 em manobras de combate. Alcance: 1,5m. Armas reduzidas (1 passo de dano a menos).',
+                                        'Pequeno': '+2 em testes de Furtividade, -2 em manobras de combate. Alcance: 1,5m.',
+                                        'Grande': '+2 em testes de Furtividade, +2 em manobras de combate. Alcance: 3m. Armas aumentadas (1 passo a mais de dano).',
+                                        'Enorme': '-5 em testes de Furtividade, +5 em manobras de combate. Alcance: 4,5m. Armas aumentadas (1 passo a mais de dano).',
+                                        'Colossal': '-10 em testes de Furtividade, +10 em manobras de combate. Alcance: 5m. Armas gigantes (2 passos a mais de dano).'
+                                    };
+                                    const tam = personagem.tamanho || 'Médio';
+                                %>
+                                <%= descricoes[tam] || descricoes['Médio'] %>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="tamanho" id="input-tamanho" value="<%= personagem.tamanho || 'Médio' %>">
+                    <div id="dropdown-tamanho" class="dropdown-menu-custom" style="display: none; width: 150px; position: absolute; left: 50%; transform: translateX(-50%);">
+                    </div>
+                </div>
+            </div>
+            <div class="personagem-infos" style="flex-direction: column; width: 100%; max-width: 480px; margin: 10px auto; gap: 15px;">
+                
+                <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
+                    <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">PROFICIÊNCIAS</label>
+                    <% 
+                        let profsStr = (personagem.proficiencias || []).join(', ');
+                    %>
+                    <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarProficienciasLinha(this.value)"><%= profsStr %></textarea>
+                </div>
+                <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
+                    <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">RESISTÊNCIAS</label>
+                    <% 
+                        let resisStr = (personagem.resistencias || []).join(', ');
+                    %>
+                    <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarResistenciasLinha(this.value)"><%= resisStr %></textarea>
+                </div>
+                <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
+                    <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">IMUNIDADES</label>
+                    <% 
+                        let imunStr = (personagem.imunidades || []).join(', ');
+                    %>
+                    <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarImunidadesLinha(this.value)"><%= imunStr %></textarea>
+                </div>
+
+                <div id="lista-condicoes" class="texto-lista-simples">
+                    <% 
+                        let condicoes = personagem.condicoes || [];
+                        condicoes.forEach(function(condicao) { 
+                    %>
+                        <span class="condicao-tag" onclick="removerCondicao(this, '<%= condicao %>')"><%= condicao %></span>
+                    <% }); %>
+                </div>
+
+            </div>
         </div>
     </div>
 </div>

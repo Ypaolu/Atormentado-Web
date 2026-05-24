@@ -118,6 +118,42 @@ async function salvarProficienciasLinha(valor) {
     }
 }
 
+async function salvarResistenciasLinha(valor) {
+    const persoId = window.location.pathname.split('/').pop();
+    
+    let resisArray = valor.split(',')
+                          .map(r => r.trim())
+                          .filter(r => r !== '');
+    
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ resistencias: resisArray }) 
+        });
+    } catch (error) { 
+        console.error("Erro ao salvar resistências:", error); 
+    }
+}
+
+async function salvarImunidadesLinha(valor) {
+    const persoId = window.location.pathname.split('/').pop();
+    
+    let imunArray = valor.split(',')
+                          .map(i => i.trim())
+                          .filter(i => i !== '');
+    
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify({ imunidades: imunArray }) 
+        });
+    } catch (error) { 
+        console.error("Erro ao salvar imunidades:", error); 
+    }
+}
+
 function ajustarAlturaTextarea(el) {
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 'px'; 
@@ -172,18 +208,26 @@ window.toggleEditAtributos = async function() {
         btn.innerHTML = '<i class="fa-solid fa-pencil"></i>';
         
         const atributosAtualizados = {
-            "atributos.forca": parseInt(document.getElementById('in-attr-forca').value) || 0,
+            "atributos.força": parseInt(document.getElementById('in-attr-forca').value) || 0,
             "atributos.destreza": parseInt(document.getElementById('in-attr-destreza').value) || 0,
-            "atributos.constituicao": parseInt(document.getElementById('in-attr-constituicao').value) || 0,
-            "atributos.inteligencia": parseInt(document.getElementById('in-attr-inteligencia').value) || 0,
+            "atributos.constituição": parseInt(document.getElementById('in-attr-constituicao').value) || 0,
+            "atributos.inteligência": parseInt(document.getElementById('in-attr-inteligencia').value) || 0,
             "atributos.sabedoria": parseInt(document.getElementById('in-attr-sabedoria').value) || 0,
             "atributos.carisma": parseInt(document.getElementById('in-attr-carisma').value) || 0
         };
 
+        const mapIdParaChave = {
+            'span-attr-forca': 'atributos.força', 'span-attr-destreza': 'atributos.destreza',
+            'span-attr-constituicao': 'atributos.constituição', 'span-attr-inteligencia': 'atributos.inteligência',
+            'span-attr-sabedoria': 'atributos.sabedoria', 'span-attr-carisma': 'atributos.carisma'
+        };
+
         spans.forEach(span => {
-            let key = span.id.replace('span-attr-', 'atributos.');
-            span.textContent = atributosAtualizados[key];
-            span.style.display = 'block';
+            let key = mapIdParaChave[span.id];
+            if(key) {
+                span.textContent = atributosAtualizados[key];
+                span.style.display = 'block';
+            }
         });
         inputs.forEach(input => input.style.display = 'none');
 
@@ -252,3 +296,169 @@ window.rolarAtributo = async function(nomeExibicao, attrKey) {
         }
     }
 };
+
+const listaTamanhos = ['Médio', 'Minúsculo', 'Pequeno', 'Grande', 'Enorme', 'Colossal'];
+
+const descricoesTamanho = {
+    'Médio': 'Sem modificador. Alcance: 1,5m.',
+    'Minúsculo': '+5 em testes de Furtividade, -5 em manobras de combate. Alcance: 1,5m. Armas reduzidas (1 passo de dano a menos).',
+    'Pequeno': '+2 em testes de Furtividade, -2 em manobras de combate. Alcance: 1,5m.',
+    'Grande': '+2 em testes de Furtividade, +2 em manobras de combate. Alcance: 3m. Armas aumentadas (1 passo a mais de dano).',
+    'Enorme': '-5 em testes de Furtividade, +5 em manobras de combate. Alcance: 4,5m. Armas aumentadas (1 passo a mais de dano).',
+    'Colossal': '-10 em testes de Furtividade, +10 em manobras de combate. Alcance: 5m. Armas gigantes (2 passos a mais de dano).'
+};
+
+function obterDescricaoTamanho(tam) { return descricoesTamanho[tam] || descricoesTamanho['Médio']; }
+
+async function selecionarTamanho(novoTamanho) {
+    document.getElementById('texto-tamanho').innerText = novoTamanho;
+    document.getElementById('input-tamanho').value = novoTamanho;
+    document.getElementById('tooltip-tamanho').innerText = descricoesTamanho[novoTamanho];
+    document.getElementById('dropdown-tamanho').style.display = 'none';
+    
+    const persoId = window.location.pathname.split('/').pop();
+    await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ tamanho: novoTamanho })
+    });
+}
+
+function toggleDropdownTamanho(event) {
+    const dropdown = document.getElementById('dropdown-tamanho');
+    
+    if (dropdown.innerHTML.trim() === '') {
+        listaTamanhos.forEach(tam => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-item';
+            div.innerText = tam;
+            div.style.padding = '8px';
+            div.style.cursor = 'pointer';
+            div.style.color = 'white';
+            div.onmouseover = () => div.style.backgroundColor = '#333';
+            div.onmouseout = () => div.style.backgroundColor = 'transparent';
+            div.onclick = () => selecionarTamanho(tam);
+            dropdown.appendChild(div);
+        });
+    }
+
+    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    event.stopPropagation();
+}
+
+document.addEventListener('click', () => {
+    document.getElementById('dropdown-tamanho').style.display = 'none';
+});
+
+function mudarAbaEsq(aba) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+    
+    document.getElementById(`btn-${aba}`).classList.add('active');
+    document.getElementById(`aba-${aba}`).style.display = 'flex';
+}
+
+async function toggleTreinoPericiaDOM(nome) {
+    const safeId = nome.replace(/[\*\+]/g, '');
+    const spanNome = document.getElementById('nome-' + safeId);
+    spanNome.dataset.treinada = spanNome.dataset.treinada === 'true' ? 'false' : 'true';
+    await salvarPericiaCompleta(nome, true); 
+}
+
+async function salvarAtributoPericiaDOM(nome) {
+    await salvarPericiaCompleta(nome, true);
+}
+
+async function salvarOutrosPericiaDOM(nome, baseCalculo) {
+    const safeId = nome.replace(/[\*\+]/g, '');
+    const inputOutros = document.getElementById('outros-' + safeId);
+    const spanTotal = document.getElementById('total-' + safeId);
+    
+    if(spanTotal) {
+        spanTotal.innerText = baseCalculo + (parseInt(inputOutros.value) || 0);
+    }
+    await salvarPericiaCompleta(nome, false); 
+}
+
+async function salvarPericiaCompleta(nome, recarregar = false) {
+    const persoId = window.location.pathname.split('/').pop();
+    const safeId = nome.replace(/[\*\+]/g, '');
+    
+    const spanNome = document.getElementById('nome-' + safeId);
+    const selectAttr = document.getElementById('attr-' + safeId);
+    const inputOutros = document.getElementById('outros-' + safeId);
+    
+    const novosDados = {
+        treinada: spanNome.dataset.treinada === 'true',
+        atributo: selectAttr.value,
+        outros: parseInt(inputOutros.value) || 0
+    };
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                atualizarPericia: {
+                    nome: nome,
+                    dados: novosDados
+                }
+            })
+        });
+        if (recarregar) { window.location.reload(); }
+    } catch (error) {
+        console.error("Erro ao salvar perícia:", error);
+    }
+}
+
+async function rolarTestePericia(nomePericia, totalEstatico) {
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
+    
+    const idTotal = 'total-' + nomePericia.replace(/[\*\+]/g, '');
+    const spanTotal = document.getElementById(idTotal);
+    let totalReal = totalEstatico;
+    if(spanTotal) {
+        totalReal = parseInt(spanTotal.innerText) || totalEstatico;
+    }
+
+    const d20 = Math.floor(Math.random() * 20) + 1;
+    const resultado = d20 + totalReal;
+    const sinal = totalReal >= 0 ? '+' : '';
+    
+    let cor = '#890000';
+    if (d20 === 20) cor = 'green';
+    if (d20 === 1) cor = 'red';
+
+    Swal.fire({
+        title: `Teste de ${nomePericia}`,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: ${cor};">${resultado}</div>
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">[${d20}] ${sinal} ${totalReal}</div>`,
+        background: '#111',
+        color: '#fff',
+        confirmButtonColor: '#890000',
+        confirmButtonText: 'Fechar'
+    });
+
+    if (campId && campId.trim() !== '') {
+        const agora = new Date();
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+        
+        const pacote = {
+            nome: `Teste de ${nomePericia}`,
+            personagem: persoNome,
+            detalhes: `1d20${sinal}${Math.abs(totalReal)}: [${d20}] ${sinal} ${totalReal} = ${resultado}`,
+            timestamp: dataStr
+        };
+
+        try {
+            await fetch(`/api/campanha/${campId}/rolagem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+        } catch (error) {
+            console.error("Erro ao registrar rolagem:", error);
+        }
+    }
+}
