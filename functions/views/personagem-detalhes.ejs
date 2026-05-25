@@ -44,7 +44,11 @@
                             penArmadura += val;
                         }
                     });
+                %>
+                
+                <input type="hidden" id="hidden-pen-armadura" value="<%= penArmadura %>">
 
+                <%
                     listaPericias.forEach(nome => {
                         let periciaInfo = (personagem.pericias && personagem.pericias[nome]) ? personagem.pericias[nome] : {};
                         let treinada = periciaInfo.treinada === true;
@@ -120,7 +124,7 @@
 
                     <div class="p-penalidades-wrapper">
                         <% if (penalidadesTotaisVisuais !== 0) { %>
-                            <span class="p-penalidade" title="Penalidades"><%= penalidadesTotaisVisuais > 0 ? '+'+penalidadesTotaisVisuais : penalidadesTotaisVisuais %></span>
+                            <span class="p-penalidade" title="Condições, Penalidade de Armadura e Tamanho"><%= penalidadesTotaisVisuais > 0 ? '+'+penalidadesTotaisVisuais : penalidadesTotaisVisuais %></span>
                         <% } %>
                     </div>
                     
@@ -134,22 +138,82 @@
                     </button>
                 </div>
                 <% }); %>
+                <div class="pericias-grid-bottom">
+                    <span>+ Penalidade de carga. * Somente treinada.</span>
+                </div>
                 </div>
             </div>
 
-            <div id="aba-condicoes" class="tab-content" style="display: none; padding: 20px; text-align: center;">
-                <div id="lista-condicoes-esq" class="texto-lista-simples">
-                    <% 
-                        if (condicoesAtivas.length === 0) {
+            <div id="aba-condicoes" class="tab-content" style="display: none; padding: 20px;">
+                <% 
+                    const condicoesRPG = {
+                        'Abalado': { descricao: 'O personagem sofre –2 em testes de perícia. Se ficar abalado novamente, em vez disso fica apavorado. Medo.' },
+                        'Agarrado': { descricao: 'O personagem fica desprevenido e imóvel, sofre –2 em testes de ataque e só pode atacar com armas leves. Ataques à distância contra um alvo envolvido em uma manobra agarrar têm 50% de chance de acertar o alvo errado. Movimento.', integrado: ['Desprevenido', 'Imóvel'] },
+                        'Alquebrado': { descricao: 'O custo em pontos de mana das habilidades do personagem aumenta em +1. Mental.' },
+                        'Apavorado': { descricao: 'O personagem sofre –5 em testes de perícia e não pode se aproximar voluntariamente da fonte do medo. Medo.' },
+                        'Atordoado': { descricao: 'O personagem fica desprevenido e não pode fazer ações. Mental.', integrado: ['Desprevenido'] },
+                        'Bebum': { descricao: 'Desprevenido, –5 em testes baseados em Destreza e Carisma', integrado: ['Desprevenido'] },
+                        'Caído': { descricao: 'O personagem sofre –5 na Defesa contra ataques corpo a corpo e recebe +5 na Defesa contra ataques à distância (cumulativos com outras condições). Além disso, sofre –5 em ataques corpo a corpo e seu deslocamento é reduzido a 1,5m.' },
+                        'Cego': { descricao: 'O personagem fica desprevenido e lento, não pode fazer testes de Percepção para observar e sofre –5 em testes de perícias baseadas em Força ou Destreza. Todos os alvos de seus ataques recebem camuflagem total. Você é considerado cego enquanto estiver em uma área de escuridão total, a menos que algo lhe permita perceber no escuro. Sentidos.', integrado: ['Desprevenido', 'Lento'] },
+                        'Confuso': { descricao: 'O personagem comporta-se de modo aleatório. Role 1d6... Mental.' },
+                        'Debilitado': { descricao: 'O personagem sofre –5 em testes de Força, Destreza e Constituição e de perícias baseadas nesses atributos. Se o personagem ficar debilitado novamente, em vez disso fica inconsciente.' },
+                        'Desprevenido': { descricao: 'O personagem sofre –5 na Defesa e em Reflexos. Você fica desprevenido contra inimigos que não possa perceber.' },
+                        'Doente': { descricao: 'Sob efeito de uma doença. Metabolismo.' },
+                        'Em Chamas': { descricao: 'O personagem está pegando fogo. No início de seus turnos, sofre 1d6 pontos de dano de fogo. O personagem pode gastar uma ação padrão para apagar o fogo com as mãos. Imersão em água também apaga as chamas.' },
+                        'Embriagado': { descricao: '–2 em testes baseados em Destreza e Carisma.' },
+                        'Enfeitiçado': { descricao: 'O personagem se torna prestativo em relação à fonte da condição. Ele não fica sob controle da fonte, mas percebe suas palavras e ações da maneira mais favorável possível. A fonte da condição recebe +10 em testes de Diplomacia com o personagem. Mental.' },
+                        'Enjoado': { descricao: 'O personagem só pode realizar uma ação padrão ou de movimento (não ambas) por rodada. Ele pode gastar uma ação padrão para fazer uma investida, mas pode avançar no máximo seu deslocamento (e não o dobro). Metabolismo.' },
+                        'Enredado': { descricao: 'O personagem fica lento, vulnerável e sofre –2 em testes de ataque. Movimento.', integrado: ['Lento', 'Vulnerável'] },
+                        'Envenenado': { descricao: 'O efeito desta condição varia de acordo com o veneno. Pode ser perda de vida recorrente ou outra condição (como fraco ou enjoado). Perda de vida recorrente por venenos é cumulativa. Veneno.' },
+                        'Esmorecido': { descricao: 'O personagem sofre –5 em testes de Inteligência, Sabedoria e Carisma e de perícias baseadas nesses atributos. Mental.' },
+                        'Exausto': { descricao: 'O personagem fica debilitado, lento e vulnerável. Se ficar exausto novamente, em vez disso fica inconsciente. Cansaço.', integrado: ['Debilitado', 'Lento', 'Vulnerável'] },
+                        'Fascinado': { descricao: 'Com a atenção presa em alguma coisa. O personagem sofre –5 em Percepção e não pode fazer ações, exceto observar aquilo que o fascinou. Esta condição é anulada por ações hostis contra o personagem ou se o que o fascinou não estiver mais visível. Balançar uma criatura fascinada para tirá-la desse estado gasta uma ação padrão. Mental.' },
+                        'Fatigado': { descricao: 'O personagem fica fraco e vulnerável. Se ficar fatigado novamente, em vez disso fica exausto. Cansaço.', integrado: ['Fraco', 'Vulnerável'] },
+                        'Fraco': { descricao: 'O personagem sofre –2 em testes de Força, Destreza e Constituição e de perícias baseadas nesses atributos. Se ficar fraco novamente, em vez disso fica debilitado.' },
+                        'Frustrado': { descricao: 'O personagem sofre –2 em testes de Inteligência, Sabedoria e Carisma e de perícias baseadas nesses atributos. Se ficar frustrado novamente, em vez disso fica esmorecido. Mental.' },
+                        'Imóvel': { descricao: 'Todas as formas de deslocamento do personagem são reduzidas a 0m. Movimento.' },
+                        'Inconsciente': { descricao: 'O personagem fica indefeso e não pode fazer ações, incluindo reações (mas ainda pode fazer testes que sejam naturalmente feitos quando se está inconsciente, como testes de Constituição para estabilizar sangramento). Balançar uma criatura para acordá-la gasta uma ação padrão.', integrado: ['Indefeso'] },
+                        'Indefeso': { descricao: 'O personagem fica desprevenido, mas sofre –10 na Defesa, falha automaticamente em testes de Reflexos e pode sofrer golpes de misericórdia.', integrado: ['Desprevenido'] },
+                        'Lento': { descricao: 'Todas as formas de deslocamento do personagem são reduzidas à metade (arredonde para baixo para o primeiro incremento de 1,5m) e ele não pode correr ou fazer investidas. Movimento.' },
+                        'Ofuscado': { descricao: 'O personagem sofre –2 em testes de ataque e de Percepção. Sentidos.' },
+                        'Paralisado': { descricao: 'Fica imóvel e indefeso e só pode realizar ações puramente mentais. Movimento.', integrado: ['Imóvel', 'Indefeso'] },
+                        'Pasmo': { descricao: 'Não pode fazer ações. Mental.' },
+                        'Petrificado': { descricao: 'O personagem fica inconsciente e recebe redução de dano 8. Metamorfose.', integrado: ['Inconsciente'] },
+                        'Sangrando': { descricao: 'No início de seu turno, o personagem deve fazer um teste de Constituição (CD 15). Se falhar, perde 1d6 pontos de vida e continua sangrando. Se passar, remove essa condição. Metabolismo.' },
+                        'Sobrecarregado': { descricao: 'O personagem sofre penalidade de armadura –5 e seu deslocamento é reduzido em –3m. Movimento.' },
+                        'Surdo': { descricao: 'O personagem não pode fazer testes de Percepção para ouvir e sofre –5 em testes de Iniciativa. Além disso, é considerado em condição ruim para lançar magias. Sentidos.' },
+                        'Surpreendido': { descricao: 'O personagem fica desprevenido e não pode fazer ações.', integrado: ['Desprevenido'] },
+                        'Vulnerável': { descricao: 'O personagem sofre –2 na Defesa.' }
+                    };
+                    const nomesCondicoes = Object.keys(condicoesRPG).sort();
+                %>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 15px; text-align: left; width: 100%;">
+                    <% nomesCondicoes.forEach(nomeCond => {
+                        let info = condicoesRPG[nomeCond];
+                        let isAtiva = condicoesAtivas.includes(nomeCond);
+                        let integradosStr = info.integrado ? JSON.stringify(info.integrado) : "[]";
+                        
+                        // Tratamento rápido para as aspas não quebrarem o JS no clique
+                        let descSegura = info.descricao.replace(/'/g, "\\'").replace(/"/g, "&quot;");
                     %>
-                        <span style="color: #888; font-size: 0.8rem; font-style: italic;">Nenhuma condição ativa.</span>
-                    <% } else {
-                        condicoesAtivas.forEach(function(condicao) { 
-                    %>
-                        <span class="condicao-tag" onclick="removerCondicao(this, '<%= condicao %>')"><%= condicao %></span>
-                    <% }); } %>
+                        <div style="display: flex; align-items: flex-start; gap: 8px;">
+                            <input type="checkbox" 
+                                   id="chk-cond-<%= nomeCond.replace(/\s+/g, '') %>" 
+                                   class="condicao-checkbox" 
+                                   value="<%= nomeCond %>" 
+                                   data-integrados="<%= integradosStr %>" 
+                                   <%= isAtiva ? 'checked' : '' %> 
+                                   onchange="toggleCondicao(this)" 
+                                   style="margin-top: 3px; cursor: pointer;">
+                            <span style="color: #ccc; cursor: pointer; font-size: 0.75rem; font-family: 'Times New Roman', Times, serif; border-bottom: 1px dashed #555;" 
+                                  onclick="abrirInfoCondicao('<%= nomeCond %>', '<%= descSegura %>')">
+                                <%= nomeCond %>
+                            </span>
+                        </div>
+                    <% }); %>
                 </div>
-                </div>
+            </div>
         </div>
         <div class="center-container">
             <div class="personagem-header">
@@ -189,7 +253,7 @@
                     </div>
                     <div class="info-group">
                         <label>NOME</label>
-                        <input type="text" name="nome" value="<%= personagem.nome || '' %>" class="input-personagem">
+                        <input type="text" name="nome" id="in-nome" value="<%= personagem.nome || '' %>" class="input-personagem" onchange="salvarCampoGenerico('nome', this.value)">
                     </div>
                 </div>
 
@@ -287,6 +351,50 @@
                     <label>CAR</label>
                 </div>
             </div>
+            <% 
+                let agi = (personagem.atributos && personagem.atributos.destreza) ? parseInt(personagem.atributos.destreza) : 0;
+                
+                let bonusEquip = 0;
+                if (personagem.inventario && personagem.inventario.itens) {
+                    let armaduras = personagem.inventario.itens.armaduras || [];
+                    let escudos = personagem.inventario.itens.escudos || [];
+                    
+                    [...armaduras, ...escudos].forEach(item => {
+                        if (item.equipado === true || item.equipado === 'true') {
+                            bonusEquip += parseInt(item.bonusDefesa) || 0;
+                        }
+                    });
+                }
+
+                let bonusOutros = (personagem.defesa && personagem.defesa.bonusOutros) ? parseInt(personagem.defesa.bonusOutros) : 0;
+                let defesaBase = 10 + agi + bonusEquip + bonusOutros;
+                
+                let penDefMap = { "Desprevenido": -5, "Indefeso": -10, "Vulnerável": -2 };
+                let penDefesa = 0;
+                condicoesAtivas.forEach(c => {
+                    if (penDefMap[c] && penDefMap[c] < penDefesa) penDefesa = penDefMap[c];
+                });
+                let defesaTotal = defesaBase + penDefesa;
+
+                let baseDeslocStr = personagem.deslocamento ? personagem.deslocamento.toString() : '9';
+                let deslBase = parseFloat(baseDeslocStr.replace(/[^\d.,]/g, '').replace(',', '.')) || 9.0;
+                let deslEfetivo = deslBase;
+
+                if (condicoesAtivas.includes('Imóvel') || condicoesAtivas.includes('Paralisado')) {
+                    deslEfetivo = 0;
+                } else if (condicoesAtivas.includes('Caído')) {
+                    deslEfetivo = 1.5;
+                } else {
+                    let isLento = condicoesAtivas.includes('Lento') || condicoesAtivas.includes('Cego') || condicoesAtivas.includes('Exausto') || condicoesAtivas.includes('Enredado');
+                    let dLento = isLento ? (deslBase / 2) : deslBase;
+                    let dCarga = condicoesAtivas.includes('Sobrecarregado') ? (deslBase - 3) : deslBase;
+                    
+                    deslEfetivo = dLento < dCarga ? dLento : dCarga;
+                    deslEfetivo = Math.floor(deslEfetivo / 1.5) * 1.5; // Arredonda para grid T20
+                }
+                if (deslEfetivo < 0) deslEfetivo = 0;
+                let strDeslocEfetivo = (deslEfetivo % 1 === 0 ? deslEfetivo.toString() : deslEfetivo.toFixed(1).replace('.', ',')) + 'm';
+            %>
             <div class="personagem-infos">
             <div class="info-nivel-inline" style="position: relative;">
                     <label>NÍVEL</label>
@@ -298,12 +406,18 @@
                 </div>
 
                 <div class="info-box-bottom">
-                    <input type="text" name="pontosExp" value="<%= personagem.pontosExp || '0' %>" class="input-box-border" style="width: 140px;">
+                    <input type="number" 
+                        name="pontosExp" 
+                        id="in-exp" 
+                        value="<%= personagem.pontosExp || '0' %>" 
+                        class="input-box-border" 
+                        style="width: 140px;" 
+                        onchange="salvarCampoGenerico('pontosExp', parseInt(this.value) || 0)">
                     <label>PONTOS EXPERIÊNCIA</label>
                 </div>
 
                 <div class="info-box-bottom">
-                    <input type="text" name="deslocamento" value="<%= personagem.deslocamento || '0' %>m" class="input-box-border" style="width: 90px;">
+                    <input type="text" name="deslocamento" id="in-deslocamento" value="<%= personagem.deslocamento || '0' %>" class="input-box-border" style="width: 90px;" onchange="salvarCampoGenerico('deslocamento', this.value)">
                     <label>DESLOCAMENTO</label>
                 </div>
             </div>
@@ -368,30 +482,11 @@
                     </div>
                 </div>
             </div>
-            <% 
-                let agi = (personagem.atributos && personagem.atributos.destreza) ? parseInt(personagem.atributos.destreza) : 0;
-                
-                let bonusEquip = 0;
-                if (personagem.inventario && personagem.inventario.itens) {
-                    let armaduras = personagem.inventario.itens.armaduras || [];
-                    let escudos = personagem.inventario.itens.escudos || [];
-                    
-                    [...armaduras, ...escudos].forEach(item => {
-                        if (item.equipado === true || item.equipado === 'true') {
-                            bonusEquip += parseInt(item.bonusDefesa) || 0;
-                        }
-                    });
-                }
-
-                let bonusOutros = (personagem.defesa && personagem.defesa.bonusOutros) ? parseInt(personagem.defesa.bonusOutros) : 0;
-                let defesaTotal = 10 + agi + bonusEquip + bonusOutros;
-            %>
-
             <div class="personagem-infos">
                 <div class="defesa-bloco">
                     <div class="defesa-equacao">
                         <div class="def-eq-group">
-                            <span class="def-eq-val" id="defesa-eq-total" style="font-size: 1.6rem; color: #fff;"><%= defesaTotal %></span>
+                            <span class="def-eq-val" id="defesa-eq-total" style="font-size: 1.6rem; color: <%= penDefesa < 0 ? '#ff4d4d' : '#fff' %>;"><%= defesaTotal %></span>
                             <label>DEFESA</label>
                         </div>
                         <span class="def-eq-sinal">=</span>

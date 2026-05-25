@@ -1079,7 +1079,8 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'defesa.bonusOutros', 'defesa.defesa', 'proficiencias', 'condicoes', 
             'resistencias', 'tamanho', 'imunidades',
             'atributos.força', 'atributos.destreza', 'atributos.constituição',
-            'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma'
+            'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma',
+            'nome', 'deslocamento', 'pontosExp'
         ];
         const updates = {};
 

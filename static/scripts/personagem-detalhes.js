@@ -29,6 +29,20 @@ async function salvarStatus(campo, valor) {
     }
 }
 
+async function salvarCampoGenerico(campo, valor) {
+    const persoId = window.location.pathname.split('/').pop();
+    
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [campo]: valor })
+        });
+    } catch (error) {
+        console.error(`Erro ao salvar ${campo}:`, error);
+    }
+}
+
 function recalcularBarrasVisuais() {
     let txtVidaMax = document.getElementById('txt-vida-max');
     let vidaAtual = parseInt(document.getElementById('in-vida-atual').value) || 0;
@@ -75,16 +89,10 @@ async function salvarDefesaOutros(valor) {
     const persoId = window.location.pathname.split('/').pop();
     const numValor = parseInt(valor) || 0;
     
-    const agiEl = document.getElementById('defesa-agi-val');
-    const equipEl = document.getElementById('defesa-equip-val');
-    
-    const agi = agiEl ? (parseInt(agiEl.innerText) || 0) : 0;
-    const equip = equipEl ? (parseInt(equipEl.innerText) || 0) : 0;
-    
-    const novaTotal = 10 + agi + equip + numValor;
-    
+    atualizarDefesaEDeslocamento(); 
+
     const eqTotal = document.getElementById('defesa-eq-total');
-    if (eqTotal) eqTotal.innerText = novaTotal;
+    const novaTotal = eqTotal ? parseInt(eqTotal.innerText) : 10;
 
     try {
         await fetch(`/api/personagem/${persoId}/atualizar-status`, {
@@ -162,25 +170,6 @@ function ajustarAlturaTextarea(el) {
 document.addEventListener("DOMContentLoaded", () => {
     const txtArea = document.getElementById('in-proficiencias');
     if (txtArea) ajustarAlturaTextarea(txtArea);
-});
-
-async function salvarListaCondicoes() {
-    const persoId = window.location.pathname.split('/').pop();
-    let tags = document.querySelectorAll('.condicao-tag');
-    let condArray = [];
-    tags.forEach(t => condArray.push(t.textContent));
-
-    try {
-        await fetch(`/api/personagem/${persoId}/atualizar-status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ condicoes: condArray }) });
-    } catch (error) { console.error(error); }
-}
-
-
-document.querySelectorAll('.condicao-tag').forEach(tag => {
-    tag.onclick = function() {
-        this.remove();
-        salvarListaCondicoes();
-    };
 });
 
 function removerCondicao(elemento, valor) {
@@ -362,25 +351,127 @@ async function toggleTreinoPericiaDOM(nome) {
     const safeId = nome.replace(/[\*\+]/g, '');
     const spanNome = document.getElementById('nome-' + safeId);
     spanNome.dataset.treinada = spanNome.dataset.treinada === 'true' ? 'false' : 'true';
-    await salvarPericiaCompleta(nome, true); 
+    await salvarPericiaCompleta(nome); 
 }
 
 async function salvarAtributoPericiaDOM(nome) {
-    await salvarPericiaCompleta(nome, true);
+    await salvarPericiaCompleta(nome);
 }
 
 async function salvarOutrosPericiaDOM(nome, baseCalculo) {
-    const safeId = nome.replace(/[\*\+]/g, '');
-    const inputOutros = document.getElementById('outros-' + safeId);
-    const spanTotal = document.getElementById('total-' + safeId);
-    
-    if(spanTotal) {
-        spanTotal.innerText = baseCalculo + (parseInt(inputOutros.value) || 0);
-    }
-    await salvarPericiaCompleta(nome, false); 
+    await salvarPericiaCompleta(nome); 
 }
 
-async function salvarPericiaCompleta(nome, recarregar = false) {
+const periciasRestritas = ["ADESTRAMENTO*","CONHECIMENTO*","GUERRA*","JOGATINA*","LADINAGEM*+","MISTICISMO*","NOBREZA*","OFÍCIO*","PILOTAGEM*","RELIGIÃO*"];
+const periciasPenalidade = ["ACROBACIA+","FURTIVIDADE+","LADINAGEM*+"];
+const listaTodasPericias = ["ACROBACIA+","ADESTRAMENTO*","ATLETISMO","ATUAÇÃO","CAVALGAR","CONHECIMENTO*","CURA","DIPLOMACIA","ENGANAÇÃO","FORTITUDE","FURTIVIDADE+","GUERRA*","INICIATIVA","INTIMIDAÇÃO","INTUIÇÃO","INVESTIGAÇÃO","JOGATINA*","LADINAGEM*+","LUTA","MISTICISMO*","NOBREZA*","OFÍCIO*","PERCEPÇÃO","PILOTAGEM*","PONTARIA","REFLEXOS","RELIGIÃO*","SOBREVIVÊNCIA","VONTADE"];
+
+function recalcularPericiaVisual(nome) {
+    const safeId = nome.replace(/[\*\+]/g, '');
+    const spanNome = document.getElementById('nome-' + safeId);
+    if (!spanNome) return;
+
+    const selectAttr = document.getElementById('attr-' + safeId);
+    const inputOutros = document.getElementById('outros-' + safeId);
+    
+    const row = spanNome.parentElement;
+    const spanTreino = row.querySelector('.p-treino');
+    const spanTotal = document.getElementById('total-' + safeId);
+    
+    let treinada = spanNome.dataset.treinada === 'true';
+    let atributo = selectAttr.value;
+    let outros = parseInt(inputOutros.value) || 0;
+
+    let nivel = parseInt(document.getElementById('texto-nivel-estatico').innerText) || 1;
+
+    const mapAttrId = {
+        'força': 'span-attr-forca', 'destreza': 'span-attr-destreza',
+        'constituição': 'span-attr-constituicao', 'inteligência': 'span-attr-inteligencia',
+        'sabedoria': 'span-attr-sabedoria', 'carisma': 'span-attr-carisma'
+    };
+    let valorAttr = parseInt(document.getElementById(mapAttrId[atributo]).innerText) || 0;
+
+    let ehRestrita = periciasRestritas.includes(nome);
+    let penalizaArmadura = periciasPenalidade.includes(nome);
+
+    let metadeNivel = (!treinada && ehRestrita) ? 0 : Math.floor(nivel / 2);
+    let attrMostrado = (!treinada && ehRestrita) ? 0 : valorAttr;
+
+    let bonusTreino = 0;
+    if (treinada) {
+        if (nivel >= 15) bonusTreino = 6;
+        else if (nivel >= 7) bonusTreino = 4;
+        else if (nivel >= 1) bonusTreino = 2;
+    }
+
+    let condicoesAtivas = Array.from(document.querySelectorAll('.condicao-checkbox:checked')).map(cb => cb.value);
+    let penCondicao = 0;
+    
+    condicoesAtivas.forEach(c => {
+        let p = 0;
+        let aL = atributo.toLowerCase();
+        let nL = nome.toLowerCase();
+        switch(c) {
+            case "Abalado": p = -2; break;
+            case "Apavorado": p = -5; break;
+            case "Bebum": if(["carisma", "destreza"].includes(aL)) p = -5; break;
+            case "Cego": if(["força", "destreza"].includes(aL)) p = -5; break;
+            case "Debilitado": if(["força", "destreza", "constituição"].includes(aL)) p = -5; break;
+            case "Desprevenido": if(nL === "reflexos") p = -5; break;
+            case "Embriagado": if(["carisma", "destreza"].includes(aL)) p = -2; break;
+            case "Esmorecido": if(["inteligência", "sabedoria", "carisma"].includes(aL)) p = -5; break;
+            case "Fascinado": if(nL === "percepção") p = -5; break;
+            case "Fraco": if(["força", "destreza", "constituição"].includes(aL)) p = -2; break;
+            case "Frustrado": if(["inteligência", "sabedoria", "carisma"].includes(aL)) p = -2; break;
+            case "Ofuscado": if(nL === "percepção") p = -2; break;
+            case "Sobrecarregado": if(["acrobacia+", "furtividade+", "ladinagem*+"].includes(nL)) p = -5; break;
+            case "Surdo": if(nL === "iniciativa") p = -5; break;
+        }
+        if (p < penCondicao) penCondicao = p;
+    });
+
+    let elPenArm = document.getElementById('hidden-pen-armadura');
+    let penArmadura = elPenArm ? parseInt(elPenArm.value) : 0;
+    let penArmaduraAplicada = penalizaArmadura ? penArmadura : 0;
+
+    const tamBonus = {"Minúsculo": 5, "Pequeno": 2, "Grande": -2, "Enorme": -5, "Colossal": -10};
+    const tamanhoPerso = document.getElementById('texto-tamanho').innerText || 'Médio';
+    let bonusTamApli = (nome === 'FURTIVIDADE+') ? (tamBonus[tamanhoPerso] || 0) : 0;
+
+    let penalidadesTotaisVisuais = penCondicao + penArmaduraAplicada + bonusTamApli;
+    let total = metadeNivel + attrMostrado + bonusTreino + outros + penalidadesTotaisVisuais;
+
+    spanTreino.innerText = bonusTreino;
+    spanTotal.innerText = total;
+    
+    let divPen = row.querySelector('.p-penalidades-wrapper');
+    if (divPen) {
+        divPen.innerHTML = '';
+        if (penalidadesTotaisVisuais !== 0) {
+            let spanP = document.createElement('span');
+            spanP.className = 'p-penalidade';
+            spanP.title = 'Penalidades';
+            spanP.innerText = penalidadesTotaisVisuais > 0 ? '+' + penalidadesTotaisVisuais : penalidadesTotaisVisuais;
+            divPen.appendChild(spanP);
+        }
+    }
+
+    if (treinada) {
+        spanNome.style.color = '#ff4d4d';
+        spanNome.style.fontWeight = 'bold';
+    } else {
+        spanNome.style.color = '#888';
+        spanNome.style.fontWeight = 'normal';
+    }
+}
+
+function atualizarTodasAsPericias() {
+    listaTodasPericias.forEach(nome => {
+        recalcularPericiaVisual(nome);
+    });
+}
+
+async function salvarPericiaCompleta(nome) {
     const persoId = window.location.pathname.split('/').pop();
     const safeId = nome.replace(/[\*\+]/g, '');
     
@@ -388,6 +479,8 @@ async function salvarPericiaCompleta(nome, recarregar = false) {
     const selectAttr = document.getElementById('attr-' + safeId);
     const inputOutros = document.getElementById('outros-' + safeId);
     
+    recalcularPericiaVisual(nome);
+
     const novosDados = {
         treinada: spanNome.dataset.treinada === 'true',
         atributo: selectAttr.value,
@@ -405,7 +498,6 @@ async function salvarPericiaCompleta(nome, recarregar = false) {
                 }
             })
         });
-        if (recarregar) { window.location.reload(); }
     } catch (error) {
         console.error("Erro ao salvar perícia:", error);
     }
@@ -460,5 +552,147 @@ async function rolarTestePericia(nomePericia, totalEstatico) {
         } catch (error) {
             console.error("Erro ao registrar rolagem:", error);
         }
+    }
+}
+
+function abrirInfoCondicao(nome, descricao) {
+    Swal.fire({
+        title: nome,
+        text: descricao,
+        background: '#111',
+        color: '#fff',
+        confirmButtonColor: '#890000',
+        confirmButtonText: 'Entendi'
+    });
+}
+
+async function toggleCondicao(checkbox) {
+    let isChecked = checkbox.checked;
+    let integrados = JSON.parse(checkbox.dataset.integrados || "[]");
+
+    if (isChecked) {
+        integrados.forEach(intName => {
+            let safeId = 'chk-cond-' + intName.replace(/\s+/g, '');
+            let chkInt = document.getElementById(safeId);
+            if (chkInt && !chkInt.checked) {
+                chkInt.checked = true;
+            }
+        });
+    } else {
+        integrados.forEach(intName => {
+            let safeId = 'chk-cond-' + intName.replace(/\s+/g, '');
+            let chkInt = document.getElementById(safeId);
+            if (chkInt && chkInt.checked) {
+                chkInt.checked = false;
+            }
+        });
+    }
+
+    let checkedBoxes = document.querySelectorAll('.condicao-checkbox:checked');
+    let condicoesAtivas = Array.from(checkedBoxes).map(cb => cb.value);
+
+    atualizarTagsCondicoesVisuais(condicoesAtivas);
+    atualizarTodasAsPericias();
+    atualizarDefesaEDeslocamento();
+
+    const persoId = window.location.pathname.split('/').pop();
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ condicoes: condicoesAtivas })
+        });
+    } catch (error) {
+        console.error("Erro ao salvar condições:", error);
+    }
+}
+
+function removerCondicao(elemento, valor) {
+    let safeId = 'chk-cond-' + valor.replace(/\s+/g, '');
+    let checkbox = document.getElementById(safeId);
+    
+    if (checkbox) {
+        checkbox.checked = false;
+        toggleCondicao(checkbox);
+    } else {
+        elemento.remove();
+    }
+}
+
+function atualizarTagsCondicoesVisuais(condicoesAtivas) {
+    const containers = ['lista-condicoes-esq', 'lista-condicoes'];
+    
+    containers.forEach(containerId => {
+        const div = document.getElementById(containerId);
+        if (!div) return;
+        
+        div.innerHTML = ''; 
+        
+        if (condicoesAtivas.length === 0) {
+            if (containerId === 'lista-condicoes-esq') {
+                div.innerHTML = '<span style="color: #888; font-size: 0.8rem; font-style: italic;">Nenhuma condição ativa.</span>';
+            }
+            return;
+        }
+        
+        condicoesAtivas.forEach(condicao => {
+            const span = document.createElement('span');
+            span.className = 'condicao-tag';
+            span.innerText = condicao;
+            span.onclick = function() { removerCondicao(this, condicao); };
+            div.appendChild(span);
+        });
+    });
+}
+
+function atualizarDefesaEDeslocamento() {
+    let condicoesAtivas = Array.from(document.querySelectorAll('.condicao-checkbox:checked')).map(cb => cb.value);
+    
+    let agi = parseInt(document.getElementById('defesa-agi-val').innerText) || 0;
+    let equip = parseInt(document.getElementById('defesa-equip-val').innerText) || 0;
+    let outros = parseInt(document.getElementById('in-defesa-outros').value) || 0;
+    let defesaBase = 10 + agi + equip + outros;
+    
+    let penDefMap = { "Desprevenido": -5, "Indefeso": -10, "Vulnerável": -2 };
+    let penDefesa = 0;
+    
+    condicoesAtivas.forEach(c => {
+        if (penDefMap[c] && penDefMap[c] < penDefesa) {
+            penDefesa = penDefMap[c];
+        }
+    });
+    
+    let defEqTotal = document.getElementById('defesa-eq-total');
+    if (defEqTotal) {
+        defEqTotal.innerText = defesaBase + penDefesa;
+        defEqTotal.style.color = penDefesa < 0 ? '#ff4d4d' : '#fff';
+    }
+
+    let inputDesloc = document.getElementById('in-deslocamento-base');
+    let spanEfetivo = document.getElementById('txt-deslocamento-efetivo');
+    
+    if (inputDesloc && spanEfetivo) {
+        let baseStr = inputDesloc.value || '9';
+        let deslBase = parseFloat(baseStr.replace(/[^\d.,]/g, '').replace(',', '.')) || 9.0;
+        let deslEfetivo = deslBase;
+
+        if (condicoesAtivas.includes('Imóvel') || condicoesAtivas.includes('Paralisado')) {
+            deslEfetivo = 0;
+        } else if (condicoesAtivas.includes('Caído')) {
+            deslEfetivo = 1.5;
+        } else {
+            let isLento = condicoesAtivas.includes('Lento') || condicoesAtivas.includes('Cego') || condicoesAtivas.includes('Exausto') || condicoesAtivas.includes('Enredado');
+            let deslLento = isLento ? (deslBase / 2) : deslBase;
+            let deslCarga = condicoesAtivas.includes('Sobrecarregado') ? (deslBase - 3) : deslBase;
+            
+            deslEfetivo = deslLento < deslCarga ? deslLento : deslCarga;
+            deslEfetivo = Math.floor(deslEfetivo / 1.5) * 1.5;
+        }
+        
+        if (deslEfetivo < 0) deslEfetivo = 0;
+        
+        let resultStr = (deslEfetivo % 1 === 0 ? deslEfetivo.toString() : deslEfetivo.toFixed(1).replace('.', ',')) + 'm';
+        spanEfetivo.innerText = resultStr;
+        spanEfetivo.style.color = deslEfetivo < deslBase ? '#ff4d4d' : '#fff';
     }
 }

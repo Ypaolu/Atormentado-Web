@@ -1,3 +1,11 @@
+.center-container {
+    width: 100%;
+    max-width: 400px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+}
+
 .avatar-wrapper {
     position: relative;
     display: flex;
@@ -47,7 +55,6 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-bottom: 30px;
     flex-wrap: wrap;
 }
 
@@ -215,7 +222,6 @@
     width: 100%;
     max-width: 480px;
     margin: 0 auto;
-    margin-top: 30px;
     align-items: center;
 }
 
@@ -519,12 +525,12 @@
 
 .btn-edit-attr {
     position: absolute;
-    top: -30px; 
-    left: 65%;
+    top: -10px; 
+    left: 88%;
     background: transparent;
     border: none;
     color: #888;
-    font-size: 1.1rem;
+    font-size: 0.8rem;
     cursor: pointer;
     transition: 0.2s;
     z-index: 10;
@@ -648,7 +654,7 @@
 .tab-btn {
     flex: 1;
     text-align: center;
-    padding: 12px 0;
+    padding: 8px 0;
     color: #888;
     font-weight: bold;
     font-size: 0.85rem;
@@ -682,7 +688,7 @@
 }
 
 .pericias-grid-header {
-    padding: 10px 15px;
+    padding: 5px 15px;
     background-color: #111;
     border-bottom: 1px solid #333;
 }
@@ -700,10 +706,24 @@
     text-align: left; 
 }
 
+.pericias-grid-bottom {
+    background-color: #111;
+    border-bottom: 1px solid #333;
+    text-align: center;
+    padding: 5px 0;
+}
+
+.pericias-grid-bottom span {
+    color: #890000;
+    font-size: 0.50rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
 .pericias-lista-scroll {
     max-height: 800px;
     overflow-y: auto;
-    padding: 5px 0;
 }
 
 .pericias-lista-scroll::-webkit-scrollbar { width: 5px; }
@@ -778,7 +798,8 @@
 
 .p-total-wrapper {
     display: flex;
-    justify-content: flex-end;
+    padding: 0 0 0 20px;
+    justify-content: flex-start;
     align-items: center;
     font-weight: bold;
     font-size: 0.9rem;
