@@ -1,3 +1,14 @@
+.main-layout {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 30px;
+    width: 98%;
+    max-width: 1700px;
+    margin: 20px auto;
+}
+
 .center-container {
     width: 100%;
     max-width: 400px;
@@ -815,3 +826,88 @@
     font-size: 1rem;
 }
 .p-dice-btn:hover { color: #890000; transform: scale(1.1); }
+
+.right-column {
+    width: 700px;
+    height: 730px;
+    background-color: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.tab-btn-dir {
+    flex: 1;
+    text-align: center;
+    padding: 8px 2px;
+    color: #888;
+    font-weight: bold;
+    font-size: 0.65rem; 
+    cursor: pointer;
+    background-color: #111;
+    transition: 0.3s;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent;
+}
+
+.tab-btn-dir:hover {
+    color: #ccc;
+}
+
+.tab-btn-dir.active {
+    color: white;
+    background-color: #1a1a1a;
+    border-bottom: 2px solid #890000;
+}
+
+.tab-content-dir {
+    display: none;
+    flex-direction: column;
+    padding: 15px; 
+    gap: 12px;
+    max-height: 800px; 
+    overflow-y: auto;
+}
+
+.tab-content-dir.active {
+    display: flex;
+}
+
+.tab-content-dir::-webkit-scrollbar { 
+    width: 5px; 
+}
+.tab-content-dir::-webkit-scrollbar-thumb { 
+    background: #444; 
+    border-radius: 5px; 
+}
+
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: #444 !important; }
+.ql-toolbar { background-color: #222; }
+.ql-editor { background-color: #111; color: #fff; min-height: 150px; font-family: inherit; font-size: 0.95rem; }
+.ql-stroke { stroke: #ccc !important; }
+.ql-fill { fill: #ccc !important; }
+.ql-picker-label { color: #ccc !important; }
+.ql-snow .ql-picker-options { background-color: #222; border-color: #444; }
+    
+.habilidade-card {
+    background-color: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 5px;
+    padding: 15px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+}
+.info-rich-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.info-rich-group label {
+    color: #ff4d4d;
+    font-weight: bold;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    margin: 0;
+}

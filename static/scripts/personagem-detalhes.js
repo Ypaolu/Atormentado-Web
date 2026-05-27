@@ -696,3 +696,52 @@ function atualizarDefesaEDeslocamento() {
         spanEfetivo.style.color = deslEfetivo < deslBase ? '#ff4d4d' : '#fff';
     }
 }
+
+function mudarAbaDir(aba) {
+    document.querySelectorAll('.tab-btn-dir').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content-dir').forEach(content => content.style.display = 'none');
+    
+    document.getElementById(`btn-${aba}`).classList.add('active');
+    document.getElementById(`aba-${aba}`).style.display = 'flex';
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const toolbarOptions = [
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        ['clean'] 
+    ];
+
+    if (document.getElementById('editor-historia')) {
+        const quillHistoria = new Quill('#editor-historia', { theme: 'snow', modules: { toolbar: toolbarOptions } });
+        const quillDescricao = new Quill('#editor-descricao', { theme: 'snow', modules: { toolbar: toolbarOptions } });
+        const quillAnotacoes = new Quill('#editor-anotacoes', { theme: 'snow', modules: { toolbar: toolbarOptions } });
+
+        let timeoutIds = {};
+        function agendarSalvamento(campo, quillInstance) {
+            clearTimeout(timeoutIds[campo]);
+            timeoutIds[campo] = setTimeout(() => {
+                const htmlContent = quillInstance.root.innerHTML;
+                salvarCampoGenerico(campo, htmlContent);
+            }, 1500); 
+        }
+
+        quillHistoria.on('text-change', () => agendarSalvamento('historia', quillHistoria));
+        quillDescricao.on('text-change', () => agendarSalvamento('descricao', quillDescricao));
+        quillAnotacoes.on('text-change', () => agendarSalvamento('anotacoes', quillAnotacoes));
+    }
+});
+
+function toggleDescricao(headerElement) {
+    const card = headerElement.closest('.habilidade-card');
+    const descricao = card.querySelector('.descricao-habilidade');
+    const seta = headerElement.querySelector('.seta-expandir');
+
+    if (descricao.style.display === 'none' || descricao.style.display === '') {
+        descricao.style.display = 'block';
+        seta.style.transform = 'rotate(180deg)';
+    } else {
+        descricao.style.display = 'none';
+        seta.style.transform = 'rotate(0deg)';
+    }
+}

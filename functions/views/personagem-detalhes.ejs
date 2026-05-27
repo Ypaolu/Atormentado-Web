@@ -1,8 +1,9 @@
 <%- include('partials/cabecalho') %>
 
     <link rel="stylesheet" href="/personagem-detalhes.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 
-    <div class="main-layout" style="display: flex; justify-content: center; gap: 30px; max-width: 1200px; margin: 20px auto; align-items: flex-start; flex-wrap: wrap;">
+    <div class="main-layout">
         <div class="left-column">
             <div class="tabs-header">
                 <div class="tab-btn active" id="btn-pericias" onclick="mudarAbaEsq('pericias')">PERÍCIAS</div>
@@ -194,7 +195,6 @@
                         let isAtiva = condicoesAtivas.includes(nomeCond);
                         let integradosStr = info.integrado ? JSON.stringify(info.integrado) : "[]";
                         
-                        // Tratamento rápido para as aspas não quebrarem o JS no clique
                         let descSegura = info.descricao.replace(/'/g, "\\'").replace(/"/g, "&quot;");
                     %>
                         <div style="display: flex; align-items: flex-start; gap: 8px;">
@@ -579,10 +579,85 @@
 
             </div>
         </div>
+        <div class="right-column">
+            <div class="tabs-header">
+                <div class="tab-btn-dir active" id="btn-habilidades" onclick="mudarAbaDir('habilidades')">HABILIDADES</div>
+                <div class="tab-btn-dir" id="btn-ataques" onclick="mudarAbaDir('ataques')">ATAQUES</div>
+                <div class="tab-btn-dir" id="btn-magias" onclick="mudarAbaDir('magias')">MAGIAS</div>
+                <div class="tab-btn-dir" id="btn-inventario" onclick="mudarAbaDir('inventario')">INVENTÁRIO</div>
+                <div class="tab-btn-dir" id="btn-parceiros" onclick="mudarAbaDir('parceiros')">PARCEIROS</div>
+                <div class="tab-btn-dir" id="btn-infos" onclick="mudarAbaDir('infos')">INFORMAÇÕES</div>
+            </div>
+
+            <div id="aba-habilidades" class="tab-content-dir active">
+                <% 
+                    let habs = personagem.habilidades || {};
+                    let nomesHabs = Object.keys(habs);
+                    if (nomesHabs.length === 0) {
+                %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
+                <% } else {
+                    nomesHabs.forEach(nome => {
+                        let infoHab = habs[nome] || {};
+                %>
+                    <div class="habilidade-card" style="margin-bottom: 10px;">
+                        <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                            
+                            <div class="change-position" title="Arraste para reordenar" style="color: #666; cursor: grab; padding: 5px;" onclick="event.stopPropagation()">
+                                <i class="fa-solid fa-grip-vertical"></i>
+                            </div>
+                            
+                            <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+                                <h4 style="color: #ff4d4d; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                <% if (infoHab.tag) { %>
+                                    <span style="color: #aaa; font-size: 0.65rem; border: 1px solid #555; padding: 2px 6px; border-radius: 4px; background-color: #222; text-transform: uppercase;">
+                                        <%= infoHab.tag %>
+                                    </span>
+                                <% } %>
+                            </div>
+                            
+                            <div class="seta-expandir" style="color: #888; transition: transform 0.3s;">
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </div>
+                            
+                        </div>
+
+                        <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #333; padding-top: 12px;">
+                            <%- infoHab.descricao || 'Sem descrição.' %>
+                        </div>
+                    </div>
+                <%  });
+                }
+                %>
+            </div>
+
+            <div id="aba-infos" class="tab-content-dir">
+                <div class="info-rich-group">
+                    <label>HISTÓRIA</label>
+                    <div id="editor-historia"><%- personagem.historia || '' %></div>
+                </div>
+                
+                <div class="info-rich-group">
+                    <label>DESCRIÇÃO</label>
+                    <div id="editor-descricao"><%- personagem.descricao || '' %></div>
+                </div>
+
+                <div class="info-rich-group">
+                    <label>ANOTAÇÕES</label>
+                    <div id="editor-anotacoes"><%- personagem.anotacoes || '' %></div>
+                </div>
+            </div>
+
+            <div id="aba-ataques" class="tab-content-dir"></div>
+            <div id="aba-magias" class="tab-content-dir"></div>
+            <div id="aba-inventario" class="tab-content-dir"></div>
+            <div id="aba-parceiros" class="tab-content-dir"></div>
+        </div>
     </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/personagem-detalhes.js"></script>
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 
 <%- include('partials/rodape') %>
