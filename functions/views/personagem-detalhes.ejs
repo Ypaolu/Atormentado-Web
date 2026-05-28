@@ -46,7 +46,7 @@
                         }
                     });
                 %>
-                
+                <input type="hidden" id="personagem-id" value="<%= personagem.id_doc %>">
                 <input type="hidden" id="hidden-pen-armadura" value="<%= penArmadura %>">
 
                 <%
@@ -390,7 +390,6 @@
                     let dCarga = condicoesAtivas.includes('Sobrecarregado') ? (deslBase - 3) : deslBase;
                     
                     deslEfetivo = dLento < dCarga ? dLento : dCarga;
-                    deslEfetivo = Math.floor(deslEfetivo / 1.5) * 1.5; // Arredonda para grid T20
                 }
                 if (deslEfetivo < 0) deslEfetivo = 0;
                 let strDeslocEfetivo = (deslEfetivo % 1 === 0 ? deslEfetivo.toString() : deslEfetivo.toFixed(1).replace('.', ',')) + 'm';
@@ -417,7 +416,15 @@
                 </div>
 
                 <div class="info-box-bottom">
-                    <input type="text" name="deslocamento" id="in-deslocamento" value="<%= personagem.deslocamento || '0' %>" class="input-box-border" style="width: 90px;" onchange="salvarCampoGenerico('deslocamento', this.value)">
+                    <input type="text" name="deslocamento" id="in-deslocamento" 
+                        value="<%= strDeslocEfetivo %>" 
+                        data-base="<%= personagem.deslocamento || '9' %>"
+                        class="input-box-border" 
+                        style="width: 90px; color: <%= deslEfetivo < deslBase ? '#ff4d4d' : '#fff' %>; transition: color 0.3s;" 
+                        onfocus="this.value = this.getAttribute('data-base')"
+                        onblur="atualizarDefesaEDeslocamento()"
+                        onchange="atualizarBaseDeslocamento(this)"
+                        title="Deslocamento Base: <%= personagem.deslocamento || '9' %>">
                     <label>DESLOCAMENTO</label>
                 </div>
             </div>
@@ -558,14 +565,14 @@
                     <% 
                         let resisStr = (personagem.resistencias || []).join(', ');
                     %>
-                    <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarResistenciasLinha(this.value)"><%= resisStr %></textarea>
+                    <textarea id="in-resistencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarResistenciasLinha(this.value)"><%= resisStr %></textarea>
                 </div>
                 <div style="display: flex; align-items: flex-end; width: 80%; gap: 10px;">
                     <label style="color: #eee; font-weight: bold; font-size: 0.65rem; letter-spacing: 2px; margin: 0;">IMUNIDADES</label>
                     <% 
                         let imunStr = (personagem.imunidades || []).join(', ');
                     %>
-                    <textarea id="in-proficiencias" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarImunidadesLinha(this.value)"><%= imunStr %></textarea>
+                    <textarea id="in-imunidades" class="input-linha-prof" rows="1" oninput="ajustarAlturaTextarea(this)" onchange="salvarImunidadesLinha(this.value)"><%= imunStr %></textarea>
                 </div>
 
                 <div id="lista-condicoes" class="texto-lista-simples">
@@ -590,45 +597,69 @@
             </div>
 
             <div id="aba-habilidades" class="tab-content-dir active">
-                <% 
-                    let habs = personagem.habilidades || {};
-                    let nomesHabs = Object.keys(habs);
-                    if (nomesHabs.length === 0) {
-                %>
-                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
-                <% } else {
-                    nomesHabs.forEach(nome => {
-                        let infoHab = habs[nome] || {};
-                %>
-                    <div class="habilidade-card" style="margin-bottom: 10px;">
-                        <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
-                            
-                            <div class="change-position" title="Arraste para reordenar" style="color: #666; cursor: grab; padding: 5px;" onclick="event.stopPropagation()">
-                                <i class="fa-solid fa-grip-vertical"></i>
-                            </div>
-                            
-                            <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
-                                <h4 style="color: #ff4d4d; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
-                                <% if (infoHab.tag) { %>
-                                    <span style="color: #aaa; font-size: 0.65rem; border: 1px solid #555; padding: 2px 6px; border-radius: 4px; background-color: #222; text-transform: uppercase;">
-                                        <%= infoHab.tag %>
-                                    </span>
-                                <% } %>
-                            </div>
-                            
-                            <div class="seta-expandir" style="color: #888; transition: transform 0.3s;">
-                                <i class="fa-solid fa-chevron-down"></i>
-                            </div>
-                            
-                        </div>
+            <% 
+                let habs = personagem.habilidades || {};
+                let nomesHabs = Object.keys(habs);
 
-                        <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #333; padding-top: 12px;">
-                            <%- infoHab.descricao || 'Sem descrição.' %>
+                nomesHabs.sort((a, b) => {
+                    let habA = habs[a];
+                    let habB = habs[b];
+                    
+                    let temPosA = habA && habA.posicao !== undefined;
+                    let temPosB = habB && habB.posicao !== undefined;
+                    
+                    if (temPosA && temPosB) {
+                        return parseInt(habA.posicao) - parseInt(habB.posicao);
+                    }
+                    
+                    if (temPosA && !temPosB) {
+                        return -1;
+                    }
+                    
+                    if (!temPosA && temPosB) {
+                        return 1;
+                    }
+                    
+                    return a.localeCompare(b, 'pt-BR');
+                });
+
+                if (nomesHabs.length === 0) {
+            %>
+                <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
+            <% } else { %>
+                <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
+                    <% nomesHabs.forEach((nome, indexDaTela) => { 
+                        let infoHab = habs[nome] || {};
+                    %>
+                        <div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>" data-posicao="<%= indexDaTela %>">
+                            
+                            <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                
+                                <div class="change-position" title="Arraste para reordenar" style="color: #666; cursor: grab; padding: 5px;" onclick="event.stopPropagation()">
+                                    <i class="fa-solid fa-grip-vertical"></i>
+                                </div>
+                                
+                                <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+                                    <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                    <% if (infoHab.tag) { %>
+                                        <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
+                                            <%= infoHab.tag %>
+                                        </span>
+                                    <% } %>
+                                </div>
+                                
+                                <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </div>
+                                
+                            </div>
+
+                            <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
+                                <%- infoHab.descricao || 'Sem descrição.' %>
+                            </div>
                         </div>
-                    </div>
-                <%  });
-                }
-                %>
+                    <% }); %>
+                </div> <% } %>
             </div>
 
             <div id="aba-infos" class="tab-content-dir">
@@ -659,5 +690,6 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/personagem-detalhes.js"></script>
 <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
 <%- include('partials/rodape') %>

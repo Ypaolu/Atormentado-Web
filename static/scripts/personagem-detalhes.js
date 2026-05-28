@@ -168,8 +168,8 @@ function ajustarAlturaTextarea(el) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    const txtArea = document.getElementById('in-proficiencias');
-    if (txtArea) ajustarAlturaTextarea(txtArea);
+    const textareas = document.querySelectorAll('.input-linha-prof');
+    textareas.forEach(txt => ajustarAlturaTextarea(txt));
 });
 
 function removerCondicao(elemento, valor) {
@@ -668,13 +668,14 @@ function atualizarDefesaEDeslocamento() {
         defEqTotal.style.color = penDefesa < 0 ? '#ff4d4d' : '#fff';
     }
 
-    let inputDesloc = document.getElementById('in-deslocamento-base');
-    let spanEfetivo = document.getElementById('txt-deslocamento-efetivo');
+    let inputDesloc = document.getElementById('in-deslocamento');
     
-    if (inputDesloc && spanEfetivo) {
-        let baseStr = inputDesloc.value || '9';
+    if (inputDesloc) {
+        let baseStr = inputDesloc.getAttribute('data-base') || '9';
         let deslBase = parseFloat(baseStr.replace(/[^\d.,]/g, '').replace(',', '.')) || 9.0;
         let deslEfetivo = deslBase;
+
+        let condicoesAtivas = Array.from(document.querySelectorAll('.condicao-checkbox:checked')).map(cb => cb.value);
 
         if (condicoesAtivas.includes('Imóvel') || condicoesAtivas.includes('Paralisado')) {
             deslEfetivo = 0;
@@ -682,19 +683,25 @@ function atualizarDefesaEDeslocamento() {
             deslEfetivo = 1.5;
         } else {
             let isLento = condicoesAtivas.includes('Lento') || condicoesAtivas.includes('Cego') || condicoesAtivas.includes('Exausto') || condicoesAtivas.includes('Enredado');
+            
             let deslLento = isLento ? (deslBase / 2) : deslBase;
             let deslCarga = condicoesAtivas.includes('Sobrecarregado') ? (deslBase - 3) : deslBase;
             
             deslEfetivo = deslLento < deslCarga ? deslLento : deslCarga;
-            deslEfetivo = Math.floor(deslEfetivo / 1.5) * 1.5;
         }
         
         if (deslEfetivo < 0) deslEfetivo = 0;
         
         let resultStr = (deslEfetivo % 1 === 0 ? deslEfetivo.toString() : deslEfetivo.toFixed(1).replace('.', ',')) + 'm';
-        spanEfetivo.innerText = resultStr;
-        spanEfetivo.style.color = deslEfetivo < deslBase ? '#ff4d4d' : '#fff';
+        
+        inputDesloc.value = resultStr;
+        inputDesloc.style.color = deslEfetivo < deslBase ? '#ff4d4d' : '#fff';
     }
+}
+
+function atualizarBaseDeslocamento(input) {
+    input.setAttribute('data-base', input.value);
+    salvarCampoGenerico('deslocamento', input.value);
 }
 
 function mudarAbaDir(aba) {
@@ -744,4 +751,61 @@ function toggleDescricao(headerElement) {
         descricao.style.display = 'none';
         seta.style.transform = 'rotate(0deg)';
     }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const listaHabilidades = document.getElementById('lista-habilidades-sortable');
+    
+    if (listaHabilidades) {
+        new Sortable(listaHabilidades, {
+            handle: '.change-position',
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            scroll: true,             
+            scrollSensitivity: 60,    
+            scrollSpeed: 15,          
+            forceFallback: true,      
+            bubbleScroll: true,
+            
+            onEnd: function (evt) {
+                if (evt.oldIndex === evt.newIndex) return;
+
+                let cards = listaHabilidades.querySelectorAll('.habilidade-card');
+                let atualizacoes = {};
+
+                cards.forEach((card, index) => {
+                    let posAntiga = parseInt(card.getAttribute('data-posicao'));
+                    
+                    if (posAntiga !== index) {
+                        let nomeHab = card.getAttribute('data-nome-hab');
+                        atualizacoes[`habilidades.${nomeHab}.posicao`] = index;
+                        
+                        card.setAttribute('data-posicao', index);
+                    }
+                });
+
+                if (Object.keys(atualizacoes).length > 0) {
+                    salvarNovaOrdem(atualizacoes);
+                }
+            }
+        });
+    }
+});
+
+function salvarNovaOrdem(atualizacoes) {
+    console.log("Enviando novas posições para o banco:", atualizacoes);
+    
+    const persoId = document.getElementById('personagem-id').value;
+    fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campos: atualizacoes })
+    })
+    .then(res => {
+        if (!res.ok) throw new Error("Falha ao salvar a nova ordem");
+        console.log("Ordem salva com sucesso!");
+    })
+    .catch(err => {
+        console.error(err);
+    });
 }

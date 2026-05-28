@@ -1101,6 +1101,24 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
     }
 });
 
+app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const camposParaAtualizar = req.body.campos; 
+
+        if (!camposParaAtualizar || Object.keys(camposParaAtualizar).length === 0) {
+            return res.status(400).json({ erro: "Nenhum campo fornecido para atualização." });
+        }
+
+        await db.collection('personagens').doc(persoId).update(camposParaAtualizar);
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao atualizar múltiplos campos:", error);
+        res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
 app.post('/api/campanha/:id/rolagem', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;

@@ -1,0 +1,2 @@
+- Fazer os campos de informações do personagem salvar;
+- Ajustar os tamanhos das colunas (left, center e right) do personagem.
