@@ -244,23 +244,62 @@ window.rolarAtributo = async function(nomeExibicao, attrKey) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
     const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
     
-    const valor = parseInt(document.getElementById('span-attr-' + attrKey).textContent) || 0;
+    const valorBase = parseInt(document.getElementById('span-attr-' + attrKey).textContent) || 0;
+
+    const condicoesAtivas = Array.from(document.querySelectorAll('.condicao-checkbox:checked')).map(cb => cb.value);
+
+    const atributosFisicos = ['forca', 'destreza', 'constituicao'];
+    const atributosMentais = ['inteligencia', 'sabedoria', 'carisma'];
+
+    let penalidade = 0;
+
+    condicoesAtivas.forEach(condicao => {
+        let pDestaCondicao = 0;
+
+        if (atributosFisicos.includes(attrKey) && (condicao === "Debilitado" || condicao === "Fraco")) {
+            pDestaCondicao = (condicao === "Debilitado") ? -5 : -2;
+        } 
+        else if (atributosMentais.includes(attrKey) && (condicao === "Esmorecido" || condicao === "Frustrado")) {
+            pDestaCondicao = (condicao === "Esmorecido") ? -5 : -2;
+        }
+
+        if (pDestaCondicao < penalidade) {
+            penalidade = pDestaCondicao;
+        }
+    });
+
+    const valorFinal = valorBase + penalidade;
 
     const d20 = Math.floor(Math.random() * 20) + 1;
-    const total = d20 + valor;
-    const sinal = valor >= 0 ? '+' : '';
+    const total = d20 + valorFinal;
+    const sinal = valorFinal >= 0 ? '+' : '-';
     
-    const expressao = `1d20${sinal}${Math.abs(valor)}`;
-    const detalheText = `${sinal} [${d20}] ${sinal} ${Math.abs(valor)} = ${total}`;
+    let cor = '#ffffff';
+    if (d20 === 20) cor = '#2bff00';
+    if (d20 === 1) cor = '#ff4d4d';
+    
+    let corBonus = penalidade < 0 ? '#ff4d4d' : '#aaa';
+    
+    const detalheText = `${d20} ${sinal} ${Math.abs(valorFinal)} = ${total}`;
 
     Swal.fire({
         title: `Teste de ${nomeExibicao}`,
-        html: `<div style="font-size: 3rem; font-weight: bold; color: white;">${total}</div>
-               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">(D20: ${d20}) ${sinal} ${Math.abs(valor)}</div>`,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: ${cor};">${total}</div>
+               <div style="font-size: 1.1rem; margin-top: 10px;">
+                   <span style="color: #aaa;">${d20}</span> 
+                   <span style="color: ${corBonus}; font-weight: bold;">${sinal} ${Math.abs(valorFinal)}</span>
+               </div>`,
         background: '#111',
         color: '#fff',
-        confirmButtonColor: '#890000',
-        confirmButtonText: 'Fechar'
+        position: 'bottom-end',
+        backdrop: false,       
+        showConfirmButton: false,
+        showCloseButton: true,
+        width: '400px',
+        padding: '10px',
+        customClass: {
+            popup: 'popup-borda-vermelha'
+        }
     });
 
     if (campId && campId.trim() !== '') {
@@ -270,7 +309,7 @@ window.rolarAtributo = async function(nomeExibicao, attrKey) {
         const pacote = {
             nome: `Teste de ${nomeExibicao}`,
             personagem: persoNome,
-            detalhes: `${expressao}: ${detalheText}`,
+            detalhes: `${detalheText}`,
             timestamp: dataStr
         };
 
@@ -507,29 +546,39 @@ async function rolarTestePericia(nomePericia, totalEstatico) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
     const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
     
-    const idTotal = 'total-' + nomePericia.replace(/[\*\+]/g, '');
+    const safeId = nomePericia.replace(/[\*\+]/g, '').toUpperCase();
+    const idTotal = 'total-' + safeId;
     const spanTotal = document.getElementById(idTotal);
+    
     let totalReal = totalEstatico;
     if(spanTotal) {
-        totalReal = parseInt(spanTotal.innerText) || totalEstatico;
+        totalReal = parseInt(spanTotal.innerText);
+        if (isNaN(totalReal)) totalReal = totalEstatico;
     }
 
     const d20 = Math.floor(Math.random() * 20) + 1;
     const resultado = d20 + totalReal;
     const sinal = totalReal >= 0 ? '+' : '';
     
-    let cor = '#890000';
-    if (d20 === 20) cor = 'green';
-    if (d20 === 1) cor = 'red';
+    let cor = '#ffffff';
+    if (d20 === 20) cor = '#2bff00'; 
+    if (d20 === 1) cor = '#ff4d4d';
 
     Swal.fire({
         title: `Teste de ${nomePericia}`,
         html: `<div style="font-size: 3rem; font-weight: bold; color: ${cor};">${resultado}</div>
-               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">[${d20}] ${sinal} ${totalReal}</div>`,
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">${d20} ${sinal} ${totalReal}</div>`,
         background: '#111',
         color: '#fff',
-        confirmButtonColor: '#890000',
-        confirmButtonText: 'Fechar'
+        position: 'bottom-end',
+        backdrop: false,      
+        showConfirmButton: false, 
+        showCloseButton: true,
+        width: '400px',
+        padding: '10px',
+        customClass: {
+            popup: 'popup-borda-vermelha'
+        }
     });
 
     if (campId && campId.trim() !== '') {
@@ -539,7 +588,7 @@ async function rolarTestePericia(nomePericia, totalEstatico) {
         const pacote = {
             nome: `Teste de ${nomePericia}`,
             personagem: persoNome,
-            detalhes: `1d20${sinal}${Math.abs(totalReal)}: [${d20}] ${sinal} ${totalReal} = ${resultado}`,
+            detalhes: `${d20} ${sinal} ${totalReal} = ${resultado}`,
             timestamp: dataStr
         };
 
@@ -809,3 +858,146 @@ function salvarNovaOrdem(atualizacoes) {
         console.error(err);
     });
 }
+
+window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, danoBase, danoSecundario, atributoRef, margemAmeacaStr, multiplicadorStr) {
+    
+    let safePericiaId = 'total-' + pericia.replace(/[\*\+]/g, '').toUpperCase();
+    let elPericia = document.getElementById(safePericiaId);
+    let bonusPericia = elPericia ? parseInt(elPericia.innerText) || 0 : 0;
+    
+    let bonusItem = parseInt(bonusAtkStr) || 0;
+
+    const mapAttrId = {
+        'força': 'span-attr-forca', 'destreza': 'span-attr-destreza',
+        'constituição': 'span-attr-constituicao', 'inteligência': 'span-attr-inteligencia',
+        'sabedoria': 'span-attr-sabedoria', 'carisma': 'span-attr-carisma'
+    };
+    let atributoKey = (atributoRef || '').toLowerCase();
+    let bonusAtributoDano = 0;
+    
+    if (atributoKey !== 'nenhum' && mapAttrId[atributoKey]) {
+        let elAttr = document.getElementById(mapAttrId[atributoKey]);
+        bonusAtributoDano = elAttr ? parseInt(elAttr.innerText) || 0 : 0;
+    }
+
+    let d20 = Math.floor(Math.random() * 20) + 1;
+    let totalAcerto = d20 + bonusPericia + bonusItem;
+    
+    let margem = parseInt(margemAmeacaStr) || 20;
+    let isCrit = d20 >= margem;
+    let isFumble = d20 === 1;
+
+    let mult = parseInt(multiplicadorStr.replace(/\D/g, '')) || 2;
+    let expressaoDano = danoBase;
+    
+    if (isCrit) {
+        expressaoDano = Array(mult).fill(danoBase).join(' + ');
+    }
+    
+    if (danoSecundario && danoSecundario.trim() !== '' && danoSecundario.trim() !== '-') {
+        expressaoDano += ' + ' + danoSecundario;
+    }
+    
+    if (bonusAtributoDano !== 0) {
+        expressaoDano += (bonusAtributoDano > 0 ? ' + ' : ' ') + bonusAtributoDano;
+    }
+
+    function rolarStringDano(expr) {
+        if (!expr || expr === '-' || expr === '0') return { total: 0, texto: '0' };
+        
+        let mathExpr = expr.toLowerCase().replace(/\s+/g, '');
+        let textoVisual = expr.toLowerCase();
+        
+        let regex = /(\d+)d(\d+)/g;
+        let match;
+        
+        while ((match = regex.exec(mathExpr)) !== null) {
+            let original = match[0];
+            let qtd = parseInt(match[1]);
+            let lados = parseInt(match[2]);
+            let soma = 0;
+            let rolagens = [];
+            
+            for(let i=0; i<qtd; i++) {
+                let r = Math.floor(Math.random() * lados) + 1;
+                soma += r;
+                rolagens.push(r);
+            }
+            mathExpr = mathExpr.replace(original, soma);
+            textoVisual = textoVisual.replace(original, `<span style="color:#aaa;">${soma}</span>`);
+            regex.lastIndex = 0;
+        }
+        
+        let total = 0;
+        try {
+            let contaLimpa = mathExpr.replace(/[^0-9\+\-\*\/\(\)\.]/g, '');
+            total = eval(contaLimpa) || 0;
+        } catch(e) { total = 0; }
+        
+        return { total: total, texto: textoVisual };
+    }
+
+    let resultDano = rolarStringDano(expressaoDano);
+
+    let corAcerto = '#fff';
+    let tituloCrit = '';
+    
+    if (isCrit) {
+        corAcerto = '#2bff00';
+    } else if (isFumble) {
+        corAcerto = '#ff4d4d';
+    }
+
+    let htmlAcerto = `
+        <div style="font-size: 1.2rem; color: #ccc;">Teste de Ataque: <strong style="font-size: 1.5rem; color: ${corAcerto};">${totalAcerto}</strong></div>
+        <div style="font-size: 0.85rem; color: #888; margin-bottom: 15px;">${d20} + ${bonusPericia} + ${bonusItem}</div>
+        
+        <hr style="border: 1px dashed #333; margin: 10px 0;">
+        
+        <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.5rem;">${resultDano.total}</strong></div>
+        <div style="font-size: 0.85rem; color: #888;">${resultDano.texto}</div>
+    `;
+
+    Swal.fire({
+        title: nomeAtaque,
+        html: htmlAcerto,
+        background: '#111',
+        color: '#fff',
+        position: 'bottom-end',
+        backdrop: false,        
+        showConfirmButton: false, 
+        showCloseButton: true,
+        width: '400px',
+        padding: '10px',
+        customClass: {
+            popup: 'popup-borda-vermelha'
+        }
+    });
+
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
+    
+    if (campId && campId.trim() !== '') {
+        const agora = new Date();
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+        
+        let textoDanoChat = resultDano.texto.replace(/<[^>]*>?/gm, '');
+
+        const pacote = {
+            nome: `${nomeAtaque}`,
+            personagem: persoNome,
+            detalhes: `Teste: ${d20} + ${bonusPericia} + ${bonusItem} = ${totalAcerto} | Dano: ${textoDanoChat} = ${resultDano.total}`,
+            timestamp: dataStr
+        };
+
+        try {
+            await fetch(`/api/campanha/${campId}/rolagem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+        } catch (error) {
+            console.error("Erro ao registrar ataque:", error);
+        }
+    }
+};

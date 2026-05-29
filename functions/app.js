@@ -84,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: false,
+  secure: true,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -1080,7 +1080,7 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'resistencias', 'tamanho', 'imunidades',
             'atributos.força', 'atributos.destreza', 'atributos.constituição',
             'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma',
-            'nome', 'deslocamento', 'pontosExp'
+            'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao'
         ];
         const updates = {};
 

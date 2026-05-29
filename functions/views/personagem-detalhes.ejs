@@ -588,15 +588,103 @@
         </div>
         <div class="right-column">
             <div class="tabs-header">
-                <div class="tab-btn-dir active" id="btn-habilidades" onclick="mudarAbaDir('habilidades')">HABILIDADES</div>
-                <div class="tab-btn-dir" id="btn-ataques" onclick="mudarAbaDir('ataques')">ATAQUES</div>
+                <div class="tab-btn-dir active" id="btn-ataques" onclick="mudarAbaDir('ataques')">ATAQUES</div>
+                <div class="tab-btn-dir" id="btn-habilidades" onclick="mudarAbaDir('habilidades')">HABILIDADES</div>
                 <div class="tab-btn-dir" id="btn-magias" onclick="mudarAbaDir('magias')">MAGIAS</div>
                 <div class="tab-btn-dir" id="btn-inventario" onclick="mudarAbaDir('inventario')">INVENTÁRIO</div>
                 <div class="tab-btn-dir" id="btn-parceiros" onclick="mudarAbaDir('parceiros')">PARCEIROS</div>
-                <div class="tab-btn-dir" id="btn-infos" onclick="mudarAbaDir('infos')">INFORMAÇÕES</div>
+                <div class="tab-btn-dir" id="btn-infos" onclick="mudarAbaDir('infos')">INFOS</div>
             </div>
 
-            <div id="aba-habilidades" class="tab-content-dir active">
+            <div id="aba-ataques" class="tab-content-dir active">
+                <% 
+                    let inventarioObj = personagem.inventario || {};
+                    let itensObj = inventarioObj.itens || {};
+
+                    let armasObj = itensObj.armas || [];
+                    let extrasObj = itensObj.ataquesExtras || inventarioObj.ataquesExtras || [];
+
+                    let listaArmas = Array.isArray(armasObj) ? armasObj : Object.values(armasObj || {});
+                    let listaExtras = Array.isArray(extrasObj) ? extrasObj : Object.values(extrasObj || {});
+                    
+                    let listaEscudosSegura = Array.isArray(escudos) ? escudos : Object.values(escudos || {});
+
+                    let armasEquipadas = listaArmas.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true');
+                    let escudosEquipados = listaEscudosSegura.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true');
+                    
+                    let extrasEquipados = listaExtras.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true' || item.equipado === undefined);
+
+                    let ataquesCompletos = [...armasEquipadas, ...escudosEquipados, ...extrasEquipados];
+
+                    if (ataquesCompletos.length === 0) {
+                %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">
+                        Nenhum ataque disponível. Equipe armas/escudos ou crie ataques.
+                    </span>
+                <% } else { %>
+                    <div style="display: flex; flex-direction: column; width: 100%; gap: 10px;">
+                        <% ataquesCompletos.forEach((atk, index) => { 
+                            let nome = atk.nome || 'Ataque';
+                            let dano = atk.dano || '0';
+                            let danoSecundario = atk.danoSecundario ? atk.danoSecundario : '';
+                            let margemAmeaca = atk.margemAmeaca || '20';
+                            let multiplicador = atk.multiplicador || 'x2';
+                            
+                            let bonus = atk.bonus || '0';
+                            let tipoDano = atk.tipoDano || '-';
+                            let alcance = atk.alcance || '-';
+                            let proposito = atk.proposito || '';
+
+                            let pericia = atk.periciaDiferente;
+                            if (!pericia) {
+                                pericia = (proposito === 'Corpo a Corpo') ? 'Luta' : 'Pontaria';
+                            }
+
+                            let somaAtributo = atk.somaAtributo;
+                            if (!somaAtributo) {
+                                if (proposito === 'Corpo a Corpo' || proposito === 'Ataque a Distância (Arremesso)') {
+                                    somaAtributo = 'Força';
+                                } else {
+                                    somaAtributo = 'Nenhum';
+                                }
+                            }
+                        %>
+                            <div class="habilidade-card" style="margin-bottom: 0;">
+                                
+                                <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                    
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s; padding: 5px;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
+                                    
+                                    <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1;">
+                                        <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                        <span style="color: #aaa; font-size: 0.75rem;">
+                                            Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %> | Crítico: <%= margemAmeaca %>/<%= multiplicador %>
+                                        </span>
+                                    </div>
+                                    
+                                    <button class="p-dice-btn" onclick="event.stopPropagation(); rolarAtaqueCompleto('<%= nome.replace(/'/g, "\\'") %>', '<%= pericia %>', '<%= bonus %>', '<%= dano %>', '<%= danoSecundario %>', '<%= somaAtributo %>', '<%= margemAmeaca %>', '<%= multiplicador %>')" style="font-size: 1.2rem; margin-right: 5px;" title="Rolar Ataque">
+                                        <i class="fa-solid fa-dice-d20"></i>
+                                    </button>
+                                </div>
+
+                                <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.85rem; border-top: 1px dashed #890000; padding-top: 12px;">
+                                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Bônus:</strong> <%= bonus %></div>
+                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo do Dano:</strong> <%= tipoDano %></div>
+                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= alcance %></div>
+                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Perícia:</strong> <%= pericia %></div>
+                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Soma:</strong> <%= somaAtributo %></div>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div id="aba-habilidades" class="tab-content-dir">
             <% 
                 let habs = personagem.habilidades || {};
                 let nomesHabs = Object.keys(habs);
