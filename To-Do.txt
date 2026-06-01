@@ -1,3 +1,1 @@
-- Criar a lista de aprimoramentos para as magias nas homebrews;
-- Criar a lista de poderes para classes nas homebrews;
 - Criar a aba de magias nos personagens.

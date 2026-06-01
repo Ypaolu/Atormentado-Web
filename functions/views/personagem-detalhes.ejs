@@ -622,7 +622,14 @@
                         Nenhum ataque disponível. Equipe armas/escudos ou crie ataques.
                     </span>
                 <% } else { %>
-                    <div style="display: flex; flex-direction: column; width: 100%; gap: 10px;">
+                    <div class="search-group">
+                        <div class="hb-search-bar">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="buscaAtaques" placeholder="Pesquisar ataque..." onkeyup="filtrarAtaques()">
+                        </div>
+                    </div>
+
+                    <div id="lista-ataques-container" style="display: flex; flex-direction: column; width: 100%; gap: 10px;">
                         <% ataquesCompletos.forEach((atk, index) => { 
                             let nome = atk.nome || 'Ataque';
                             let dano = atk.dano || '0';
@@ -715,6 +722,14 @@
             %>
                 <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
             <% } else { %>
+                
+                <div class="search-group">
+                    <div class="hb-search-bar" >
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="buscaHabilidades" placeholder="Pesquisar habilidade..." onkeyup="filtrarHabilidades()">
+                    </div>
+                </div>
+
                 <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
                     <% nomesHabs.forEach((nome, indexDaTela) => { 
                         let infoHab = habs[nome] || {};

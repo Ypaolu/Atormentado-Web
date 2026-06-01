@@ -798,8 +798,21 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             const camposMagia = [
                 'circulo', 'escola', 'alcance', 'duracao', 'execucao', 'area',
                 'resistencia', 'resistenciaQntd', 'dano1', 'dano2', 'dano3', 
-                'efeito', 'tamanho', 'alvo', 'classificacao'
+                'efeito', 'tamanho', 'alvo', 'classificacao', 
             ];
+
+            const aprimCustos = garantirArray(formBruto['aprimoramento_custo'] || formBruto['aprimoramento_custo[]']);
+            const aprimDescs = garantirArray(formBruto['aprimoramento_desc'] || formBruto['aprimoramento_desc[]']);
+
+            dados.aprimoramentos = [];
+            for (let i = 0; i < aprimCustos.length; i++) {
+                if (aprimCustos[i] && aprimCustos[i].trim()) {
+                    dados.aprimoramentos.push({ 
+                        custo: aprimCustos[i], 
+                        descricao: aprimDescs[i] || '' 
+                    });
+                }
+            }
 
             camposMagia.forEach(campo => {
                 dados[campo] = formBruto[campo];
@@ -939,6 +952,19 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
                 dados.proficiencias = garantirArray(formBruto.proficiencias);
                 dados.periciasTreinadas = garantirArray(formBruto.periciasTreinadas);
                 dados.periciasOpcionais = garantirArray(formBruto.periciasOpcionais);
+
+                const poderesClasseNomes = garantirArray(formBruto['poder_classe_nome'] || formBruto['poder_classe_nome[]']);
+                const poderesClasseDescs = garantirArray(formBruto['poder_classe_desc'] || formBruto['poder_classe_desc[]']);
+
+                dados.poderesClasse = [];
+                for (let i = 0; i < poderesClasseNomes.length; i++) {
+                    if (poderesClasseNomes[i] && poderesClasseNomes[i].trim()) {
+                        dados.poderesClasse.push({ 
+                            nome: poderesClasseNomes[i], 
+                            descricao: poderesClasseDescs[i] || '' 
+                        });
+                    }
+                }
             }
 
             if (novaCat === 'racas') {

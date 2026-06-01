@@ -1001,3 +1001,76 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
         }
     }
 };
+
+function filtrarAtaques() {
+    let input = document.getElementById('buscaAtaques').value.toLowerCase();
+    let container = document.getElementById('lista-ataques-container');
+    
+    if (!container) return; 
+    
+    let cards = container.querySelectorAll('.habilidade-card');
+    let encontrou = 0;
+
+    let msgAntiga = document.getElementById('msg-vazia-ataques');
+    if (msgAntiga) msgAntiga.remove();
+
+    cards.forEach(card => {
+        let nome = card.querySelector('h4').innerText.toLowerCase();
+        
+        if (nome.includes(input)) {
+            card.style.display = "block";
+            encontrou++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    if (encontrou === 0 && cards.length > 0) {
+        let msg = document.createElement('p');
+        msg.id = 'msg-vazia-ataques';
+        msg.style.textAlign = 'center';
+        msg.style.marginTop = '20px';
+        msg.style.color = '#888';
+        msg.style.fontStyle = 'italic';
+        msg.innerText = 'Nenhum ataque encontrado com esse nome.';
+        container.appendChild(msg);
+    }
+}
+
+function filtrarHabilidades() {
+    let input = document.getElementById('buscaHabilidades').value.toLowerCase();
+    let container = document.getElementById('lista-habilidades-sortable');
+    
+    if (!container) return; 
+    
+    let cards = container.querySelectorAll('.habilidade-card');
+    let encontrou = 0;
+
+    let msgAntiga = document.getElementById('msg-vazia-habs');
+    if (msgAntiga) msgAntiga.remove();
+
+    cards.forEach(card => {
+        let nome = card.querySelector('h4').innerText.toLowerCase();
+        
+        let tagEl = card.querySelector('.nome-tag-hab span');
+        let tag = tagEl ? tagEl.innerText.toLowerCase() : '';
+
+        if (nome.includes(input) || tag.includes(input)) {
+            card.style.display = "block";
+            encontrou++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    if (encontrou === 0 && cards.length > 0) {
+        let msg = document.createElement('p');
+        msg.id = 'msg-vazia-habs';
+        msg.style.textAlign = 'center';
+        msg.style.marginTop = '20px';
+        msg.style.color = '#888';
+        msg.style.fontStyle = 'italic';
+        msg.innerText = 'Nenhuma habilidade encontrada com esse nome ou tag.';
+        container.appendChild(msg);
+    }
+}

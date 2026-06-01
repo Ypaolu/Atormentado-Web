@@ -186,6 +186,27 @@
                     <input type="text" name="efeito" value="<%= hb ? hb.efeito : '' %>" placeholder="Efeito da Magia">
                 </div>
             </div>
+            <div class="form-section">
+                <h3>Aprimoramentos</h3>
+                <div id="lista-aprimoramentos">
+                    <% if (hb && hb.aprimoramentos && hb.aprimoramentos.length > 0) { %>
+                        <% hb.aprimoramentos.forEach(aprim => { %>
+                            <div class="sub-item-form aprimoramento-item" style="display: flex; gap: 15px; align-items: flex-start;">
+                                <input type="text" name="aprimoramento_custo[]" value="<%= aprim.custo %>" placeholder="Ex: +2 PM" style="width: 200px; flex-shrink: 0;">
+                                
+                                <textarea name="aprimoramento_desc[]" placeholder="Descrição do aprimoramento..." style="flex: 1; resize: vertical;"><%= aprim.descricao || '' %></textarea>
+                                
+                                <button type="button" onclick="this.closest('.aprimoramento-item').remove()" class="btn-delete-item" style="flex-shrink: 0;">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+                <button type="button" onclick="addAprimoramento()" class="btn-secundario" style="margin-top: 10px;">
+                    + ADICIONAR APRIMORAMENTO
+                </button>
+            </div>
         </div>
 
         <div id="campos-item" class="categoria-especifica" style="display: none;">
@@ -518,6 +539,30 @@
                     </label>
                     <% }) %>
                 </div>
+            </div>
+            <div class="form-section">
+                <h3>Lista de Poderes</h3>
+                <div id="lista-poderes-classe">
+                    <% if (hb && hb.poderesClasse && hb.poderesClasse.length > 0) { %>
+                        <% hb.poderesClasse.forEach(pd => { %>
+                            <div class="sub-item-form item-dinamico">
+                                <div class="beneficio-header" style="display: flex; gap: 10px; margin-bottom: 10px;">
+                                    <input type="text" name="poder_classe_nome[]" value="<%= pd.nome %>" placeholder="Nome do Poder" style="flex: 1;">
+                                    <button type="button" onclick="this.closest('.item-dinamico').remove()" class="btn-delete-item">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                                <div class="wrapper-desc-dinamica">
+                                    <input type="hidden" name="poder_classe_desc[]" value="<%= pd.descricao || '' %>">
+                                    <div class="editor-rico"><%- pd.descricao || '' %></div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+                <button type="button" onclick="addPoderClasse()" class="btn-secundario" style="margin-top: 10px;">
+                    + Adicionar Poder da Classe
+                </button>
             </div>
         </div>
 

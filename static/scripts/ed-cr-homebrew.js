@@ -302,6 +302,9 @@ function atualizarInterface() {
         } else if (categoria === 'divindades') {
             titulo.innerText = "Poderes Concedidos";
             btnAdd.innerText = "+ Adicionar Poder Concedido";
+        } else if (categoria === 'classes') {
+            titulo.innerText = "Habilidades Iniciais";
+            btnAdd.innerText = "+ Adicionar Habilidade";
         } else {
             titulo.innerText = "Habilidades";
             btnAdd.innerText = "+ Adicionar Habilidade";
@@ -549,3 +552,44 @@ function atualizarMelhoriasPorTipoItem() {
 document.addEventListener("DOMContentLoaded", () => {
     atualizarMelhoriasPorTipoItem();
 });
+
+function addAprimoramento() {
+    const container = document.getElementById('lista-aprimoramentos');
+    const div = document.createElement('div');
+    
+    div.className = 'sub-item-form aprimoramento-item';
+    div.style.cssText = 'display: flex; gap: 15px; align-items: flex-start;';
+    
+    div.innerHTML = `
+        <input type="text" name="aprimoramento_custo[]" placeholder="Ex: +2 PM" style="width: 200px; flex-shrink: 0;">
+        <textarea name="aprimoramento_desc[]" placeholder="Descrição do aprimoramento..." style="flex: 1; resize: vertical;"></textarea>
+        <button type="button" onclick="this.closest('.aprimoramento-item').remove()" class="btn-delete-item" style="flex-shrink: 0;">
+            <i class="fa-solid fa-trash"></i>
+        </button>
+    `;
+    
+    container.appendChild(div);
+}
+
+function addPoderClasse() {
+    const container = document.getElementById('lista-poderes-classe');
+    const div = document.createElement('div');
+    
+    div.className = 'sub-item-form item-dinamico';
+    
+    div.innerHTML = `
+        <div class="beneficio-header" style="display: flex; gap: 10px; margin-bottom: 10px;">
+            <input type="text" name="poder_classe_nome[]" placeholder="Nome do Poder" style="flex: 1;">
+            <button type="button" onclick="this.closest('.item-dinamico').remove()" class="btn-delete-item">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+        <div class="wrapper-desc-dinamica">
+            <input type="hidden" name="poder_classe_desc[]" value="">
+            <div class="editor-rico"></div>
+        </div>
+    `;
+    
+    container.appendChild(div);
+    inicializarEditorRico(div.querySelector('.editor-rico'));
+}

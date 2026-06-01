@@ -158,6 +158,18 @@
                             </div>
                             <% } %>
 
+                            <% if (hb.poderesClasse && hb.poderesClasse.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Poderes de Classe:</strong>
+                                    <% hb.poderesClasse.forEach(pd => { %>
+                                        <div class="hb-sub-item">
+                                            <span class="sub-title">• <%= pd.nome %></span>
+                                            <div class="sub-desc"><%- pd.descricao %></div>
+                                        </div>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+
                             <% if (hb.beneficios && hb.beneficios.length > 0) { %>
                                 <div class="hb-section">
                                     <strong>Benefícios:</strong>
@@ -233,6 +245,18 @@
                                     <% if (hb.efeito && hb.efeito.trim() !== "") { %><span><b>Efeito:</b> <%= hb.efeito %></span><% } %>
                                     <% if (hb.duracao) { %><span><b>Duração:</b> <%= hb.duracao %></span><% } %>
                                     <% if (hb.resistencia) { %><span><b>Resistência:</b> <%= hb.resistencia %> <%= hb.resistenciaQntd || "" %></span><% } %>
+                                </div>
+                            <% } %>
+
+                            <% if (hb.aprimoramentos && hb.aprimoramentos.length > 0) { %>
+                                <div class="hb-section">
+                                    <strong>Aprimoramentos:</strong>
+                                    <% hb.aprimoramentos.forEach(a => { %>
+                                        <div class="hb-sub-item">
+                                            <span class="sub-title">• <%= a.custo %></span>
+                                            <div class="sub-desc"><%- a.descricao %></div>
+                                        </div>
+                                    <% }); %>
                                 </div>
                             <% } %>
 

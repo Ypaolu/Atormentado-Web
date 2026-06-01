@@ -61,6 +61,8 @@ function mapearHomebrew(chaveId, categoria, hbDados, contexto = 'usuario') {
         deslocamento: hbDados.deslocamento || '9m',
         tamanho: hbDados.tamanho || 'Médio',
         tipoDivindade: hbDados.tipoDivindade || 'Maior',
+        aprimoramentos: hbDados.aprimoramentos || [],
+        poderesClasse: hbDados.poderesClasse || []
     };
 }
 
