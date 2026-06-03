@@ -84,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -118,9 +118,67 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-    res.render('home'); 
+
+    const idUsuarioDestaque = "9kQjGKJaMIXZlZpdRf3h3fQdsYs1"; 
+    const molduraDestaque = "assets/molduras/moldura_insignia_sangueCarmesin.png"; 
+    const tituloDestaque = "VENCEDOR DO 1° CONCURSO DE MOLDURA"; 
+    const posicaoDestaque = "1°";
+
+    let usuarioDestaque = null;
+
+    try {
+        if (idUsuarioDestaque && idUsuarioDestaque !== "") {
+            const doc = await db.collection('usuarios').doc(idUsuarioDestaque).get();
+            
+            if (doc.exists) {
+                const dados = doc.data();
+                usuarioDestaque = {
+                    nome: dados.username || dados.nome || "Desconhecido",
+                    foto: dados.foto || "/assets/default-avatar.png",
+                    moldura: molduraDestaque,
+                    titulo: tituloDestaque,
+                    posicao: posicaoDestaque,
+                    publico: dados.publico === true,
+                    hashId: Buffer.from(idUsuarioDestaque).toString('base64url')
+                };
+            }
+        }
+    } catch (e) {
+        console.error("Erro ao buscar usuário destaque para a home:", e);
+    }
+
+    res.render('home', { destaque: usuarioDestaque }); 
+});
+
+app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const insignia = 'sangueCarmesin';
+
+        const userRef = db.collection('usuarios').doc(uid);
+        const doc = await userRef.get();
+
+        if (!doc.exists) return res.status(404).json({ status: 'erro', mensagem: 'Sua conta não foi encontrada.' });
+
+        const dados = doc.data();
+        const insignias = dados.insignias || [];
+
+        if (insignias.includes(insignia)) {
+            return res.json({ status: 'info', mensagem: 'Você já resgatou esta moldura!' });
+        }
+
+        await userRef.update({
+            insignias: FieldValue.arrayUnion(insignia)
+        });
+
+        return res.json({ status: 'sucesso', mensagem: 'Moldura adicionada ao seu Perfil!' });
+
+    } catch (error) {
+        console.error('Erro ao resgatar insignia:', error);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro interno no servidor.' });
+    }
 });
 
 app.get('/manutencao', (req, res) => {
@@ -369,6 +427,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const formBruto = req.body;
     const novoUsername = formBruto.username;
     const novaMensagem = req.body.mensagem;
+    const novaMoldura = formBruto.moldura_selecionada;
     try {
         const isPublico = formBruto.perfil_publico === 'true';
         let moldurasPub = req.body.moldurasPublicas || [];
@@ -380,7 +439,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
         const userRef = db.collection('usuarios').doc(uid);
         batch.update(userRef, {
             username: novoUsername,
-            moldura: formBruto.moldura_selecionada,
+            moldura: novaMoldura,
             publico: isPublico,
             mensagem: novaMensagem,
             moldurasPublicas: moldurasPub
@@ -401,6 +460,9 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
         });
 
         await batch.commit();
+
+        req.session.nome = novoUsername;
+        req.session.moldura = novaMoldura;
 
         res.redirect('/conta');
     } catch (e) {

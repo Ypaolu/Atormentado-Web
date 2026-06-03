@@ -43,7 +43,13 @@
                                 <i class="fa-regular fa-circle-xmark"></i>
                             </button>
                         <% } %>
-                        <div class="avatar-container">
+                        <div class="avatar-container" 
+                            <% if (userAtual === campanha.mestre.id || userAtual === p.usuario) { %> 
+                                onclick="window.location.href='/personagem/<%= p.id %>'" 
+                                style="cursor: pointer;" 
+                                title="Acessar ficha do personagem"
+                            <% } %>
+                        >
                             <% if (p.fotoUrl) { %>
                                 <img src="<%= p.fotoUrl %>" class="foto-principal">
                             <% } else { %>

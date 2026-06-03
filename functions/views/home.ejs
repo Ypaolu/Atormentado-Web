@@ -1,7 +1,54 @@
 <%- include('partials/cabecalho') %>
 
-<section style="text-align: center; color: white; padding: 50px;">
-    <h1>BEM-VINDO AO ATORMENTADO</h1>
-</section>
+<link rel="stylesheet" href="/home.css">
+
+<div class="home-container">
+    <h1 class="home-titulo-principal">BEM-VINDO AO ATORMENTADO</h1>
+
+    <span class="titulo-destaque"><%= destaque.titulo %></span>
+    <% if (typeof destaque !== 'undefined' && destaque) { %>
+        <div class="destaque-wrapper">
+            
+            <% if (destaque.publico) { %>
+                <a href="/perfil/<%= destaque.hashId %>" class="link-perfil-destaque" title="Visitar Perfil">
+            <% } else { %>
+                <div class="link-perfil-destaque sem-link">
+            <% } %>
+                
+                <div class="avatar-destaque-container">
+                    <% if (destaque.foto && destaque.foto.trim() !== '' && !destaque.foto.includes('default-avatar.png')) { %>
+                        <img src="<%= destaque.foto %>" alt="Foto de <%= destaque.nome %>" class="foto-destaque">
+                    <% } else { %>
+                        <i class="fa-solid fa-circle-user perso-avatar"></i>
+                    <% } %>
+                    <img src="<%= destaque.moldura %>" alt="Moldura Especial" class="moldura-destaque">
+                </div>
+
+            <% if (destaque.publico) { %>
+                </a>
+            <% } else { %>
+                </div>
+            <% } %>
+            
+            <div class="info-destaque">
+                <h2 class="nome-destaque"><%= destaque.nome %></h2>
+                
+                <div class="medalha-presente-container">
+                    <div class="posicao-destaque-medalha">
+                        <i class="fa-solid fa-award"></i>
+                        <span class="numero-medalha"><%= destaque.posicao %></span>
+                    </div>
+                    
+                    <button class="btn-resgatar-presente" onclick="resgatarInsignia()" title="Resgatar Moldura">
+                        <i class="fa-solid fa-gift"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/home.js"></script>
 
 <%- include('partials/rodape') %>

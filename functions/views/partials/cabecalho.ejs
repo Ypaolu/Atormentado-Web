@@ -37,7 +37,7 @@
                     <% if (session && session.user) { %>
                         <a href="/conta" class="nav-avatar-wrapper">
                             <% if (session.foto) { %>
-                                <img src="<%= session.foto %>?t=<%= Date.now() %>" alt="Perfil" class="nav-profile-img">
+                                <img src="<%= session.foto %>" alt="Perfil" class="nav-profile-img">
                             <% } else { %>
                                 <i class="fa-solid fa-circle-user nav-user-icon"></i>
                             <% } %>
