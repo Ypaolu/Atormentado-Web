@@ -11,6 +11,24 @@
 
     <div id="secao-usuarios">
 
+        <div class="hb-toolbar-comunidade" style="margin-bottom: 20px;">
+            <div class="search-group" style="width: 100%; display: flex; gap: 10px;">
+                <div class="hb-search-bar" style="flex-grow: 1;">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="buscaUsuario" placeholder="Pesquisar usuários por nome..." oninput="filtrarUsuarios()">
+                </div>
+                <button class="btn-refresh" onclick="atualizarComunidade(event)" title="Forçar Atualização de Dados" style="background: #222; border: 1px solid #444; color: #fff; padding: 0 15px; border-radius: 5px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <p id="msg-sem-resultado-usuario" class="empty-message" style="display: none; width: 100%; text-align: center;">
+            Nenhum usuário encontrado!
+        </p>
+
+        <div id="grid-resultados-busca-usuarios" class="comunidade-grid" style="display: none;"></div>
+
         <div class="secao-header" onclick="toggleSecao('grid-apoiadores', 'seta-apoiadores')">
             <h2>Apoiadores</h2>
             <i class="fa-solid fa-chevron-down toggle-icon" id="seta-apoiadores"></i>
@@ -151,11 +169,14 @@
                 </div>
             </div>
             
-            <div class="search-group">
-                <div class="hb-search-bar">
+            <div class="search-group" style="flex-grow: 1; display: flex; gap: 10px;">
+                <div class="hb-search-bar" style="flex-grow: 1;">
                     <i class="fa-solid fa-magnifying-glass search-icon"></i>
                     <input type="text" id="buscaHomebrew" placeholder="Pesquisar Homebrews por nome, autor, tipo..." oninput="filtrarHomebrews()">
                 </div>
+                <button class="btn-refresh" onclick="atualizarComunidade(event)" title="Forçar Atualização de Dados" style="background: #222; border: 1px solid #444; color: #fff; padding: 0 15px; border-radius: 5px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
             </div>
         </div>
         <div class="comunidade-grid">

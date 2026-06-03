@@ -87,8 +87,6 @@
 .header-tier {
     width: 100%;
     padding-bottom: 10px;
-    border-bottom: 1px solid #333;
-    margin-bottom: 5px;
 }
 
 .bloco-tier-central {
@@ -101,6 +99,7 @@
 .tier-1 { color: #ffffff; }
 .tier-2 { color: #e07e7e; }
 .tier-3 { color: #ff0000; text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+.criador { color: #0077ff; text-shadow: 0 0 15px rgba(38, 0, 255, 0.7); }
 
 .corpo-card {
     display: flex;

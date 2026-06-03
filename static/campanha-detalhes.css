@@ -248,6 +248,11 @@
     box-shadow: 0 0 12px rgba(255, 0, 0, 0.4);
     text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
 }
+.criador { 
+    color: #0077ff !important; 
+    text-shadow: 0 0 15px rgba(38, 0, 255, 0.7);
+    border-color: rgba(55, 0, 255, 0.5) !important;
+}
 
 .tab-content { 
     display: none; 

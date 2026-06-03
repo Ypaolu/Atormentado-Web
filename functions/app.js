@@ -328,7 +328,7 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             }),
             titulos: listaTitulos,
             tier_original: tierNum,
-            texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : ativo ? "Atormentado" : null,
+            texto_apoio: (dados.email === 'golinho412@gmail.com' || req.session.email === 'golinho412@gmail.com') ? "Criador" : (ativo && tierNum === 3) ? "Lorde da Tempestade" : (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : ativo ? "Atormentado" : null,
         };
 
         res.render('conta', { 
@@ -429,6 +429,35 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const novaMensagem = req.body.mensagem;
     const novaMoldura = formBruto.moldura_selecionada;
     try {
+        const usernameQuery = await db.collection('usuarios').where('username', '==', novoUsername).get();
+        let nomeEmUso = false;
+        
+        usernameQuery.forEach(doc => {
+            if (doc.id !== uid) {
+                nomeEmUso = true;
+            }
+        });
+
+        if (nomeEmUso) {
+            return res.send(`
+                <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+                <body style="background-color: #121212;">
+                    <script>
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Nome indisponível',
+                            text: 'O nome "${novoUsername}" já está em uso por outro jogador. Por favor, escolha outro.',
+                            background: '#1e1e1e', 
+                            color: '#fff', 
+                            confirmButtonColor: '#890000'
+                        }).then(() => {
+                            window.history.back();
+                        });
+                    </script>
+                </body>
+            `);
+        }
+
         const isPublico = formBruto.perfil_publico === 'true';
         let moldurasPub = req.body.moldurasPublicas || [];
         if (!Array.isArray(moldurasPub)) moldurasPub = [moldurasPub];
@@ -484,9 +513,11 @@ let cacheComunidade = {
 app.get('/comunidade', loginObrigatorio, async (req, res) => {
     try {
         const agora = Date.now();
-        const TEMPO_CACHE_MINUTOS = 5;
+        const TEMPO_CACHE_HORAS = 4;
+        
+        const forceRefresh = req.query.refresh === 'true';
 
-        if (cacheComunidade.dados && (agora - cacheComunidade.ultimaAtualizacao < TEMPO_CACHE_MINUTOS * 60 * 1000)) {
+        if (!forceRefresh && cacheComunidade.dados && (agora - cacheComunidade.ultimaAtualizacao < TEMPO_CACHE_HORAS * 60 * 60 * 1000)) {
             return res.render('comunidade', {
                 ...cacheComunidade.dados,
                 userAtual: req.session.user
@@ -501,12 +532,26 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
         ]);
 
         let homebrewsPublicas = [];
+        let todosOsUsuarios = [];
 
         snapshotUsuarios.forEach(userDoc => {
             const userData = userDoc.data();
             const hbs = userData.homebrews || {};
             const autor = userData.username || "Anônimo";
             const autorHashId = Buffer.from(userDoc.id).toString('base64url');
+
+            if (userData.username) {
+                todosOsUsuarios.push({
+                    hashId: autorHashId,
+                    username: userData.username,
+                    foto: userData.foto || null,
+                    moldura: userData.moldura || 'assets/molduras/molduraVermelha.png',
+                    titulos: userData.titulos || [],
+                    publico: userData.publico || false,
+                    apoiador: userData.apoiador || {},
+                    isCriador: userData.email === 'golinho412@gmail.com' 
+                });
+            }
 
             Object.keys(hbs).forEach(categoria => {
                 const itens = hbs[categoria];
@@ -537,7 +582,8 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             apoiadores: processarDocs(snapshotAtivos),
             antigos: processarDocs(snapshotAntigos),
             betaTesters: processarDocs(snapshotBetaTesters),
-            homebrews: homebrewsPublicas
+            homebrews: homebrewsPublicas,
+            todosUsuarios: todosOsUsuarios
         };
         cacheComunidade.ultimaAtualizacao = agora;
 
@@ -550,6 +596,21 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
         console.error("Erro na comunidade:", e);
         res.status(500).send("Erro ao carregar comunidade: " + e.message);
     }
+});
+
+app.get('/api/busca-usuarios', loginObrigatorio, (req, res) => {
+    const q = req.query.q || '';
+    if (!q || !cacheComunidade.dados || !cacheComunidade.dados.todosUsuarios) {
+        return res.json([]);
+    }
+    
+    const termo = q.toLowerCase();
+    
+    const resultados = cacheComunidade.dados.todosUsuarios.filter(u => 
+        u.username.toLowerCase().includes(termo)
+    ).slice(0, 50); 
+    
+    res.json(resultados);
 });
 
 app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
@@ -577,9 +638,7 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                 mensagem: dados.mensagem,
                 moldurasPublicas: dados.moldurasPublicas || [],
                 likes: dados.likes || [],
-                texto_apoio: (ativo && tierNum === 3) ? "Lorde da Tempestade" : 
-                             (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : 
-                             ativo ? "Atormentado" : null
+                texto_apoio: (dados.email === 'golinho412@gmail.com') ? "Criador" : (ativo && tierNum === 3) ? "Lorde da Tempestade" : (ativo && tierNum === 2) ? "Apóstolo da Tempestade" : ativo ? "Atormentado" : null,
             };
 
             let homebrewsPublicas = [];

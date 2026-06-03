@@ -375,3 +375,108 @@ async function toggleLikeHb(autorHash, categoria, hbId, btnElement) {
         console.error("Erro ao dar like:", error);
     }
 }
+
+function atualizarComunidade(event) {
+    const icon = event.currentTarget.querySelector('i');
+    icon.classList.add('fa-spin');
+    
+    window.location.href = '/comunidade?refresh=true';
+}
+
+let timerBuscaUsuario;
+
+async function filtrarUsuarios() {
+    const inputBusca = document.getElementById("buscaUsuario").value.trim().toLowerCase();
+    
+    const divResultados = document.getElementById("grid-resultados-busca-usuarios");
+    const msgVazio = document.getElementById("msg-sem-resultado-usuario");
+    
+    const headers = document.querySelectorAll("#secao-usuarios .secao-header");
+    const gridApoiadores = document.getElementById("grid-apoiadores");
+    const gridAntigos = document.getElementById("grid-antigos-apoiadores");
+    const gridBeta = document.getElementById("grid-betatesters");
+
+    if (inputBusca === '') {
+        divResultados.style.display = "none";
+        msgVazio.style.display = "none";
+        
+        headers.forEach(h => h.style.display = "flex");
+        gridApoiadores.style.display = "flex";
+        gridAntigos.style.display = "flex";
+        gridBeta.style.display = "flex";
+        return;
+    }
+
+    headers.forEach(h => h.style.display = "none");
+    gridApoiadores.style.display = "none";
+    gridAntigos.style.display = "none";
+    gridBeta.style.display = "none";
+    
+    divResultados.style.display = "flex";
+
+    clearTimeout(timerBuscaUsuario);
+    timerBuscaUsuario = setTimeout(async () => {
+        try {
+            const response = await fetch(`/api/busca-usuarios?q=${encodeURIComponent(inputBusca)}`);
+            const usuarios = await response.json();
+            
+            divResultados.innerHTML = ''; 
+            
+            if (usuarios.length === 0) {
+                msgVazio.style.display = "block";
+            } else {
+                msgVazio.style.display = "none";
+                
+                usuarios.forEach(user => {
+                    let tagTier = '';
+                    if (user.isCriador) {
+                        tagTier = `<span class="titulo-tier criador">Criador</span>`;
+                    } else if (user.apoiador && user.apoiador.ativo) {
+                        let nomeTier = '';
+                        if (user.apoiador.tier == '1') nomeTier = 'Atormentado';
+                        else if (user.apoiador.tier == '2') nomeTier = 'Apóstolo da Tempestade';
+                        else if (user.apoiador.tier == '3') nomeTier = 'Lorde da Tempestade';
+                        
+                        if (nomeTier) {
+                            tagTier = `<span class="titulo-tier tier-${user.apoiador.tier}">${nomeTier}</span>`;
+                        }
+                    }
+
+                    let tagsTitulos = '';
+                    if (user.titulos && user.titulos.length > 0) {
+                        user.titulos.forEach(t => {
+                            tagsTitulos += `<span class="titulo-badge">${t}</span>`;
+                        });
+                    }
+                    
+                    let fotoHtml = user.foto 
+                        ? `<img src="${user.foto}" class="profile-image-comunidade" onerror="this.outerHTML='<i class=\\'fa-solid fa-circle-user profile-avatar-placeholder\\'></i>'">`
+                        : `<i class="fa-solid fa-circle-user profile-avatar-placeholder"></i>`;
+
+                    let tagAbre = user.publico ? `<a href="/perfil/${user.hashId}" class="link-perfil-publico">` : '';
+                    let tagFecha = user.publico ? `</a>` : '';
+
+                    const cardHtml = `
+                        <div class="card-usuario-comunidade">
+                            <div class="header-tier">${tagTier}</div>
+                            ${tagAbre}
+                                <div class="avatar-wrapper-comunidade">
+                                    ${fotoHtml}
+                                    <img src="/${user.moldura}" class="moldura-overlay-comunidade">
+                                </div>
+                                <h3 class="nome-usuario">${user.username}</h3>
+                            ${tagFecha}
+                            <div class="titulos-lista">
+                                ${tagsTitulos}
+                            </div>
+                        </div>
+                    `;
+                    
+                    divResultados.insertAdjacentHTML('beforeend', cardHtml);
+                });
+            }
+        } catch (e) {
+            console.error("Erro na busca geral:", e);
+        }
+    }, 300);
+}

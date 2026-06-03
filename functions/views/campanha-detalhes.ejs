@@ -88,7 +88,7 @@
                 <% Object.keys(campanha.jogadores).forEach(idJ => { 
                     const u = usuarios[idJ] || {};
                     const tierOriginal = parseInt(u.apoiador?.tier) || 0;
-                    const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
+                    const textoApoio = (u.email === 'golinho412@gmail.com') ? "Criador" : (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
                 %>
                     <div class="card-item">
                         <% if (userAtual === campanha.mestre.id || userAtual === idJ) { %>
@@ -120,7 +120,8 @@
                                 <% } %>
                             </div>
                             <% if (textoApoio) { %>
-                                <span class="badge-apoio tier-<%= u.apoiador?.tier %>">
+                                <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + (u.apoiador?.tier || 0); %>
+                                <span class="badge-apoio <%= classeBadge %>">
                                     <%= textoApoio %>
                                 </span>
                             <% } %>
@@ -140,9 +141,7 @@
                 const idMestre = campanha.mestre.id;
                 const u = usuarios[idMestre] || {};
                 const tierOriginal = parseInt(u.apoiador?.tier) || 0;
-                const textoApoio = (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : 
-                                   (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : 
-                                   u.apoiador?.ativo ? "Atormentado" : null;
+                const textoApoio = (u.email === 'golinho412@gmail.com') ? "Criador" : (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
             %>
             
             <div class="card-item-mestre" style="max-width: 400px; width: 100%;">
@@ -172,7 +171,8 @@
                     </div>
                     
                     <% if (textoApoio) { %>
-                        <span class="badge-apoio tier-<%= u.apoiador?.tier %>">
+                        <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + (u.apoiador?.tier || 0); %>
+                        <span class="badge-apoio <%= classeBadge %>">
                             <%= textoApoio %>
                         </span>
                     <% } %>

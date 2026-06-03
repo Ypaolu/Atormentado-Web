@@ -39,7 +39,8 @@
                 <% if (usuario.texto_apoio || (usuario.titulos && usuario.titulos.length > 0)) { %>
                     <div class="badges-container">
                         <% if (usuario.texto_apoio) { %>
-                            <div class="badge-apoiador tier-<%= usuario.tier_original %>">
+                            <% let classeBadge = (usuario.texto_apoio === 'Criador') ? 'criador' : 'tier-' + usuario.tier_original; %>
+                            <div class="badge-apoiador <%= classeBadge %>">
                                 <%= usuario.texto_apoio %>
                             </div>
                         <% } %>
@@ -99,8 +100,12 @@
 
         <div class="info-group" style="margin-top: 25px; text-align: center;">
             <label style="text-transform: uppercase;">Molduras Favoritas</label>
-            <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px;">
-                <% for(let i = 0; i < 3; i++) { %>
+            <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <% 
+                    // Se for tier 1 ou maior, libera 5 slots. Se não, 3.
+                    let numSlots = (usuario.tier_original >= 1 || usuario.texto_apoio === 'Criador') ? 5 : 3;
+                    for(let i = 0; i < numSlots; i++) { 
+                %>
                     <% let mDestaque = (usuario.moldurasPublicas && usuario.moldurasPublicas[i]) ? usuario.moldurasPublicas[i] : ''; %>
                         <div class="slot-moldura <%= mDestaque ? 'preenchido' : 'vazio' %>" id="slot-container-<%= i %>" onclick="abrirModalDestaque(<%= i %>)">
                             

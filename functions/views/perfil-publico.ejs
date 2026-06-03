@@ -37,7 +37,8 @@
                 <% if (perfil.texto_apoio || (perfil.titulos && perfil.titulos.length > 0)) { %>
                     <div class="badges-container">
                         <% if (perfil.texto_apoio) { %>
-                            <div class="badge-apoiador tier-<%= perfil.tier_original %>">
+                            <% let classeBadgePub = (perfil.texto_apoio === 'Criador') ? 'criador' : 'tier-' + perfil.tier_original; %>
+                            <div class="badge-apoiador <%= classeBadgePub %>">
                                 <%= perfil.texto_apoio %>
                             </div>
                         <% } %>
@@ -65,7 +66,7 @@
         <% if (perfil.moldurasPublicas && perfil.moldurasPublicas.length > 0) { %>
             <div class="info-group destaque-group" style="margin-top: 25px; text-align: center;">
                 <label>MOLDURAS FAVORITAS</label>
-                <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
+                <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px; flex-wrap: wrap;">
                     <% perfil.moldurasPublicas.forEach(function(m) { %>
                         <div class="slot-moldura preenchido" style="cursor: default;">
                             <img src="/<%= m %>" class="moldura-destaque-img">
