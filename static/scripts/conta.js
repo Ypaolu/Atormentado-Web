@@ -196,6 +196,20 @@ window.toggleLikePerfil = async function(hashId, btnElement) {
             icone.classList.remove('fa-regular');
             icone.classList.add('fa-solid');
             icone.style.color = '#890000';
+
+            const currentUser = firebase.auth().currentUser;
+            if (currentUser && currentUser.uid !== hashId) {
+                const db = firebase.firestore();
+                db.collection('notificacoes').add({
+                    para: hashId,
+                    de: currentUser.uid,
+                    nomeRemetente: currentUser.displayName || 'Desconhecido',
+                    tipo: 'like_perfil',
+                    lida: false,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                }).catch(err => console.error("Erro ao criar notificação:", err));
+            }
+
         } else {
             icone.classList.remove('fa-solid');
             icone.classList.add('fa-regular');
@@ -207,7 +221,7 @@ window.toggleLikePerfil = async function(hashId, btnElement) {
     }
 };
 
-window.toggleLikeHb = async function(autorHash, categoria, hbId, btnElement) {
+window.toggleLikePerfil = async function(hashId, donoId, btnElement) {
     const icone = btnElement.querySelector('i');
     const contadorSpan = btnElement.querySelector('.like-count');
         
@@ -215,13 +229,27 @@ window.toggleLikeHb = async function(autorHash, categoria, hbId, btnElement) {
     setTimeout(() => icone.style.transform = 'scale(1)', 200);
 
     try {
-        const response = await fetch(`/api/homebrew/${autorHash}/${categoria}/${hbId}/like`, { method: 'POST' });
+        const response = await fetch(`/api/perfil/${hashId}/like`, { method: 'POST' });
         const data = await response.json();
 
         if (data.liked) {
             icone.classList.remove('fa-regular');
             icone.classList.add('fa-solid');
             icone.style.color = '#890000';
+
+            const currentUser = firebase.auth().currentUser;
+            if (currentUser && currentUser.uid !== donoId) {
+                const db = firebase.firestore();
+                db.collection('notificacoes').add({
+                    para: donoId, 
+                    de: currentUser.uid,
+                    nomeRemetente: currentUser.displayName || 'Desconhecido',
+                    tipo: 'like_perfil',
+                    lida: false,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                }).catch(err => console.error("Erro ao criar notificação:", err));
+            }
+
         } else {
             icone.classList.remove('fa-solid');
             icone.classList.add('fa-regular');
@@ -229,6 +257,6 @@ window.toggleLikeHb = async function(autorHash, categoria, hbId, btnElement) {
         }
         contadorSpan.innerText = data.count;
     } catch (error) {
-        console.error("Erro ao dar like:", error);
+        console.error("Erro ao dar like no perfil:", error);
     }
 };

@@ -118,6 +118,24 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/sitemap.xml', (req, res) => {
+    const urls = [
+        '/',
+        '/personagens',
+        '/campanhas',
+        '/homebrews',
+    ];
+    
+    let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+    urls.forEach(url => {
+        xml += `  <url><loc>https://atormentado.com${url}</loc></url>\n`;
+    });
+    xml += '</urlset>';
+    
+    res.header('Content-Type', 'application/xml');
+    res.send(xml);
+});
+
 app.get('/', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
@@ -183,6 +201,18 @@ app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
 
 app.get('/manutencao', (req, res) => {
   res.render('manutencao');
+});
+
+app.get('/sobre-atormentado', (req, res) => {
+  res.render('sobre-atormentado');
+});
+
+app.get('/contato', (req, res) => {
+  res.render('contato');
+});
+
+app.get('/politica-privacidade', (req, res) => {
+  res.render('politica-privacidade');
 });
 
 app.post('/login-google', async (req, res) => {
@@ -669,6 +699,7 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                 perfil, 
                 homebrews: homebrewsPublicas,
                 hashIdDestino: req.params.id,
+                donoUid: targetId,
                 userAtual: req.session.user
             });
         } else {

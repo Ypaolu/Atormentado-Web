@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ferramentas e recursos para o sistema Tormenta20, fichas de personagem, campanhas, homebrews e muito mais!">
+    <link rel="icon" type="image/png" href="/logo.png">
     <title>Atormentado</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="/base.css">
@@ -31,6 +33,21 @@
                     <a href="https://x.com/AtormentadoRPG" target="_blank">
                         <img class="icon-img" src="/x.png" alt="X">
                     </a>
+                    <div class="notificacao-wrapper">
+                        <button class="btn-notificacao" id="btnNotificacao">
+                            <i class="fa-solid fa-bell icon-notificacao"></i>
+                            <span class="badge-notificacao" id="badgeNotificacao" style="display: none;">1</span>
+                        </button>
+
+                        <div class="notificacoes-dropdown" id="dropdownNotificacoes">
+                            <div class="notificacoes-header">
+                                <h4>Notificações</h4>
+                                <button class="btn-marcar-lidas">Marcar como lidas</button>
+                            </div>
+
+                            <div class="notificacoes-list" id="listaNotificacoes"></div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="user-section">

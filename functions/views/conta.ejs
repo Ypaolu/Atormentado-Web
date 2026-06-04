@@ -81,7 +81,7 @@
                         const usuarioLikes = usuario.likes || [];
                         const userLikedPerfil = typeof userAtual !== 'undefined' && usuarioLikes.includes(userAtual);
                     %>
-                    <button type="button" class="btn-like-perfil" onclick="toggleLikePerfil('<%= usuario.hashId %>', this)" title="Curtir Perfil" style="margin: 0; width: auto; padding: 6px 12px;">
+                    <button type="button" class="btn-like-perfil" onclick="toggleLikePerfil('<%= usuario.hashId %>', '<%= usuario.id %>', this)" title="Curtir Perfil" style="margin: 0; width: auto; padding: 6px 12px;">
                         <i class="<%= userLikedPerfil ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
                         <span class="like-count"><%= usuarioLikes.length %></span>
                     </button>

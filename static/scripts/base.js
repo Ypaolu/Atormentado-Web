@@ -66,3 +66,86 @@ function fazerLoginGoogle() {
             }
         });
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+    const btnNotificacao = document.getElementById("btnNotificacao");
+    const dropdownNotificacoes = document.getElementById("dropdownNotificacoes");
+
+    if (btnNotificacao && dropdownNotificacoes) {
+        btnNotificacao.addEventListener("click", (event) => {
+            event.stopPropagation();
+            dropdownNotificacoes.classList.toggle("show");
+        });
+        document.addEventListener("click", (event) => {
+            if (!dropdownNotificacoes.contains(event.target) && !btnNotificacao.contains(event.target)) {
+                dropdownNotificacoes.classList.remove("show");
+            }
+        });
+    }
+
+    const btnMarcarLidas = document.querySelector(".btn-marcar-lidas");
+    if (btnMarcarLidas) {
+        btnMarcarLidas.addEventListener("click", async () => {
+            const user = firebase.auth().currentUser;
+            if (!user) return;
+
+            const db = firebase.firestore();
+            const querySnapshot = await db.collection('notificacoes')
+                .where('para', '==', user.uid)
+                .get();
+
+            if (!querySnapshot.empty) {
+                const batch = db.batch();
+                querySnapshot.forEach((doc) => {
+                    batch.delete(doc.ref);
+                });
+                await batch.commit();
+            }
+        });
+    }
+
+    firebase.auth().onAuthStateChanged((user) => {
+        if (user) {
+            iniciarRadarDeNotificacoes(user.uid);
+        }
+    });
+});
+
+function iniciarRadarDeNotificacoes(meuUid) {
+    const db = firebase.firestore();
+    const listaHtml = document.getElementById("listaNotificacoes");
+    const badge = document.getElementById("badgeNotificacao");
+
+    db.collection('notificacoes')
+      .where('para', '==', meuUid)
+      .orderBy('timestamp', 'desc')
+      .limit(15)
+      .onSnapshot((snapshot) => {
+          let html = '';
+          
+          if (snapshot.empty) {
+              html = '<div class="notificacao-item"><div class="notificacao-content"><p>Sem notificações.</p></div></div>';
+              badge.style.display = 'none';
+          } else {
+              let totalNotificacoes = snapshot.size;
+              
+              snapshot.forEach((doc) => {
+                  const notif = doc.data();
+                  let tempoAtras = notif.timestamp ? notif.timestamp.toDate().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : "Agora";
+
+                  html += `
+                      <div class="notificacao-item">
+                          <div class="notificacao-content">
+                              <p><strong>${notif.nomeRemetente}</strong> curtiu o seu perfil!</p>
+                              <span class="notificacao-time"><i class="fa-solid fa-heart" style="color: #ff3333; margin-right: 5px;"></i>${tempoAtras}</span>
+                          </div>
+                      </div>
+                  `;
+              });
+
+              badge.innerText = totalNotificacoes > 9 ? '9+' : totalNotificacoes;
+              badge.style.display = 'block';
+          }
+          listaHtml.innerHTML = html;
+      });
+}

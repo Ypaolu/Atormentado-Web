@@ -1,0 +1,43 @@
+h1{
+    color: #700011;
+    text-align: start;
+    font-size: clamp(1.6rem, 6vw, 40px); 
+    margin-top: 30px;
+    margin-left: 20px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+}
+
+h2{
+    color: #700011;
+    text-align: start;
+    font-size: clamp(1.4rem, 4vw, 25px); 
+    margin-top: 20px;
+    margin-left: 20px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+}
+
+p{
+    color: white;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+    text-align: justify;
+    line-height: 1.6;
+    margin-left: 20px;
+    margin-right: 20px;
+    margin-top: 20px;
+}
+
+ul {
+    color: white;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+    text-align: justify;
+    line-height: 1.6;
+    margin-left: 40px;
+    margin-right: 20px;
+    margin-top: 10px;
+}
+
+li {
+    margin-bottom: 2px;
+}

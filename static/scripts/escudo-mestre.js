@@ -40,7 +40,7 @@ function interpretarRolagem(expressao) {
             totalGeral += (somaTermo * multiplicador);
 
             let sinalStr = multiplicador < 0 ? '-' : '+';
-            let detalheStr = `${sinalStr} [${rolagens.join(', ')}]`;
+            let detalheStr = `${sinalStr} ${rolagens.join(', ')}`;
             if (keep < qtd) detalheStr += `k${keep} `;
             else if (qtd > 1) detalheStr += ` `;
             
