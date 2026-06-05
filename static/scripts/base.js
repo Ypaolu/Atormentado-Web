@@ -1,11 +1,8 @@
-const firebaseConfig = {
-    apiKey: window.firebaseVars?.apiKey || "",
-    authDomain: window.firebaseVars?.authDomain || "",
-    projectId: window.firebaseVars?.projectId || "",
-    appId: window.firebaseVars?.appId || ""
-};
+const firebaseConfig = window.firebaseConfig;
 
-if (!firebase.apps.length) {
+if (!firebaseConfig || !firebaseConfig.apiKey) {
+    console.error("Configuração do Firebase não encontrada!");
+} else if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 

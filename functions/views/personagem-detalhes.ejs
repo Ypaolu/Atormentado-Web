@@ -48,6 +48,7 @@
                 %>
                 <input type="hidden" id="personagem-id" value="<%= personagem.id_doc %>">
                 <input type="hidden" id="hidden-pen-armadura" value="<%= penArmadura %>">
+                <input type="hidden" id="hidden-classe-nome" value="<%= personagem.classe || 'Classe' %>">
 
                 <%
                     listaPericias.forEach(nome => {
@@ -238,7 +239,7 @@
                 </div>
 
                 <div class="header-col col-center">
-                    <div class="avatar-wrapper" onclick="abrirModal()">
+                    <div class="avatar-wrapper">
                         <% if (personagem.fotoUrl) { %>
                             <img src="<%= personagem.fotoUrl %>" class="perso-image">
                             <% } else { %>
@@ -535,7 +536,7 @@
                                         'Médio': 'Sem modificador. Alcance: 1,5m.',
                                         'Minúsculo': '+5 em testes de Furtividade, -5 em manobras de combate. Alcance: 1,5m. Armas reduzidas (1 passo de dano a menos).',
                                         'Pequeno': '+2 em testes de Furtividade, -2 em manobras de combate. Alcance: 1,5m.',
-                                        'Grande': '+2 em testes de Furtividade, +2 em manobras de combate. Alcance: 3m. Armas aumentadas (1 passo a mais de dano).',
+                                        'Grande': '-2 em testes de Furtividade, +2 em manobras de combate. Alcance: 3m. Armas aumentadas (1 passo a mais de dano).',
                                         'Enorme': '-5 em testes de Furtividade, +5 em manobras de combate. Alcance: 4,5m. Armas aumentadas (1 passo a mais de dano).',
                                         'Colossal': '-10 em testes de Furtividade, +10 em manobras de combate. Alcance: 5m. Armas gigantes (2 passos a mais de dano).'
                                     };
@@ -608,11 +609,11 @@
                     let listaExtras = Array.isArray(extrasObj) ? extrasObj : Object.values(extrasObj || {});
                     
                     let listaEscudosSegura = Array.isArray(escudos) ? escudos : Object.values(escudos || {});
-
-                    let armasEquipadas = listaArmas.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true');
-                    let escudosEquipados = listaEscudosSegura.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true');
                     
-                    let extrasEquipados = listaExtras.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true' || item.equipado === undefined);
+                    let armasEquipadas = listaArmas.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true').map(a => ({...a, isExtra: false}));
+                    let escudosEquipados = listaEscudosSegura.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true').map(e => ({...e, isExtra: false}));
+                    
+                    let extrasEquipados = listaExtras.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true' || item.equipado === undefined).map(x => ({...x, isExtra: true}));
 
                     let ataquesCompletos = [...armasEquipadas, ...escudosEquipados, ...extrasEquipados];
 
@@ -622,11 +623,20 @@
                         Nenhum ataque disponível. Equipe armas/escudos ou crie ataques.
                     </span>
                 <% } else { %>
-                    <div class="search-group">
-                        <div class="hb-search-bar">
+                    <div class="rolador-input-group">
+                        <input type="text" id="input-dado-custom" placeholder="Rolar dados personalizados: Ex: 1d20+5 ou 3d20k1" onkeypress="if(event.key === 'Enter') rolarDadoCustom('<%= personagem.id_doc %>', '<%= personagem.nome %>', 'Rolagem Personalizada')">
+                        <button class="btn-rolar-dado" onclick="rolarDadoCustom('<%= personagem.id_doc %>', '<%= personagem.nome %>', 'Rolagem Personalizada')">
+                            <i class="fa-solid fa-dice-d20"></i>
+                        </button>
+                    </div>
+                    <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <div class="hb-search-bar" style="flex: 1;">
                             <i class="fa-solid fa-magnifying-glass search-icon"></i>
                             <input type="text" id="buscaAtaques" placeholder="Pesquisar ataque..." onkeyup="filtrarAtaques()">
                         </div>
+                        <button onclick="criarAtaque()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-family: inherit; font-weight: bold; white-space: nowrap;">
+                            Adicionar
+                        </button>
                     </div>
 
                     <div id="lista-ataques-container" style="display: flex; flex-direction: column; width: 100%; gap: 10px;">
@@ -684,6 +694,17 @@
                                         <div><strong style="color: #ff4d4d; margin-right: 5px;">Perícia:</strong> <%= pericia %></div>
                                         <div><strong style="color: #ff4d4d; margin-right: 5px;">Soma:</strong> <%= somaAtributo %></div>
                                     </div>
+
+                                    <% if (atk.isExtra) { %>
+                                        <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
+                                            <button class="btn-editar-item" onclick="editarAtaque('<%= nome.replace(/'/g, "\\'") %>', '<%= dano %>', '<%= danoSecundario %>', '<%= margemAmeaca %>', '<%= multiplicador %>', '<%= bonus %>', '<%= tipoDano %>', '<%= alcance %>', '<%= proposito %>', '<%= pericia %>', '<%= somaAtributo %>')">
+                                                Editar
+                                            </button>
+                                            <button class="btn-excluir-item" onclick="excluirAtaque('<%= nome.replace(/'/g, "\\'") %>')">
+                                                Excluir
+                                            </button>
+                                        </div>
+                                    <% } %>
                                 </div>
                             </div>
                         <% }); %>
@@ -723,11 +744,14 @@
                 <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
             <% } else { %>
                 
-                <div class="search-group">
-                    <div class="hb-search-bar" >
+                <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                    <div class="hb-search-bar" style="flex: 1;">
                         <i class="fa-solid fa-magnifying-glass search-icon"></i>
                         <input type="text" id="buscaHabilidades" placeholder="Pesquisar habilidade..." onkeyup="filtrarHabilidades()">
                     </div>
+                    <button onclick="criarHabilidade()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-family: inherit; font-weight: bold; white-space: nowrap;">
+                        Adicionar
+                    </button>
                 </div>
 
                 <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
@@ -758,7 +782,16 @@
                             </div>
 
                             <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
-                                <%- infoHab.descricao || 'Sem descrição.' %>
+                                <div class="texto-desc-hab"><%- infoHab.descricao || 'Sem descrição.' %></div>
+                                
+                                <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
+                                    <button class="btn-editar-item" onclick="editarHabilidade('<%= nome.replace(/'/g, "\\'") %>', '<%= (infoHab.tag || '').replace(/'/g, "\\'") %>', `<%- (infoHab.descricao || '').replace(/`/g, '\\`') %>`)">
+                                        Editar
+                                    </button>
+                                    <button class="btn-excluir-item" onclick="excluirHabilidade('<%= nome.replace(/'/g, "\\'") %>')">
+                                        Excluir
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     <% }); %>

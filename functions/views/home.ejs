@@ -5,43 +5,66 @@
 <div class="home-container">
     <h1 class="home-titulo-principal">BEM-VINDO AO ATORMENTADO</h1>
 
-    <span class="titulo-destaque"><%= destaque.titulo %></span>
-    <% if (typeof destaque !== 'undefined' && destaque) { %>
-        <div class="destaque-wrapper">
-            
-            <% if (destaque.publico) { %>
-                <a href="/perfil/<%= destaque.hashId %>" class="link-perfil-destaque" title="Visitar Perfil">
-            <% } else { %>
-                <div class="link-perfil-destaque sem-link">
-            <% } %>
-                
-                <div class="avatar-destaque-container">
-                    <% if (destaque.foto && destaque.foto.trim() !== '' && !destaque.foto.includes('default-avatar.png')) { %>
-                        <img src="<%= destaque.foto %>" alt="Foto de <%= destaque.nome %>" class="foto-destaque">
-                    <% } else { %>
-                        <i class="fa-solid fa-circle-user perso-avatar"></i>
-                    <% } %>
-                    <img src="<%= destaque.moldura %>" alt="Moldura Especial" class="moldura-destaque">
-                </div>
+    <div class="carousel-container">
+        <div class="carousel-track" id="carousel-track">
+            <% destaquesArray.forEach((item, index) => { %>
+                <div class="carousel-slide" data-index="<%= index %>">
+                    
+                    <% if (item.nome) { %>
+                        <div class="destaque-wrapper">
+                            <% if (item.publico) { %>
+                                <a href="/perfil/<%= item.hashId %>" class="link-perfil-destaque" title="Visitar Perfil">
+                            <% } else { %>
+                                <div class="link-perfil-destaque sem-link">
+                            <% } %>
 
-            <% if (destaque.publico) { %>
-                </a>
-            <% } else { %>
+                                <div class="avatar-destaque-container">
+                                    <% if (item.foto && item.foto.trim() !== '' && !item.foto.includes('default-avatar.png')) { %>
+                                        <img src="<%= item.foto %>" alt="Foto de <%= item.nome %>" class="foto-destaque">
+                                    <% } else { %>
+                                        <i class="fa-solid fa-circle-user perso-avatar"></i>
+                                    <% } %>
+
+                                    <img src="<%= item.moldura %>" alt="Moldura" class="moldura-destaque">
+                                </div>
+
+                            <% if (item.publico) { %>
+                                </a>
+                            <% } else { %>
+                                </div>
+                            <% } %>
+
+                            <div class="info-destaque">
+                                <span class="titulo-destaque"><%= item.titulo %></span>
+                                <h2 class="nome-destaque"><%= item.nome %></h2>
+
+                                <div class="posicao-destaque-medalha">
+                                    <i class="fa-solid fa-award"></i>
+                                    <span class="numero-medalha"><%= item.posicao %></span>
+                                </div>
+                            </div>
+                        </div>
+                    <% } else { %>
+                        <div class="destaque-wrapper" style="flex-direction: column; text-align: center;">
+                            <h2 class="nome-destaque"><%= item.titulo %></h2>
+                            <p class="texto-destaque">
+                                <%- item.descricao %>
+                            </p>
+                        </div>
+                    <% } %>
                 </div>
-            <% } %>
-            
-            <div class="info-destaque">
-                <h2 class="nome-destaque"><%= destaque.nome %></h2>
-                
-                <div class="medalha-presente-container">
-                    <div class="posicao-destaque-medalha">
-                        <i class="fa-solid fa-award"></i>
-                        <span class="numero-medalha"><%= destaque.posicao %></span>
-                    </div>
-                </div>
-            </div>
+            <% }) %>
         </div>
-    <% } %>
+
+        <button class="carousel-btn prev" onclick="moveSlide(-1)">&#10094;</button>
+        <button class="carousel-btn next" onclick="moveSlide(1)">&#10095;</button>
+
+        <div class="carousel-dots" id="carousel-dots">
+            <% destaquesArray.forEach((_, index) => { %>
+                <span class="dot" onclick="currentSlide(<%= index %>)"></span>
+            <% }) %>
+        </div>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

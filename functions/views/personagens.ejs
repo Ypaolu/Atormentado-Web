@@ -22,9 +22,19 @@
                 <% if (personagens && personagens.length > 0) { %>
                     <% personagens.forEach(pgm => { %>
                         <div class="card-item">
-                            <button class="btn-config">
-                                <i class="fa-solid fa-gear"></i>
-                            </button>
+                            <div style="position: absolute; top: 10px; right: 10px; z-index: 5;">
+                                <button class="btn-config" onclick="toggleMenuConfig(event, '<%= pgm.id_doc %>')">
+                                    <i class="fa-solid fa-gear"></i>
+                                </button>
+                                
+                                <div id="menu-config-<%= pgm.id_doc %>" class="dropdown-config-menu" style="display: none; position: absolute; top: 100%; right: 0; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; padding: 5px; min-width: 120px; box-shadow: 0 4px 6px rgba(0,0,0,0.5); text-align: left;">
+                                    
+                                    <button onclick="excluirPersonagem('<%= pgm.id_doc %>', '<%= pgm.nome %>')" style="background: transparent; color: #ff4d4d; border: none; padding: 8px 12px; width: 100%; text-align: left; cursor: pointer; font-family: inherit; transition: 0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">
+                                        <i class="fa-solid fa-trash" style="margin-right: 5px;"></i> Apagar
+                                    </button>
+
+                                </div>
+                            </div>
                             <div class="avatar-container">
                                 <% if (pgm.foto) { %>
                                     <img src="<%= pgm.foto %>" class="foto-principal">
@@ -56,6 +66,8 @@
                     <p class="empty-message">Você ainda não tem nenhum personagem.</p>
                 <% } %>
             </div>
-    </div> <script src="/scripts/personagens.js"></script>
+    </div> 
+<script src="/scripts/personagens.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <%- include('partials/rodape') %>

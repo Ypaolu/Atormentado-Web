@@ -20,16 +20,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-
     <script>
-        window.firebaseVars = {
-            apiKey: "<%= config_js.apiKey %>",
-            authDomain: "<%= config_js.authDomain %>",
-            projectId: "<%= config_js.projectId %>",
-            appId: "<%= config_js.appId %>"
-        };
+        window.firebaseConfig = <%- JSON.stringify(config_js) %>;
     </script>
-
     <script src="/scripts/base.js"></script>
 </body>
 </html>

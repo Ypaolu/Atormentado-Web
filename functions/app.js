@@ -139,35 +139,57 @@ app.get('/sitemap.xml', (req, res) => {
 app.get('/', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
-    const idUsuarioDestaque = "9kQjGKJaMIXZlZpdRf3h3fQdsYs1"; 
-    const molduraDestaque = "assets/molduras/moldura_insignia_sangueCarmesin.png"; 
-    const tituloDestaque = "VENCEDOR DO 1° CONCURSO DE MOLDURA"; 
-    const posicaoDestaque = "1°";
+    const configuracoesDestaque = [
+        { 
+            id: "9kQjGKJaMIXZlZpdRf3h3fQdsYs1", 
+            moldura: "assets/molduras/moldura_insignia_sangueCarmesin.png", 
+            titulo: "VENCEDOR DO 1° CONCURSO", 
+            posicao: "1°" 
+        },
+        {
+            titulo: "Site liberado para testes!",
+            descricao: "Teste a versão web de Atormentado até 07/06 às 22h!<br><strong>Após essa data, o acesso voltará a ser restrito para apoiadores de tier 3 do Catarse e Beta Testers.</strong>"
+        }
+        
+    ];
 
-    let usuarioDestaque = null;
+    let destaques = [];
 
     try {
-        if (idUsuarioDestaque && idUsuarioDestaque !== "") {
-            const doc = await db.collection('usuarios').doc(idUsuarioDestaque).get();
+        const dtqs = configuracoesDestaque.map(async (cfg) => {
+
+             if (!cfg.id) {
+                return {
+                    titulo: cfg.titulo,
+                    descricao: cfg.descricao
+                };
+            }
+
+            const doc = await db.collection('usuarios').doc(cfg.id).get();
             
             if (doc.exists) {
                 const dados = doc.data();
-                usuarioDestaque = {
+                return {
                     nome: dados.username || dados.nome || "Desconhecido",
-                    foto: dados.foto || "/assets/default-avatar.png",
-                    moldura: molduraDestaque,
-                    titulo: tituloDestaque,
-                    posicao: posicaoDestaque,
+                    foto: dados.foto,
+                    moldura: cfg.moldura || "/assets/molduras/molduraVermelha.png",
+                    titulo: cfg.titulo,
+                    posicao: cfg.posicao,
                     publico: dados.publico === true,
-                    hashId: Buffer.from(idUsuarioDestaque).toString('base64url')
+                    descricao: cfg.descricao || "",
+                    hashId: Buffer.from(cfg.id).toString('base64url')
                 };
             }
-        }
+            return null;
+        });
+
+        destaques = (await Promise.all(dtqs)).filter(d => d !== null);
+
     } catch (e) {
-        console.error("Erro ao buscar usuário destaque para a home:", e);
+        console.error("Erro ao buscar destaques para a home:", e);
     }
 
-    res.render('home', { destaque: usuarioDestaque }); 
+    res.render('home', { destaquesArray: destaques }); 
 });
 
 app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
@@ -247,16 +269,16 @@ app.post('/login-google', async (req, res) => {
         // =============================================================
         // TRAVA DE ACESSO BETA
         // =============================================================
-        const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
-        const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
+        // const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
+        //const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
 
-        if (!eApoiadorTier3 && !eBetaTester) {
-            console.warn(`[ACESSO NEGADO] Usuário ${email} sem permissão.`);
-            return res.status(403).json({ 
-                status: "erro", 
-                mensagem: "Acesso restrito. No momento, apenas Apoiadores do tier 3 e Beta Testers podem acessar." 
-            });
-        }
+        //if (!eApoiadorTier3 && !eBetaTester) {
+        //    console.warn(`[ACESSO NEGADO] Usuário ${email} sem permissão.`);
+        //    return res.status(403).json({ 
+        //        status: "erro", 
+        //        mensagem: "Acesso restrito. No momento, apenas Apoiadores do tier 3 e Beta Testers podem acessar." 
+        //    });
+        //}
         // =============================================================
 
         if (doc.exists) {
@@ -1224,14 +1246,98 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 		const personagem = persoDoc.data();
 		personagem.id_doc = persoDoc.id;
 
+        let usuarioData = { cores: [], catarse: [], orgulho: [], insignias: [] };
+
+        if (personagem.usuario) {
+            const userDoc = await db.collection('usuarios').doc(personagem.usuario).get();
+            const dados = userDoc.exists ? userDoc.data() : {};
+
+            const insignias = dados.insignias || [];
+            const apoiador = dados.apoiador || {};
+            const ativo = apoiador.ativo || false;
+            const tierNum = parseInt(apoiador.tier) || 0;
+
+            const assetsRef = await db.collection('assets').doc('YcQOSbPePDVMkvRgCiff').get();
+            let todasMolduras = [];
+            
+            if (assetsRef.exists) {
+                todasMolduras = assetsRef.data().molduras || [];
+                todasMolduras = todasMolduras.map(m => m.replace(/\\/g, '/'));
+            }
+
+            usuarioData = {
+                cores: todasMolduras.filter(m => 
+                    !m.includes('molduraT') && 
+                    !m.includes('moldura_insignia_') && 
+                    !m.includes('moldura_')
+                ),
+                orgulho: todasMolduras.filter(m => m.includes('moldura_') && !m.includes('moldura_insignia_')),
+                catarse: ativo ? todasMolduras.filter(m => {
+                    if (!m.includes('molduraT')) return false;
+                    const tierM = parseInt(m.split('molduraT')[1][0]);
+                    return tierNum >= tierM;
+                }) : [],
+                insignias: todasMolduras.filter(m => {
+                    if (!m.includes('moldura_insignia_')) return false;
+                    const nomeInsignia = m.split('moldura_insignia_')[1].replace('.png', '');
+                    return insignias.includes(nomeInsignia);
+                })
+            };
+        }
+
 		res.render('personagem-detalhes', {
 			personagem,
+            usuario: usuarioData,
 			userAtual: uid
 		});
 	} catch (e) {
 		console.error(e);
 		res.status(500).send("Erro ao abrir personagem.");
 	}
+});
+
+app.delete('/api/personagem/:id/excluir', async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        
+        const persoDoc = await db.collection('personagens').doc(persoId).get();
+        if (!persoDoc.exists) {
+            return res.status(404).json({ success: false, message: 'Personagem não encontrado.' });
+        }
+
+        const personagemData = persoDoc.data();
+
+        if (personagemData.fotoUrl) {
+            try {
+                const urlObj = new URL(personagemData.fotoUrl);
+                
+                const pathParts = urlObj.pathname.split('/o/');
+                if (pathParts.length > 1) {
+                    const encodedFilePath = pathParts[1];
+                    const filePath = decodeURIComponent(encodedFilePath); 
+                    
+                    const bucket = admin.storage().bucket(); 
+                    await bucket.file(filePath).delete();
+                }
+            } catch (fotoErr) {
+                console.error('Erro ao excluir foto do storage (Ignorando e excluindo documento):', fotoErr);
+            }
+        }
+
+        await db.collection('personagens').doc(persoId).delete();
+
+        res.status(200).json({ 
+            success: true, 
+            message: 'Personagem excluído com sucesso!' 
+        });
+        
+    } catch (error) {
+        console.error("Erro ao excluir personagem:", error);
+        res.status(500).json({ 
+            success: false, 
+            message: 'Ocorreu um erro ao excluir o personagem.' 
+        });
+    }
 });
 
 app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, res) => {
@@ -1288,12 +1394,80 @@ app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, re
             return res.status(400).json({ erro: "Nenhum campo fornecido para atualização." });
         }
 
+        for (let chave in camposParaAtualizar) {
+            if (camposParaAtualizar[chave] === null) {
+                camposParaAtualizar[chave] = FieldValue.delete();
+            }
+        }
+
         await db.collection('personagens').doc(persoId).update(camposParaAtualizar);
 
         res.status(200).json({ status: "sucesso" });
     } catch (error) {
         console.error("Erro ao atualizar múltiplos campos:", error);
         res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
+app.post('/api/personagem/:id/editar-ataque-extra', loginObrigatorio, async (req, res) => {
+    try {
+        const { ataqueAntigo, ataqueNovo } = req.body;
+        const persoId = req.params.id;
+
+        const docRef = db.collection('personagens').doc(persoId);
+        const docSnap = await docRef.get();
+
+        if (!docSnap.exists) {
+            return res.status(404).json({ erro: "Personagem não encontrado." });
+        }
+
+        const dados = docSnap.data();
+        let ataquesExtras = (dados.inventario && dados.inventario.itens && dados.inventario.itens.ataquesExtras) || [];
+
+        const index = ataquesExtras.findIndex(a => a.nome === ataqueAntigo.nome);
+
+        if (index !== -1) {
+            ataquesExtras[index] = ataqueNovo;
+        } else {
+            ataquesExtras.push(ataqueNovo);
+        }
+
+        await docRef.update({
+            'inventario.itens.ataquesExtras': ataquesExtras
+        });
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao editar ataque extra:", error);
+        res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
+app.post('/api/personagem/:id/excluir-ataque-extra', loginObrigatorio, async (req, res) => {
+    try {
+        const { nomeParaExcluir } = req.body;
+        const persoId = req.params.id;
+
+        const docRef = db.collection('personagens').doc(persoId);
+        const docSnap = await docRef.get();
+
+        if (!docSnap.exists) {
+            return res.status(404).json({ erro: "Personagem não encontrado." });
+        }
+
+        const dados = docSnap.data();
+        let ataquesExtras = (dados.inventario && dados.inventario.itens && dados.inventario.itens.ataquesExtras) || [];
+
+        const novaListaAtaques = ataquesExtras.filter(a => a.nome !== nomeParaExcluir);
+
+        await docRef.update({
+            'inventario.itens.ataquesExtras': novaListaAtaques
+        });
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao excluir ataque extra:", error);
+        res.status(500).json({ erro: "Erro ao excluir do banco." });
     }
 });
 

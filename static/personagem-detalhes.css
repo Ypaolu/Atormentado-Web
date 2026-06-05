@@ -841,7 +841,7 @@
 
 .right-column {
     width: 400px;
-    height: 730px;
+    height: 725px;
     background-color: #1a1a1a;
     border: 1px solid #333;
     border-radius: 12px;
@@ -910,6 +910,7 @@
     padding: 15px;
     box-shadow: 0 4px 6px rgba(0,0,0,0.4);
 }
+
 .info-rich-group {
     display: flex;
     flex-direction: column;
@@ -924,6 +925,14 @@
     margin: 0;
 }
 
+.texto-desc-hab strong {
+    display: inline !important; 
+    color: #890000 !important;
+    text-transform: none !important; 
+    font-size: inherit !important;
+    margin-bottom: 0 !important;
+}
+
 .popup-borda-vermelha {
     border: 2px solid #890000 !important;
     border-radius: 10px !important;
@@ -936,23 +945,127 @@
 
 .hb-search-bar input {
     width: 100%;
-    background-color: #1E1E1E;
-    border: 1px solid #890000;
+    background: none;
+    border: none;
+    border-bottom: 1px solid #707070; 
     color: white;
-    padding: 14px 15px 14px 45px; 
-    border-radius: 10px;
+    padding: 0px 0px 5px 30px; 
     font-size: 1rem;
+    height: 20px;
+    transition: border-bottom 0.3s ease;
+}
+
+.hb-search-bar input:focus {
     outline: none;
-    height: 50px;
-    box-sizing: border-box;
+    border-bottom: 1px solid #700011;
 }
 
 .search-icon {
     position: absolute;
     top: 50%;
-    left: 15px; 
+    left: 5px; 
     transform: translateY(-50%);
-    color: #890000;
-    font-size: 1.1rem;
+    color: #707070;
+    font-size: 0.8rem;
     pointer-events: none; 
 }
+
+.rolador-container {
+    padding: 30px;
+    border-radius: 12px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+.rolador-container h3 { margin-top: 0; color: #fff; font-family: 'Cinzel', serif; }
+
+.rolador-input-group {
+    display: flex;
+    gap: 10px;
+}
+#input-dado-custom {
+    background: none;
+    border: none;
+    border-bottom: 1px solid #707070; 
+    color: white;
+    width: 100%;
+    font-size: 0.9rem;
+}
+#input-dado-custom:focus {
+    outline: none;
+    border-bottom: 1px solid #700011;
+}
+
+.btn-rolar-dado {
+    background: none;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: 0.3s;
+}
+.btn-rolar-dado:hover { transform: scale(1.05); }
+
+.btn-editar-item {
+    background: none;
+    border: none;
+    color: #24af02;
+    padding: 6px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-excluir-item {
+    background: none;
+    border: none;
+    color: #ff0000;
+    padding: 6px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-editar-item:hover {
+    color: #1b7c1e;
+}
+
+.btn-excluir-item:hover {
+    color: #d60000;
+}
+
+.ql-toolbar.ql-snow {
+    border-color: #444 !important;
+    background: #1a1a1a;
+    border-radius: 6px 6px 0 0;
+    padding: 5px !important;
+}
+.ql-container.ql-snow {
+    border-color: #444 !important;
+    border-radius: 0 0 6px 6px;
+    background: #222;
+}
+.ql-editor {
+    min-height: 80px; 
+    max-height: 150px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+}
+.ql-snow .ql-stroke { stroke: #ccc !important; }
+.ql-snow .ql-fill, .ql-snow .ql-stroke.ql-fill { fill: #ccc !important; }
+.ql-editor.ql-blank::before { color: #777 !important; font-style: italic; }
+
+.ql-editor strong, .ql-editor b {
+    color: #890000 !important;
+    font-weight: bold !important;
+}
+.ql-snow.ql-toolbar button:hover .ql-stroke, .ql-snow .ql-toolbar button.ql-active .ql-stroke { stroke: #890000 !important; }
+.ql-snow.ql-toolbar button:hover .ql-fill, .ql-snow .ql-toolbar button.ql-active .ql-fill { fill: #890000 !important; }

@@ -29,7 +29,7 @@ function mapearHomebrew(chaveId, categoria, hbDados, contexto = 'usuario') {
         espaco: hbDados.espaco || 0,
         alcance: hbDados.alcance || '',
         bonus: hbDados.bonus || 0,
-        dano: hbDados.dano || '',
+        dano: hbDados.dano || hbDados.dano1 ||'',
         dano2: hbDados.dano2 || '',
         dano3: hbDados.dano3 || '',
         danoSecundario: hbDados.danoSecundario || '',

@@ -24,10 +24,12 @@
     display: flex;
     align-items: center;
     gap: 35px;
+    min-height: 500px;
     max-width: 800px;
     width: 100%;
     position: relative;
     overflow: hidden;
+    justify-content: center;
 }
 
 .destaque-wrapper::before {
@@ -209,4 +211,63 @@
 .popup-borda-vermelha {
     border: 2px solid #890000 !important;
     border-radius: 10px !important;
+}
+
+.carousel-container {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    margin: auto;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.carousel-track {
+    display: flex;
+    transition: transform 0.5s ease-in-out;
+    width: 100%;
+}
+
+.carousel-slide {
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 20px;
+    text-align: center;
+}
+
+.carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,0,0,0.5);
+    color: white;
+    border: none;
+    padding: 10px;
+    cursor: pointer;
+}
+
+.prev { left: 10px; }
+.next { right: 10px; }
+
+.carousel-dots {
+    text-align: center;
+    padding: 10px;
+}
+
+.dot {
+    height: 12px;
+    width: 12px;
+    margin: 0 5px;
+    background-color: #555;
+    border-radius: 50%;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.dot.active {
+    background-color: #890000;
+}
+
+.texto-destaque {
+    white-space: pre-line;
 }

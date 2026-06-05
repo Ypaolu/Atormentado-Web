@@ -344,6 +344,8 @@ async function selecionarTamanho(novoTamanho) {
     document.getElementById('tooltip-tamanho').innerText = descricoesTamanho[novoTamanho];
     document.getElementById('dropdown-tamanho').style.display = 'none';
     
+    atualizarTodasAsPericias();
+    
     const persoId = window.location.pathname.split('/').pop();
     await fetch(`/api/personagem/${persoId}/atualizar-status`, {
         method: 'POST',
@@ -1073,4 +1075,524 @@ function filtrarHabilidades() {
         msg.innerText = 'Nenhuma habilidade encontrada com esse nome ou tag.';
         container.appendChild(msg);
     }
+}
+
+function interpretarRolagem(expressao) {
+    let exprFormatada = expressao.replace(/\s+/g, '').toLowerCase().replace(/-/g, '+-');
+    const termos = exprFormatada.split('+');
+
+    let totalGeral = 0;
+    let descricoes = [];
+
+    for (let termo of termos) {
+        if (!termo) continue;
+
+        let multiplicador = 1;
+        if (termo.startsWith('-')) {
+            multiplicador = -1;
+            termo = termo.substring(1);
+        }
+
+        const regexDado = /^(\d*)d(\d+)(k(\d+))?$/;
+        const match = termo.match(regexDado);
+
+        if (match) {
+            let qtd = parseInt(match[1]) || 1;
+            let faces = parseInt(match[2]);
+            let keep = match[4] ? parseInt(match[4]) : qtd;
+
+            let rolagens = [];
+            for (let i = 0; i < qtd; i++) {
+                rolagens.push(Math.floor(Math.random() * faces) + 1);
+            }
+
+            let rolagensUsadas = [...rolagens];
+            if (keep < qtd) {
+                rolagensUsadas.sort((a, b) => b - a); 
+                rolagensUsadas = rolagensUsadas.slice(0, keep);
+            }
+
+            let somaTermo = rolagensUsadas.reduce((a, b) => a + b, 0);
+            totalGeral += (somaTermo * multiplicador);
+
+            let sinalStr = multiplicador < 0 ? '-' : '+';
+            let detalheStr = `${sinalStr} ${rolagens.join(', ')}`;
+            if (keep < qtd) detalheStr += `k${keep} `;
+            else if (qtd > 1) detalheStr += ` `;
+            
+            descricoes.push(detalheStr);
+
+        } else if (!isNaN(termo)) {
+            let valor = parseInt(termo) * multiplicador;
+            totalGeral += valor;
+            let sinalStr = valor < 0 ? '-' : '+';
+            descricoes.push(`${sinalStr} ${Math.abs(valor)}`);
+        } else {
+            throw new Error("Formato de dado inválido!");
+        }
+    }
+
+    let textoDetalhe = descricoes.join(' ').replace(/^\+\s*/, '');
+    textoDetalhe += ` = ${totalGeral}`;
+    
+    return { total: totalGeral, textoFinal: textoDetalhe };
+}
+
+async function rolarDadoCustom(idPassado, nomePassado, nomeRolagem) {
+    const input = document.getElementById('input-dado-custom');
+    const expressao = input.value;
+    if (!expressao) return;
+
+    let resultado;
+    
+    try {
+        resultado = interpretarRolagem(expressao);
+    } catch (e) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Erro!',
+            text: 'Formato inválido. Use 1d20+5 ou 3d20k1',
+            background: '#111', 
+            color: '#fff', 
+            confirmButtonColor: '#890000'
+        });
+        return;
+    }
+
+    Swal.fire({
+        title: nomeRolagem,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: #fff;">${resultado.total}</div>
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">${expressao} &rarr; ${resultado.textoFinal}</div>`,
+        background: '#111',
+        color: '#fff',
+        position: 'bottom-end',
+        backdrop: false,      
+        showConfirmButton: false, 
+        showCloseButton: true,
+        width: '400px',
+        padding: '10px',
+        customClass: {
+            popup: 'popup-borda-vermelha'
+        }
+    });
+
+    input.value = '';
+
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || nomePassado;
+
+    if (campId && campId.trim() !== '') {
+        const agora = new Date();
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+        
+        const pacote = {
+            nome: nomeRolagem,
+            personagem: persoNome,   
+            detalhes: `${expressao}: ${resultado.textoFinal}`,
+            timestamp: dataStr
+        };
+
+        try {
+            await fetch(`/api/campanha/${campId}/rolagem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+        } catch (error) {
+            console.error("Erro ao registrar rolagem personalizada no histórico:", error);
+        }
+    }
+}
+
+const swalInputDarkStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 10px; font-family: inherit;";
+const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+
+function criarHabilidade() {
+    const posicoesHabs = Array.from(document.querySelectorAll('#lista-habilidades-sortable .habilidade-card'))
+                              .map(c => parseInt(c.dataset.posicao) || 0);
+    const novaPosicao = posicoesHabs.length > 0 ? Math.max(...posicoesHabs) + 1 : 0;
+    
+    abrirModalHabilidade(false, '', '', '', novaPosicao);
+}
+
+function editarHabilidade(nomeAtual, tagAtual, descAtual) {
+    const card = document.querySelector(`.habilidade-card[data-nome-hab="${nomeAtual}"]`);
+    
+    const posicaoReal = card ? card.getAttribute('data-posicao') : 0;
+
+    abrirModalHabilidade(true, nomeAtual, tagAtual, descAtual, posicaoReal);
+}
+
+let quillHab;
+
+function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtual) {
+
+    const classeAtual = document.getElementById('hidden-classe-nome')?.value || 'Classe';
+    const opcoesTag = ['Combate', 'Destino', 'Magia', 'Concedidos', 'Tormenta', 'Grupo', `Poder de ${classeAtual}`];
+    
+    let tagEhPerso = tagAtual && !opcoesTag.includes(tagAtual);
+    let tagValor = tagAtual || opcoesTag[0];
+
+    let selectTagHTML = `<select id="swal-hab-tag-select" style="${swalInputDarkStyle}">`;
+    opcoesTag.forEach(t => {
+        selectTagHTML += `<option value="${t}" ${tagValor === t ? 'selected' : ''}>${t}</option>`;
+    });
+    selectTagHTML += `<option value="Outros" ${tagEhPerso ? 'selected' : ''}>Outros</option></select>`;
+
+    Swal.fire({
+        title: isEdit ? 'Editar Habilidade' : 'Nova Habilidade',
+        width: '800px',
+        html: `
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Nome</label>
+                <input id="swal-hab-nome" value="${nomeAtual}" style="${swalInputDarkStyle}" placeholder="Ex: Foco em Arma">
+            </div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Tag</label>
+                ${selectTagHTML}
+            </div>
+            <div id="container-hab-tag-perso" style="display: ${tagEhPerso ? 'block' : 'none'}; text-align: left; margin-bottom: 15px;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Tag Personalizada</label>
+                <input id="swal-hab-tag-perso" value="${tagEhPerso ? tagAtual : ''}" placeholder="Ex: Poder de Bardo" style="${swalInputDarkStyle}">
+            </div>
+            <div style="text-align: left;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Descrição</label>
+                <div class="info-rich-group">
+                    <div id="editor-habilidade-rich"></div>
+                    <input type="hidden" name="descricao" id="hidden-hab-descricao">
+                </div>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        confirmButtonText: 'Salvar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            quillHab = new Quill('#editor-habilidade-rich', {
+                theme: 'snow',
+                modules: { toolbar: [['bold', 'italic', 'underline'], ['clean']] }
+            });
+            quillHab.root.innerHTML = descAtual || ''; 
+
+            const selTag = document.getElementById('swal-hab-tag-select');
+            const boxPerso = document.getElementById('container-hab-tag-perso');
+            selTag.addEventListener('change', (e) => {
+                if (e.target.value === 'Outros') boxPerso.style.display = 'block';
+                else boxPerso.style.display = 'none';
+            });
+        },
+        
+        preConfirm: () => {
+            const nomeDigitado = document.getElementById('swal-hab-nome').value.trim();
+            if (!nomeDigitado) {
+                Swal.showValidationMessage('O nome é obrigatório!');
+                return false;
+            }
+            
+            return {
+                novoNome: nomeDigitado,
+                novaTag: document.getElementById('swal-hab-tag-select').value === 'Outros' 
+                         ? document.getElementById('swal-hab-tag-perso').value.trim() 
+                         : document.getElementById('swal-hab-tag-select').value,
+                novaDesc: quillHab.root.innerHTML
+            }
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const dados = result.value;
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            let atualizacoes = {};
+            
+            if (isEdit && nomeAtual !== dados.novoNome) {
+                atualizacoes[`habilidades.${nomeAtual}`] = null; 
+            }
+            
+            let novaHabilidadeData = {
+                descricao: dados.novaDesc,
+                tag: dados.novaTag
+            };
+
+            const pos = parseInt(posicaoAtual);
+            if (!isNaN(pos)) {
+                novaHabilidadeData.posicao = pos;
+            }
+
+            atualizacoes[`habilidades.${dados.novoNome}`] = novaHabilidadeData;
+
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: atualizacoes })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => location.reload()); 
+            });
+        }
+    });
+}
+
+function excluirHabilidade(nome) {
+    Swal.fire({
+        title: 'Excluir Habilidade?',
+        text: `Tem certeza que deseja excluir "${nome}"? Isso não pode ser desfeito.`,
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Sim, excluir!',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: { [`habilidades.${nome}`]: null } })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Excluída!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => location.reload());
+            });
+        }
+    });
+}
+
+const LISTA_PERICIAS = [
+    "ACROBACIA+",
+    "ADESTRAMENTO*",
+    "ATLETISMO",
+    "ATUAÇÃO",
+    "CAVALGAR",
+    "CONHECIMENTO*",
+    "CURA",
+    "DIPLOMACIA",
+    "ENGANAÇÃO",
+    "FORTITUDE",
+    "FURTIVIDADE+",
+    "GUERRA*",
+    "INICIATIVA",
+    "INTIMIDAÇÃO",
+    "INTUIÇÃO",
+    "INVESTIGAÇÃO",
+    "JOGATINA*",
+    "LADINAGEM*+",
+    "LUTA",
+    "MISTICISMO*",
+    "NOBREZA*",
+    "OFÍCIO*",
+    "PERCEPÇÃO",
+    "PILOTAGEM*",
+    "PONTARIA",
+    "REFLEXOS",
+    "RELIGIÃO*",
+    "SOBREVIVÊNCIA",
+    "VONTADE"
+  ];
+
+const LISTA_ATRIBUTOS = [
+    "Nenhum",
+    "Força", 
+    "Destreza", 
+    "Constituição", 
+    "Inteligência", 
+    "Sabedoria", 
+    "Carisma"
+];
+
+function criarAtaque() {
+    abrirModalAtaque(false, '', '', '', 20, 2, 0, '-', '-', 'Corpo a Corpo', 'Luta', 'Força');
+}
+
+function editarAtaque(nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr) {
+    abrirModalAtaque(true, nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr);
+}
+
+function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtual, multAtual, bonusAtual, tipoAtual, alcanceAtual, propositoAtual, periciaAtual, somaAttrAtual) {
+    let opcoesPericia = LISTA_PERICIAS.map(p => 
+        `<option value="${p}" ${periciaAtual.toUpperCase() === p ? 'selected' : ''}>${p}</option>`
+    ).join('');
+
+    let opcoesAtributo = LISTA_ATRIBUTOS.map(a => 
+        `<option value="${a}" ${somaAttrAtual === a ? 'selected' : ''}>${a}</option>`
+    ).join('');
+
+    const opcoesAlcance = ['-', 'Curto (9m)', 'Médio (30m)', 'Longo (90m)'];
+    let alcancePerso = alcanceAtual && !opcoesAlcance.includes(alcanceAtual);
+    let selectAlcanceHTML = `<select id="swal-atk-alcance" style="${inputStyle}">`;
+    opcoesAlcance.forEach(a => {
+        selectAlcanceHTML += `<option value="${a}" ${alcanceAtual === a ? 'selected' : ''}>${a}</option>`;
+    });
+    selectAlcanceHTML += `<option value="Outros" ${alcancePerso ? 'selected' : ''}>Outros</option></select>`;
+
+    const opcoesProposito = ['Corpo a Corpo', 'Ataque a Distância (Arremesso)', 'Ataque a Distância (Disparo)'];
+    let selectPropositoHTML = `<select id="swal-atk-proposito" style="${inputStyle}">`;
+    opcoesProposito.forEach(p => {
+        selectPropositoHTML += `<option value="${p}" ${propositoAtual === p ? 'selected' : ''}>${p}</option>`;
+    });
+    selectPropositoHTML += `</select>`;
+
+    Swal.fire({
+        title: isEdit ? 'Editar Ataque Extra' : 'Novo Ataque Extra',
+        width: '650px',
+        html: `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
+                <div style="grid-column: span 2;">
+                    <label style="color: #aaa; text-transform: uppercase;">Nome</label>
+                    <input id="swal-atk-nome" value="${nomeAtual}" style="${inputStyle}" ${isEdit ? 'readonly title="O nome do ataque não pode ser alterado após ser criado"' : ''}>
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Propósito</label>
+                    ${selectPropositoHTML}
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Bônus no Teste de Ataque</label>
+                    <input id="swal-atk-bonus" type="number" value="${bonusAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Dano (Multiplicável)</label>
+                    <input id="swal-atk-dano" value="${danoAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Dano Secundário (Não Multiplicável)</label>
+                    <input id="swal-atk-danosec" value="${danoSecAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Margem de Ameaça</label>
+                    <input id="swal-atk-margem" type="number" value="${margemAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Multiplicador</label>
+                    <input id="swal-atk-mult" value="${multAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Tipo de Dano</label>
+                    <input id="swal-atk-tipo" value="${tipoAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Alcance</label>
+                    ${selectAlcanceHTML}
+                </div>
+                <div id="container-atk-alcance-perso" style="display: ${alcancePerso ? 'block' : 'none'}; grid-column: span 2;">
+                    <label style="color: #aaa; text-transform: uppercase;">Alcance Personalizado</label>
+                    <input id="swal-atk-alcance-perso" value="${alcancePerso ? alcanceAtual : ''}" placeholder="Ex: 15m" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Soma Atributo</label>
+                    <select id="swal-atk-attr" style="${inputStyle}">
+                        ${opcoesAtributo}
+                    </select>
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Perícia Utilizada</label>
+                    <select id="swal-atk-pericia" style="${inputStyle}">
+                        ${opcoesPericia}
+                    </select>
+                </div>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        confirmButtonText: 'Salvar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            const selAlcance = document.getElementById('swal-atk-alcance');
+            const boxPerso = document.getElementById('container-atk-alcance-perso');
+            selAlcance.addEventListener('change', (e) => {
+                if (e.target.value === 'Outros') boxPerso.style.display = 'block';
+                else boxPerso.style.display = 'none';
+            });
+        },
+        preConfirm: () => {
+            const nomeVal = document.getElementById('swal-atk-nome').value.trim();
+            if (!nomeVal) {
+                Swal.showValidationMessage('O nome do Ataque é obrigatório!');
+                return false;
+            }
+
+            const selAlcance = document.getElementById('swal-atk-alcance').value;
+            const alcanceFinal = selAlcance === 'Outros' ? document.getElementById('swal-atk-alcance-perso').value.trim() : selAlcance;
+
+            return {
+                nome: nomeVal,
+                dano: document.getElementById('swal-atk-dano').value,
+                danoSecundario: document.getElementById('swal-atk-danosec').value,
+                margemAmeaca: document.getElementById('swal-atk-margem').value,
+                multiplicador: document.getElementById('swal-atk-mult').value,
+                bonus: document.getElementById('swal-atk-bonus').value,
+                tipoDano: document.getElementById('swal-atk-tipo').value,
+                alcance: alcanceFinal,
+                proposito: document.getElementById('swal-atk-proposito').value,
+                somaAtributo: document.getElementById('swal-atk-attr').value,
+                periciaDiferente: document.getElementById('swal-atk-pericia').value,
+                equipado: true,
+                tipo: 'extra'
+            }
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const ataqueNovo = result.value;
+            const ataqueAntigo = { nome: isEdit ? nomeAtual : '' };
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            
+            fetch(`/api/personagem/${persoId}/editar-ataque-extra`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    ataqueAntigo: ataqueAntigo,
+                    ataqueNovo: ataqueNovo 
+                })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => location.reload());
+            });
+        }
+    });
+}
+
+function excluirAtaque(nomeAtaque) {
+    Swal.fire({
+        title: 'Excluir Ataque?',
+        text: `Tem certeza que deseja excluir "${nomeAtaque}"?`,
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Sim, excluir!',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            
+            fetch(`/api/personagem/${persoId}/excluir-ataque-extra`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nomeParaExcluir: nomeAtaque })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Excluído!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => location.reload());
+            });
+        }
+    });
 }
