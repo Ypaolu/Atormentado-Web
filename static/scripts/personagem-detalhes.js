@@ -804,20 +804,22 @@ function toggleDescricao(headerElement) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+let sortableHabilidades = null;
+
+function inicializarSortableHabilidades() {
     const listaHabilidades = document.getElementById('lista-habilidades-sortable');
-    
     if (listaHabilidades) {
-        new Sortable(listaHabilidades, {
+        if (sortableHabilidades) sortableHabilidades.destroy();
+        
+        sortableHabilidades = new Sortable(listaHabilidades, {
             handle: '.change-position',
             animation: 150,
             ghostClass: 'sortable-ghost',
-            scroll: true,             
-            scrollSensitivity: 60,    
-            scrollSpeed: 15,          
-            forceFallback: true,      
+            scroll: true,
+            scrollSensitivity: 60,
+            scrollSpeed: 15,
+            forceFallback: true,
             bubbleScroll: true,
-            
             onEnd: function (evt) {
                 if (evt.oldIndex === evt.newIndex) return;
 
@@ -826,11 +828,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 cards.forEach((card, index) => {
                     let posAntiga = parseInt(card.getAttribute('data-posicao'));
-                    
                     if (posAntiga !== index) {
                         let nomeHab = card.getAttribute('data-nome-hab');
                         atualizacoes[`habilidades.${nomeHab}.posicao`] = index;
-                        
                         card.setAttribute('data-posicao', index);
                     }
                 });
@@ -841,7 +841,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
-});
+}
+
+document.addEventListener('DOMContentLoaded', inicializarSortableHabilidades);
 
 function salvarNovaOrdem(atualizacoes) {
     console.log("Enviando novas posições para o banco:", atualizacoes);
@@ -1075,6 +1077,527 @@ function filtrarHabilidades() {
         msg.innerText = 'Nenhuma habilidade encontrada com esse nome ou tag.';
         container.appendChild(msg);
     }
+}
+
+function filtrarMagias() {
+    let input = document.getElementById('buscaMagias').value.toLowerCase();
+    let container = document.getElementById('lista-magias-container');
+    
+    if (!container) return; 
+    
+    let cards = container.querySelectorAll('.habilidade-card');
+    let encontrou = 0;
+
+    let msgAntiga = document.getElementById('msg-vazia-magias');
+    if (msgAntiga) msgAntiga.remove();
+
+    cards.forEach(card => {
+        let nome = card.querySelector('h4').innerText.toLowerCase();
+        
+        if (nome.includes(input)) {
+            card.style.display = "block";
+            encontrou++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    if (encontrou === 0 && cards.length > 0) {
+        let msg = document.createElement('p');
+        msg.id = 'msg-vazia-magias';
+        msg.style.textAlign = 'center';
+        msg.style.marginTop = '20px';
+        msg.style.color = '#888';
+        msg.style.fontStyle = 'italic';
+        msg.innerText = 'Nenhuma magia encontrada com esse nome.';
+        container.appendChild(msg);
+    }
+}
+
+async function atualizarCDMagia() {
+    const selAttr = document.getElementById('sel-magia-attr').value;
+    const extra = parseInt(document.getElementById('in-magia-bonus').value) || 0;
+    const nivel = parseInt(document.getElementById('texto-nivel-estatico').innerText) || 1;
+    const metadeNivel = Math.floor(nivel / 2);
+
+    const mapAttrId = {
+        'Força': 'span-attr-forca', 'Destreza': 'span-attr-destreza',
+        'Constituição': 'span-attr-constituicao', 'Inteligência': 'span-attr-inteligencia',
+        'Sabedoria': 'span-attr-sabedoria', 'Carisma': 'span-attr-carisma'
+    };
+
+    let attrVal = 0;
+    const spanElement = document.getElementById(mapAttrId[selAttr]);
+    if (spanElement) {
+        attrVal = parseInt(spanElement.innerText) || 0;
+    }
+
+    const cdFinal = 10 + metadeNivel + attrVal + extra;
+    document.getElementById('span-magia-cd').innerText = cdFinal;
+
+    const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                "magia.atributoChaveInfo.atributoChave": selAttr,
+                "magia.atributoChaveInfo.bonusExtra": extra,
+                "magia.atributoChaveInfo.modificador": attrVal
+            })
+        });
+    } catch (e) {
+        console.error("Erro ao salvar CD de magia", e);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('span-magia-cd')) {
+        atualizarCDMagia();
+    }
+});
+
+window.rolarDanoMagia = async function(nomeMagia, expressaoDano) {
+    function rolarStringDano(expr) {
+        if (!expr || expr === '-' || expr === '0') return { total: 0, texto: '0' };
+        
+        let mathExpr = expr.toLowerCase().replace(/\s+/g, '');
+        let textoVisual = expr.toLowerCase();
+        let regex = /(\d+)d(\d+)/g;
+        let match;
+        
+        while ((match = regex.exec(mathExpr)) !== null) {
+            let original = match[0];
+            let qtd = parseInt(match[1]);
+            let lados = parseInt(match[2]);
+            let soma = 0;
+            let rolagens = [];
+            
+            for(let i=0; i<qtd; i++) {
+                let r = Math.floor(Math.random() * lados) + 1;
+                soma += r;
+                rolagens.push(r);
+            }
+            mathExpr = mathExpr.replace(original, soma);
+            textoVisual = textoVisual.replace(original, `<span style="color:#aaa;">${soma} <span style="font-size: 0.7em;">[${rolagens.join(',')}]</span></span>`);
+            regex.lastIndex = 0;
+        }
+        
+        let total = 0;
+        try {
+            let contaLimpa = mathExpr.replace(/[^0-9\+\-\*\/\(\)\.]/g, '');
+            total = eval(contaLimpa) || 0;
+        } catch(e) { total = 0; }
+        
+        return { total: total, texto: textoVisual };
+    }
+
+    let resultDano = rolarStringDano(expressaoDano);
+
+    let htmlDano = `
+        <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.8rem; color: #ff4d4d;">${resultDano.total}</strong></div>
+        <div style="font-size: 0.9rem; color: #888; margin-top: 5px;">${resultDano.texto}</div>
+    `;
+
+    Swal.fire({
+        title: `${nomeMagia}`,
+        html: htmlDano,
+        background: '#111',
+        color: '#fff',
+        position: 'bottom-end',
+        backdrop: false,
+        showConfirmButton: false,
+        showCloseButton: true,
+        width: '400px',
+        padding: '10px',
+        customClass: {
+            popup: 'popup-borda-vermelha'
+        }
+    });
+
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
+
+    if (campId && campId.trim() !== '') {
+        const agora = new Date();
+        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+        
+        let textoDanoChat = resultDano.texto.replace(/<[^>]*>?/gm, '');
+
+        const pacote = {
+            nome: `Dano (${nomeMagia})`,
+            personagem: persoNome,
+            detalhes: `Rolagem: ${textoDanoChat} = ${resultDano.total}`,
+            timestamp: dataStr
+        };
+
+        try {
+            await fetch(`/api/campanha/${campId}/rolagem`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pacote)
+            });
+        } catch (error) {
+            console.error("Erro ao registrar dano de magia no histórico:", error);
+        }
+    }
+};
+
+function criarMagia() {
+    abrirModalMagia(false, '', {});
+}
+
+function editarMagia(nome) {
+    const dados = window.magiasData[nome] || {};
+    const card = document.querySelector(`.habilidade-card[data-nome-hab="${nome}"]`);
+    
+    abrirModalMagia(true, nome, dados);
+}
+
+let quillMagia;
+
+function abrirModalMagia(isEdit, nomeAtual, info) {
+    const swalInputDark = "width: 100%; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+
+    const optClass = ['Arcana', 'Divina', 'Universal'].map(c => `<option value="${c}" ${info.classificacao === c ? 'selected' : ''}>${c}</option>`).join('');
+    const optEscola = ['Abjuração', 'Adivinhação', 'Convocação', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'].map(c => `<option value="${c}" ${info.escola === c ? 'selected' : ''}>${c}</option>`).join('');
+    const optCirc = ['1°', '2°', '3°', '4°', '5°'].map(c => `<option value="${c}" ${info.circulo === c ? 'selected' : ''}>${c}</option>`).join('');
+    
+    const opcoesDuracao = ['Cena', 'Sustentada', 'Instantânea', 'Permanente', 'Descarregar'];
+    const durPerso = info.duracao && !opcoesDuracao.includes(info.duracao);
+    let optDur = opcoesDuracao.map(c => `<option value="${c}" ${info.duracao === c ? 'selected' : ''}>${c}</option>`).join('');
+    optDur += `<option value="Outras" ${durPerso ? 'selected' : ''}>Outras</option>`;
+
+    const opcoesExec = ['Padrão', 'Movimento', 'Completa', 'Reação', 'Livre'];
+    const execPerso = info.execucao && !opcoesExec.includes(info.execucao);
+    let optExec = opcoesExec.map(c => `<option value="${c}" ${info.execucao === c ? 'selected' : ''}>${c}</option>`).join('');
+    optExec += `<option value="Outras" ${execPerso ? 'selected' : ''}>Outras</option>`;
+
+    const opcoesAlcance = ['Curto (9m)', 'Médio (30m)', 'Longo (90m)', 'Toque', 'Pessoal', 'Infinito'];
+    const alcPerso = info.alcance && !opcoesAlcance.includes(info.alcance);
+    let optAlcance = opcoesAlcance.map(c => `<option value="${c}" ${info.alcance === c ? 'selected' : ''}>${c}</option>`).join('');
+    optAlcance += `<option value="Outros" ${alcPerso ? 'selected' : ''}>Outros</option>`;
+
+    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
+    const areaPerso = info.area && !opcoesArea.includes(info.area);
+    let optArea = opcoesArea.map(c => `<option value="${c}" ${info.area === c ? 'selected' : ''}>${c}</option>`).join('');
+    optArea += `<option value="Outras" ${areaPerso ? 'selected' : ''}>Outras</option>`;
+
+    const optRes = ['Nenhuma', 'Reflexos', 'Fortitude', 'Vontade'].map(c => `<option value="${c}" ${info.resistencia === c ? 'selected' : ''}>${c}</option>`).join('');
+    const optResQtd = ['Parcial', 'Anula', 'Reduz à Metade', 'Desacredita'].map(c => `<option value="${c}" ${info.resistenciaQntd === c ? 'selected' : ''}>${c}</option>`).join('');
+
+    let aprimoramentosHTML = '';
+    if (info.aprimoramentos && info.aprimoramentos.length > 0) {
+        info.aprimoramentos.forEach(ap => {
+            aprimoramentosHTML += `
+                <div class="sub-item-form aprimoramento-item" style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; background: #1a1a1a; padding: 10px; border-radius: 4px;">
+                    <input type="text" class="aprim-custo" value="${ap.custo}" placeholder="Ex: +2 PM" style="${swalInputDark}; width: 100px; flex-shrink: 0;">
+                    <textarea class="aprim-desc" placeholder="Descrição do aprimoramento..." style="${swalInputDark}; flex: 1; resize: vertical;">${ap.descricao || ''}</textarea>
+                    <button type="button" onclick="this.closest('.aprimoramento-item').remove()" style="background: transparent; color: #ff4d4d; border: none; font-size: 1.2rem; cursor: pointer; flex-shrink: 0; margin-top: 5px;">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>`;
+        });
+    }
+
+    Swal.fire({
+        title: isEdit ? 'Editar Magia' : 'Nova Magia',
+        width: '900px',
+        html: `
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Nome da Magia</label>
+                <input id="swal-mag-nome" value="${nomeAtual}" style="${swalInputDark}" placeholder="Ex: Bola de Fogo">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: left; margin-bottom: 15px;">
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Classificação</label>
+                    <select id="swal-mag-clas" style="${swalInputDark}">${optClass}</select>
+                </div>
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Escola</label>
+                    <select id="swal-mag-esc" style="${swalInputDark}">${optEscola}</select>
+                </div>
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Círculo</label>
+                    <select id="swal-mag-circ" style="${swalInputDark}">${optCirc}</select>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: left; margin-bottom: 15px;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label style="color: #aaa; font-size: 0.8rem;">Duração</label>
+                        <label id="lbl-dur-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${durPerso ? 'block' : 'none'};">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-mag-dur" style="${swalInputDark}; flex: 1;" onchange="
+                            const custom = this.value === 'Outras';
+                            document.getElementById('swal-mag-dur-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-dur-perso').style.display = custom ? 'block' : 'none';
+                        ">${optDur}</select>
+                        <input type="text" id="swal-mag-dur-perso" value="${durPerso ? info.duracao : ''}" style="${swalInputDark}; flex: 1; display: ${durPerso ? 'block' : 'none'};" placeholder="Ex: 1 dia">
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label style="color: #aaa; font-size: 0.8rem;">Execução</label>
+                        <label id="lbl-exec-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${execPerso ? 'block' : 'none'};">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-mag-exec" style="${swalInputDark}; flex: 1;" onchange="
+                            const custom = this.value === 'Outras';
+                            document.getElementById('swal-mag-exec-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-exec-perso').style.display = custom ? 'block' : 'none';
+                        ">${optExec}</select>
+                        <input type="text" id="swal-mag-exec-perso" value="${execPerso ? info.execucao : ''}" style="${swalInputDark}; flex: 1; display: ${execPerso ? 'block' : 'none'};" placeholder="Personalizada">
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label style="color: #aaa; font-size: 0.8rem;">Alcance</label>
+                        <label id="lbl-alc-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${alcPerso ? 'block' : 'none'};">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-mag-alc" style="${swalInputDark}; flex: 1;" onchange="
+                            const custom = this.value === 'Outros';
+                            document.getElementById('swal-mag-alc-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-alc-perso').style.display = custom ? 'block' : 'none';
+                        ">${optAlcance}</select>
+                        <input type="text" id="swal-mag-alc-perso" value="${alcPerso ? info.alcance : ''}" style="${swalInputDark}; flex: 1; display: ${alcPerso ? 'block' : 'none'};" placeholder="Personalizado">
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: left; margin-bottom: 15px;">
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Alvo</label>
+                    <input type="text" id="swal-mag-alvo" value="${info.alvo || ''}" style="${swalInputDark}" placeholder="Ex: 1 criatura">
+                </div>
+                
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label style="color: #aaa; font-size: 0.8rem;">Área</label>
+                        <label id="lbl-area-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${areaPerso ? 'block' : 'none'};">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-mag-area" style="${swalInputDark}; flex: 1;" onchange="
+                            const custom = this.value === 'Outras';
+                            document.getElementById('swal-mag-area-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-area-perso').style.display = custom ? 'block' : 'none';
+                        ">${optArea}</select>
+                        <input type="text" id="swal-mag-area-perso" value="${areaPerso ? info.area : ''}" style="${swalInputDark}; flex: 1; display: ${areaPerso ? 'block' : 'none'};" placeholder="Ex: Nuvem">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Tamanho (Área)</label>
+                    <input type="text" id="swal-mag-tam" value="${info.tamanho || ''}" style="${swalInputDark}" placeholder="Ex: 9m">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: left; margin-bottom: 15px;">
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Resistência</label>
+                    <select id="swal-mag-res" style="${swalInputDark}" onchange="
+                        document.getElementById('div-tipo-resistencia').style.display = this.value === 'Nenhuma' ? 'none' : 'block';
+                    ">${optRes}</select>
+                </div>
+                
+                <div id="div-tipo-resistencia" style="display: ${(!info.resistencia || info.resistencia === 'Nenhuma') ? 'none' : 'block'};">
+                    <label style="color: #aaa; font-size: 0.8rem;">Tipo Resistência</label>
+                    <select id="swal-mag-resq" style="${swalInputDark}">${optResQtd}</select>
+                </div>
+
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Efeito</label>
+                    <input type="text" id="swal-mag-ef" value="${info.efeito || ''}" style="${swalInputDark}" placeholder="Efeito da Magia">
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: left; margin-bottom: 15px;">
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Dano 1</label>
+                    <input type="text" id="swal-mag-d1" value="${info.dano1 || info.dano || ''}" style="${swalInputDark}" placeholder="Ex: 1d10 + 2">
+                </div>
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Dano 2</label>
+                    <input type="text" id="swal-mag-d2" value="${info.dano2 || ''}" style="${swalInputDark}">
+                </div>
+                <div>
+                    <label style="color: #aaa; font-size: 0.8rem;">Dano 3</label>
+                    <input type="text" id="swal-mag-d3" value="${info.dano3 || ''}" style="${swalInputDark}">
+                </div>
+            </div>
+
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="color: #aaa; font-size: 0.8rem; text-transform: uppercase;">Descrição</label>
+                <div class="info-rich-group">
+                    <div id="editor-magia-rich"></div>
+                </div>
+            </div>
+
+            <hr style="border: 1px solid #333; margin: 20px 0;">
+            
+            <div style="text-align: left;">
+                <h3 style="color: #fff; margin-bottom: 10px; font-size: 1.1rem; text-transform: uppercase;">Aprimoramentos</h3>
+                <div id="lista-aprimoramentos-modal">
+                    ${aprimoramentosHTML}
+                </div>
+                <button type="button" 
+                    onclick="addAprimoramentoDOM()" 
+                    onmouseover="this.style.color='#ff4d4d'; this.style.borderColor='#890000'" 
+                    onmouseout="this.style.color='#888'; this.style.borderColor='#555'" 
+                    style="background-color: transparent; border: 1px dashed #555; color: #888; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; transition: all 0.3s ease;">
+                    + ADICIONAR APRIMORAMENTO
+                </button>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        confirmButtonText: 'Salvar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            quillMagia = new Quill('#editor-magia-rich', {
+                theme: 'snow',
+                modules: { toolbar: [['bold', 'italic', 'underline', 'strike'], [{ 'list': 'bullet' }], ['clean']] }
+            });
+            quillMagia.root.innerHTML = info.descricao || ''; 
+        },
+        preConfirm: () => {
+            const nomeDigitado = document.getElementById('swal-mag-nome').value.trim();
+            if (!nomeDigitado) {
+                Swal.showValidationMessage('O nome da magia é obrigatório!');
+                return false;
+            }
+
+            let vDur = document.getElementById('swal-mag-dur').value;
+            let durFinal = vDur === 'Outras' ? document.getElementById('swal-mag-dur-perso').value : vDur;
+
+            let vExec = document.getElementById('swal-mag-exec').value;
+            let execFinal = vExec === 'Outras' ? document.getElementById('swal-mag-exec-perso').value : vExec;
+
+            let vAlc = document.getElementById('swal-mag-alc').value;
+            let alcFinal = vAlc === 'Outros' ? document.getElementById('swal-mag-alc-perso').value : vAlc;
+
+            let vArea = document.getElementById('swal-mag-area').value;
+            let areaFinal = vArea === 'Outras' ? document.getElementById('swal-mag-area-perso').value : vArea;
+
+            let vRes = document.getElementById('swal-mag-res').value;
+            let resQtdFinal = vRes === 'Nenhuma' ? '' : document.getElementById('swal-mag-resq').value;
+
+            const aprimInputs = document.querySelectorAll('#lista-aprimoramentos-modal .aprimoramento-item');
+            let aprimoramentosList = [];
+            aprimInputs.forEach(item => {
+                let custo = item.querySelector('.aprim-custo').value.trim();
+                let desc = item.querySelector('.aprim-desc').value.trim();
+                if (custo || desc) {
+                    aprimoramentosList.push({ custo, descricao: desc });
+                }
+            });
+
+            return {
+                nome: nomeDigitado,
+                dados: {
+                    classificacao: document.getElementById('swal-mag-clas').value,
+                    escola: document.getElementById('swal-mag-esc').value,
+                    circulo: document.getElementById('swal-mag-circ').value,
+                    duracao: durFinal,
+                    execucao: execFinal,
+                    alcance: alcFinal,
+                    alvo: document.getElementById('swal-mag-alvo').value,
+                    area: areaFinal,
+                    tamanho: document.getElementById('swal-mag-tam').value,
+                    resistencia: vRes,
+                    resistenciaQntd: resQtdFinal,
+                    efeito: document.getElementById('swal-mag-ef').value,
+                    dano1: document.getElementById('swal-mag-d1').value,
+                    dano2: document.getElementById('swal-mag-d2').value,
+                    dano3: document.getElementById('swal-mag-d3').value,
+                    descricao: quillMagia.root.innerHTML,
+                    aprimoramentos: aprimoramentosList,
+                }
+            };
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const dataRetorno = result.value;
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            let atualizacoes = {};
+            
+            if (isEdit && nomeAtual !== dataRetorno.nome) {
+                atualizacoes[`magia.${nomeAtual}`] = null; 
+            }
+            
+            atualizacoes[`magia.${dataRetorno.nome}`] = dataRetorno.dados;
+
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: atualizacoes })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Magia Salva!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => recarregarAbaDinamicamente('aba-magias')); 
+            });
+        }
+    });
+}
+
+window.addAprimoramentoDOM = function() {
+    const swalInputDark = "width: 100%; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+    const container = document.getElementById('lista-aprimoramentos-modal');
+    
+    const div = document.createElement('div');
+    div.className = 'sub-item-form aprimoramento-item';
+    div.style.cssText = 'display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; background: #1a1a1a; padding: 10px; border-radius: 4px;';
+    
+    div.innerHTML = `
+        <input type="text" class="aprim-custo" placeholder="Ex: +2 PM" style="${swalInputDark}; width: 100px; flex-shrink: 0;">
+        <textarea class="aprim-desc" placeholder="Descrição do aprimoramento..." style="${swalInputDark}; flex: 1; resize: vertical;"></textarea>
+        <button type="button" onclick="this.closest('.aprimoramento-item').remove()" style="background: transparent; color: #ff4d4d; border: none; font-size: 1.2rem; cursor: pointer; flex-shrink: 0; margin-top: 5px;">
+            <i class="fa-solid fa-trash"></i>
+        </button>
+    `;
+    container.appendChild(div);
+};
+
+function excluirMagia(nome) {
+    Swal.fire({
+        title: 'Excluir Magia?',
+        text: `Tem certeza que deseja excluir "${nome}"? Isso não pode ser desfeito.`,
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Sim, excluir!',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
+            
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: { [`magia.${nome}`]: null } })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Excluída!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => recarregarAbaDinamicamente('aba-magias'));
+            });
+        }
+    });
 }
 
 function interpretarRolagem(expressao) {
@@ -1331,7 +1854,7 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
                 body: JSON.stringify({ campos: atualizacoes })
             }).then(() => {
                 Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
-                .then(() => location.reload()); 
+                .then(() => recarregarAbaDinamicamente('aba-habilidades')); 
             });
         }
     });
@@ -1362,7 +1885,7 @@ function excluirHabilidade(nome) {
                 body: JSON.stringify({ campos: { [`habilidades.${nome}`]: null } })
             }).then(() => {
                 Swal.fire({icon: 'success', title: 'Excluída!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
-                .then(() => location.reload());
+                .then(() => recarregarAbaDinamicamente('aba-habilidades'));
             });
         }
     });
@@ -1560,7 +2083,7 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
                 })
             }).then(() => {
                 Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
-                .then(() => location.reload());
+                .then(() => recarregarAbaDinamicamente('aba-ataques'));
             });
         }
     });
@@ -1591,8 +2114,41 @@ function excluirAtaque(nomeAtaque) {
                 body: JSON.stringify({ nomeParaExcluir: nomeAtaque })
             }).then(() => {
                 Swal.fire({icon: 'success', title: 'Excluído!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
-                .then(() => location.reload());
+                .then(() => recarregarAbaDinamicamente('aba-ataques'));
             });
         }
     });
+}
+
+async function recarregarAbaDinamicamente(abaId) {
+    try {
+        const response = await fetch(window.location.href);
+        const html = await response.text();
+        
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        const novoConteudo = doc.getElementById(abaId);
+        const containerAtual = document.getElementById(abaId);
+
+        if (novoConteudo && containerAtual) {
+            containerAtual.innerHTML = novoConteudo.innerHTML;
+
+            const scripts = containerAtual.querySelectorAll('script');
+            scripts.forEach(script => {
+                try {
+                    eval(script.innerText);
+                } catch(e) {
+                    console.error("Erro ao atualizar script da aba:", e);
+                }
+            });
+
+            if (abaId === 'aba-habilidades' && typeof inicializarSortableHabilidades === 'function') {
+                inicializarSortableHabilidades();
+            }
+        }
+    } catch (error) {
+        console.error("Erro ao recarregar a aba dinamicamente:", error);
+        location.reload();
+    }
 }

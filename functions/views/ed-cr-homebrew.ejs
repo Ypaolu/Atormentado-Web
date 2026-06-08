@@ -82,73 +82,97 @@
                     const duracaoEhPersonalizada = hb && hb.duracao && !opcoesDuracao.includes(hb.duracao);
                 %>
                 <div class="form-group">
-                    <label>Duração</label>
-                    <select name="duracao" id="duracaoSelect" onchange="togglePersonalizado(this, 'containerDuracaoPerso')">
-                        <% opcoesDuracao.forEach(dur => { %>
-                            <option value="<%= dur %>" <%= (hb && hb.duracao === dur) ? 'selected' : '' %>><%= dur %></option>
-                        <% }) %>
-                        <option value="Outras" <%= duracaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
-                    </select>
-                </div>
-                <div class="form-group" id="containerDuracaoPerso" style="display: <%= duracaoEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Duração Personalizada</label>
-                    <input type="text" name="duracao_personalizada" value="<%= duracaoEhPersonalizada ? hb.duracao : '' %>">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Duração</label>
+                        <label id="lbl-duracao-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= duracaoEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="duracao" id="duracaoSelect" style="flex: 1;" onchange="
+                            const custom = this.value === 'Outras';
+                            document.getElementById('input-duracao-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-duracao-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesDuracao.forEach(dur => { %>
+                                <option value="<%= dur %>" <%= (hb && hb.duracao === dur) ? 'selected' : '' %>><%= dur %></option>
+                            <% }) %>
+                            <option value="Outras" <%= duracaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                        </select>
+                        <input type="text" id="input-duracao-perso" name="duracao_personalizada" value="<%= duracaoEhPersonalizada ? hb.duracao : '' %>" style="flex: 1; display: <%= duracaoEhPersonalizada ? 'block' : 'none' %>;" placeholder="Ex: 1 dia">
+                    </div>
                 </div>
                 <% 
                     const opcoesExecucao = ['Padrão', 'Movimento', 'Completa', 'Reação', 'Livre'];
                     const execucaoEhPersonalizada = hb && hb.execucao && !opcoesExecucao.includes(hb.execucao);
                 %>
                 <div class="form-group">
-                    <label>Execução</label>
-                    <select name="execucao" id="execucaoSelect" onchange="atualizarInterface()">
-                        <% opcoesExecucao.forEach(exe => { %>
-                            <option value="<%= exe %>" <%= (hb && hb.execucao === exe) ? 'selected' : '' %>><%= exe %></option>
-                        <% }) %>
-                        <option value="Outras" <%= execucaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
-                    </select>
-                </div>
-                <div class="form-group" id="containerExecucaoPerso" style="display: <%= execucaoEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Execução Personalizada</label>
-                    <input type="text" name="execucao_personalizada" value="<%= execucaoEhPersonalizada ? hb.execucao : '' %>">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Execução</label>
+                        <label id="lbl-execucao-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= execucaoEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="execucao" id="execucaoSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outras';
+                            document.getElementById('input-execucao-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-execucao-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesExecucao.forEach(exe => { %>
+                                <option value="<%= exe %>" <%= (hb && hb.execucao === exe) ? 'selected' : '' %>><%= exe %></option>
+                            <% }) %>
+                            <option value="Outras" <%= execucaoEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                        </select>
+                        <input type="text" id="input-execucao-perso" name="execucao_personalizada" value="<%= execucaoEhPersonalizada ? hb.execucao : '' %>" style="flex: 1; display: <%= execucaoEhPersonalizada ? 'block' : 'none' %>;" placeholder="Personalizada">
+                    </div>
                 </div>
                 <% 
                     const opcoesAlcance = ['Curto (9m)', 'Médio (30m)', 'Longo (90m)', 'Toque', 'Pessoal', 'Infinito'];
                     const alcanceEhPersonalizada = hb && hb.alcance && !opcoesAlcance.includes(hb.alcance);
                 %>
                 <div class="form-group">
-                    <label>Alcance</label>
-                    <select name="alcance" id="alcanceSelect" onchange="atualizarInterface()">
-                        <% opcoesAlcance.forEach(alc => { %>
-                            <option value="<%= alc %>" <%= (hb && hb.alcance === alc) ? 'selected' : '' %>><%= alc %></option>
-                        <% }) %>
-                        <option value="Outros" <%= alcanceEhPersonalizada ? 'selected' : '' %>>Outros</option>
-                    </select>
-                </div>
-                <div class="form-group" id="containerAlcancePerso" style="display: <%= alcanceEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Alcance Personalizado</label>
-                    <input type="text" name="alcance_personalizada" value="<%= alcanceEhPersonalizada ? hb.alcance : '' %>">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Alcance</label>
+                        <label id="lbl-alcance-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= alcanceEhPersonalizada ? 'block' : 'none' %>;">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="alcance" id="alcanceSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outros';
+                            document.getElementById('input-alcance-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-alcance-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesAlcance.forEach(alc => { %>
+                                <option value="<%= alc %>" <%= (hb && hb.alcance === alc) ? 'selected' : '' %>><%= alc %></option>
+                            <% }) %>
+                            <option value="Outros" <%= alcanceEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                        </select>
+                        <input type="text" id="input-alcance-perso" name="alcance_personalizada" value="<%= alcanceEhPersonalizada ? hb.alcance : '' %>" style="flex: 1; display: <%= alcanceEhPersonalizada ? 'block' : 'none' %>;" placeholder="Personalizado">
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>Alvo</label>
                     <input type="text" name="alvo" value="<%= hb ? hb.alvo : '' %>" placeholder="Ex: 1 criatura">
                 </div>
                 <% 
-                    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
-                    const areaEhPersonalizada = hb && hb.area && !opcoesArea.includes(hb.area);
-                %>
-                <div class="form-group">
-                    <label>Área</label>
-                    <select name="area" id="areaSelect" onchange="atualizarInterface()">
-                        <% opcoesArea.forEach(are => { %>
-                            <option value="<%= are %>" <%= (hb && hb.area === are) ? 'selected' : '' %>><%= are %></option>
-                        <% }) %>
-                        <option value="Outras" <%= areaEhPersonalizada ? 'selected' : '' %>>Outras</option>
-                    </select>
-                </div>
-                <div class="form-group" id="containerAreaPerso" style="display: <%= areaEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Área Personalizada</label>
-                    <input type="text" name="area_personalizada" value="<%= areaEhPersonalizada ? hb.area : '' %>" placeholder="Ex: Nuvem">
-                </div>
+    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
+    const areaEhPersonalizada = hb && hb.area && !opcoesArea.includes(hb.area);
+%>
+<div class="form-group">
+    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+        <label>Área</label>
+        <label id="lbl-area-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
+    </div>
+    <div style="display: flex; gap: 8px;">
+        <select name="area" id="areaSelect" style="flex: 1;" onchange="atualizarInterface();
+            const custom = this.value === 'Outras';
+            document.getElementById('input-area-perso').style.display = custom ? 'block' : 'none';
+            document.getElementById('lbl-area-perso').style.display = custom ? 'block' : 'none';
+        ">
+            <% opcoesArea.forEach(are => { %>
+                <option value="<%= are %>" <%= (hb && hb.area === are) ? 'selected' : '' %>><%= are %></option>
+            <% }) %>
+            <option value="Outras" <%= areaEhPersonalizada ? 'selected' : '' %>>Outras</option>
+        </select>
+        <input type="text" id="input-area-perso" name="area_personalizada" value="<%= areaEhPersonalizada ? hb.area : '' %>" style="flex: 1; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;" placeholder="Ex: Nuvem">
+    </div>
+</div>
                 <div class="form-group">
                     <label>Tamanho</label>
                     <input type="text" name="tamanho" value="<%= hb ? hb.tamanho : '' %>" placeholder="Ex: 9m">
@@ -280,17 +304,23 @@
                     const alcanceArmaEhPersonalizada = hb && hb.alcance && !opcoesAlcanceArma.includes(hb.alcance);
                 %>
                 <div class="form-group grp-arma" style="display: none;">
-                    <label>Alcance</label>
-                    <select name="alcance" id="alcanceArmaSelect" onchange="atualizarInterface()">
-                        <% opcoesAlcanceArma.forEach(alcA => { %>
-                            <option value="<%= alcA %>" <%= (hb && hb.alcance === alcA) ? 'selected' : '' %>><%= alcA %></option>
-                        <% }) %>
-                        <option value="Outros" <%= alcanceArmaEhPersonalizada ? 'selected' : '' %>>Outros</option>
-                    </select>
-                </div>
-                <div class="form-group grp-arma" id="containerAlcanceArmaPerso" style="display: <%= alcanceArmaEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Alcance Personalizado</label>
-                    <input type="text" name="alcanceArma_personalizada" value="<%= alcanceArmaEhPersonalizada ? hb.alcance : '' %>">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Alcance</label>
+                        <label id="lbl-alcanceArma-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= alcanceArmaEhPersonalizada ? 'block' : 'none' %>;">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="alcance" id="alcanceArmaSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outros';
+                            document.getElementById('input-alcanceArma-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-alcanceArma-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesAlcanceArma.forEach(alcA => { %>
+                                <option value="<%= alcA %>" <%= (hb && hb.alcance === alcA) ? 'selected' : '' %>><%= alcA %></option>
+                            <% }) %>
+                            <option value="Outros" <%= alcanceArmaEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                        </select>
+                        <input type="text" id="input-alcanceArma-perso" name="alcanceArma_personalizada" value="<%= alcanceArmaEhPersonalizada ? hb.alcance : '' %>" style="flex: 1; display: <%= alcanceArmaEhPersonalizada ? 'block' : 'none' %>;" placeholder="Personalizado">
+                    </div>
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Dano (Multiplicável)</label>
@@ -300,19 +330,28 @@
                     <label>Dano Secundário (Não Multiplicável)</label>
                     <input type="text" id="danoSecundario" name="danoSecundario" value="<%= hb ? hb.danoSecundario : '' %>" placeholder="Ex: 1d8 + 2">
                 </div>
+                <% 
+                    const tiposDano = ['Ácido', 'Corte', 'Eletricidade', 'Essência', 'Fogo', 'Frio', 'Impacto', 'Luz', 'Perfuração', 'Psíquico', 'Trevas'];
+                    const tipoDanoEhPersonalizado = hb && !tiposDano.includes(hb.tipoDano) && hb.tipoDano !== '';
+                %>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
-                    <label>Tipo de Dano</label>
-                    <select name="tipoDano" id="tpDSelect" onchange="atualizarInterface()">
-                        <% const tiposDano = ['Ácido', 'Corte', 'Eletricidade', 'Essência', 'Fogo', 'Frio', 'Impacto', 'Luz', 'Perfuração', 'Psíquico', 'Trevas']; %>
-                        <% tiposDano.forEach(tpD => { %>
-                            <option value="<%= tpD %>" <%= (hb && hb.tipoDano === tpD) ? 'selected' : '' %>><%= tpD %></option>
-                        <% }) %>
-                        <option value="Outros" <%= (hb && !tiposDano.includes(hb.tipoDano) && hb.tipoDano !== '') ? 'selected' : '' %>>Outros</option>
-                    </select>
-                </div>
-                <div class="form-group grp-arma grp-escudo" id="containerTipoDanoPerso" style="display: none;">
-                    <label>Tipo de Dano Personalizado</label>
-                    <input type="text" name="tipoDano_personalizado" value="<%= hb ? hb.tipoDano_personalizado : '' %>" placeholder="Ex: Mágico">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Tipo de Dano</label>
+                        <label id="lbl-tipoDano-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= tipoDanoEhPersonalizado ? 'block' : 'none' %>;">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="tipoDano" id="tpDSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outros';
+                            document.getElementById('input-tipoDano-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-tipoDano-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% tiposDano.forEach(tpD => { %>
+                                <option value="<%= tpD %>" <%= (hb && hb.tipoDano === tpD) ? 'selected' : '' %>><%= tpD %></option>
+                            <% }) %>
+                            <option value="Outros" <%= tipoDanoEhPersonalizado ? 'selected' : '' %>>Outros</option>
+                        </select>
+                        <input type="text" id="input-tipoDano-perso" name="tipoDano_personalizado" value="<%= hb ? hb.tipoDano_personalizado : '' %>" style="flex: 1; display: <%= tipoDanoEhPersonalizado ? 'block' : 'none' %>;" placeholder="Ex: Mágico">
+                    </div>
                 </div>
                 <div class="form-group grp-arma grp-escudo" style="display: none;">
                     <label>Soma Atributo?</label>
@@ -411,17 +450,23 @@
                     const tagEhPersonalizada = hb && hb.tag && !opcoesTag.includes(hb.tag);
                 %>
                 <div class="form-group">
-                    <label>Tag</label>
-                    <select name="tag" id="tagSelect" onchange="atualizarInterface()">
-                        <% opcoesTag.forEach(tg => { %>
-                            <option value="<%= tg %>" <%= (hb && hb.tag === tg) ? 'selected' : '' %>><%= tg %></option>
-                        <% }) %>
-                        <option value="Outros" <%= tagEhPersonalizada ? 'selected' : '' %>>Outros</option>
-                    </select>
-                </div>
-                <div class="form-group" id="containerTagPersonalizada" style="display: <%= tagEhPersonalizada ? 'block' : 'none' %>;">
-                    <label>Tag Personalizada</label>
-                    <input type="text" name="tag_personalizada" value="<%= tagEhPersonalizada ? hb.tag : '' %>" placeholder="Ex: Poder de Guerreiro">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Tag</label>
+                        <label id="lbl-tag-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= tagEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="tag" id="tagSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outros';
+                            document.getElementById('input-tag-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-tag-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesTag.forEach(tg => { %>
+                                <option value="<%= tg %>" <%= (hb && hb.tag === tg) ? 'selected' : '' %>><%= tg %></option>
+                            <% }) %>
+                            <option value="Outros" <%= tagEhPersonalizada ? 'selected' : '' %>>Outros</option>
+                        </select>
+                        <input type="text" id="input-tag-perso" name="tag_personalizada" value="<%= tagEhPersonalizada ? hb.tag : '' %>" style="flex: 1; display: <%= tagEhPersonalizada ? 'block' : 'none' %>;" placeholder="Ex: Poder de Guerreiro">
+                    </div>
                 </div>
             </div>
         </div>

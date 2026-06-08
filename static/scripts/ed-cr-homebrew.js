@@ -197,44 +197,56 @@ function atualizarInterface() {
     if (categoria === 'magias') {
         const areaSel = document.getElementById('areaSelect');
         const areaInput = document.querySelector('input[name="tamanho"]');
-        const areaPerso = document.getElementById('containerAreaPerso');
+        const areaPersoInput = document.getElementById('input-area-perso');
+        const areaPersoLbl = document.getElementById('lbl-area-perso');
         
         if (areaSel) {
-            areaInput.disabled = (areaSel.value === "Nenhuma");
-            areaInput.style.opacity = (areaSel.value === "Nenhuma") ? "0.5" : "1";
-            areaPerso.style.display = (areaSel.value === "Outras") ? "block" : "none";
+            if (areaInput) {
+                areaInput.disabled = (areaSel.value === "Nenhuma");
+                areaInput.style.opacity = (areaSel.value === "Nenhuma") ? "0.5" : "1";
+            }
+            const customArea = (areaSel.value === "Outras");
+            if (areaPersoInput) areaPersoInput.style.display = customArea ? "block" : "none";
+            if (areaPersoLbl) areaPersoLbl.style.display = customArea ? "block" : "none";
         }
 
         const durSel = document.getElementById('duracaoSelect');
-        const durPerso = document.getElementById('containerDuracaoPerso');
-        if (durSel && durPerso) {
-            durPerso.style.display = (durSel.value === "Outras") ? "block" : "none";
+        const durPersoInput = document.getElementById('input-duracao-perso');
+        const durPersoLbl = document.getElementById('lbl-duracao-perso');
+        if (durSel) {
+            const customDur = (durSel.value === "Outras");
+            if (durPersoInput) durPersoInput.style.display = customDur ? "block" : "none";
+            if (durPersoLbl) durPersoLbl.style.display = customDur ? "block" : "none";
         }
 
         const alcSel = document.getElementById('alcanceSelect');
-        const alcPerso = document.getElementById('containerAlcancePerso');
-        if (alcSel && alcPerso) {
-            alcPerso.style.display = (alcSel.value === "Outros") ? "block" : "none";
+        const alcPersoInput = document.getElementById('input-alcance-perso');
+        const alcPersoLbl = document.getElementById('lbl-alcance-perso');
+        if (alcSel) {
+            const customAlc = (alcSel.value === "Outros");
+            if (alcPersoInput) alcPersoInput.style.display = customAlc ? "block" : "none";
+            if (alcPersoLbl) alcPersoLbl.style.display = customAlc ? "block" : "none";
         }
 
         const exeSel = document.getElementById('execucaoSelect');
-        const exePerso = document.getElementById('containerExecucaoPerso');
-        if (exeSel && exePerso) {
-            exePerso.style.display = (exeSel.value === "Outras") ? "block" : "none";
+        const exePersoInput = document.getElementById('input-execucao-perso');
+        const exePersoLbl = document.getElementById('lbl-execucao-perso');
+        if (exeSel) {
+            const customExe = (exeSel.value === "Outras");
+            if (exePersoInput) exePersoInput.style.display = customExe ? "block" : "none";
+            if (exePersoLbl) exePersoLbl.style.display = customExe ? "block" : "none";
         }
 
         const resSel = document.getElementById('resistenciaSelect');
         const resCont = document.getElementById('containerTipoResistencia');
         if (resSel && resCont) {
-            const inner = resCont.querySelector('select');
+            const selectDentro = resCont.querySelector('select');
             if (resSel.value === 'Nenhuma') {
-                inner.disabled = true;
-                inner.options[0].innerText = "Sem Resistência";
-                resCont.style.opacity = '0.5';
+                resCont.style.display = 'none';
+                if (selectDentro) selectDentro.disabled = true;
             } else {
-                inner.disabled = false;
-                inner.options[0].innerText = "Parcial";
-                resCont.style.opacity = '1';
+                resCont.style.display = 'block';
+                if (selectDentro) selectDentro.disabled = false;
             }
         }
     }

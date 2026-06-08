@@ -269,16 +269,16 @@ app.post('/login-google', async (req, res) => {
         // =============================================================
         // TRAVA DE ACESSO BETA
         // =============================================================
-        // const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
-        //const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
+        const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
+        const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
 
-        //if (!eApoiadorTier3 && !eBetaTester) {
-        //    console.warn(`[ACESSO NEGADO] Usuário ${email} sem permissão.`);
-        //    return res.status(403).json({ 
-        //        status: "erro", 
-        //        mensagem: "Acesso restrito. No momento, apenas Apoiadores do tier 3 e Beta Testers podem acessar." 
-        //    });
-        //}
+        if (!eApoiadorTier3 && !eBetaTester) {
+            console.warn(`[ACESSO NEGADO] Usuário ${email} sem permissão.`);
+            return res.status(403).json({ 
+                status: "erro", 
+                mensagem: "Acesso restrito. No momento, apenas Apoiadores do tier 3 e Beta Testers podem acessar." 
+            });
+        }
         // =============================================================
 
         if (doc.exists) {

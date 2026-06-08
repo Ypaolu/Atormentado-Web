@@ -798,6 +798,167 @@
                 </div> <% } %>
             </div>
 
+            <div id="aba-magias" class="tab-content-dir">
+                <% 
+                    let mags = personagem.magia || {};
+                    let nomesMags = Object.keys(mags).filter(k => k !== 'atributoChaveInfo');
+
+                    nomesMags.sort((a, b) => {
+                        let posA = mags[a].posicao !== undefined ? mags[a].posicao : 9999;
+                        let posB = mags[b].posicao !== undefined ? mags[b].posicao : 9999;
+                        if (posA !== posB) return posA - posB;
+                        return a.localeCompare(b, 'pt-BR');
+                    });
+
+                    let attrChaveInfo = mags.atributoChaveInfo || {};
+                    let attrChaveAtual = attrChaveInfo.atributoChave || 'Inteligência';
+                    let bonusExtraMagia = parseInt(attrChaveInfo.bonusExtra) || 0;
+                %>
+                
+                <script>
+                    window.magiasData = <%- JSON.stringify(mags) %>;
+                </script>
+
+                <div class="cd-magias-top">
+                    <div style="display: flex; gap: 15px; align-items: center;">
+                        <div>
+                            <label>Atributo-chave</label>
+                            <select id="sel-magia-attr" onchange="atualizarCDMagia()">
+                                <% ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'].forEach(a => { %>
+                                    <option value="<%= a %>" <%= attrChaveAtual === a ? 'selected' : '' %>><%= a %></option>
+                                <% }) %>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Bônus Extra</label>
+                            <input type="number" id="in-magia-bonus" value="<%= bonusExtraMagia %>" onchange="atualizarCDMagia()">
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span>CD =</span>
+                        <span id="span-magia-cd">10</span>
+                    </div>
+                </div>
+
+                <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                    <div class="hb-search-bar" style="flex: 1;">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="buscaMagias" placeholder="Pesquisar Magia..." onkeyup="filtrarMagias()">
+                    </div>
+                    <button onclick="criarMagia()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-family: inherit; font-weight: bold; white-space: nowrap;">
+                        Adicionar
+                    </button>
+                </div>
+
+                <% if (nomesMags.length === 0) { %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 10px; display: block;">Nenhuma magia cadastrada.</span>
+                <% } else { %>
+                    <div id="lista-magias-container" style="display: flex; flex-direction: column; width: 100%;">
+                        <% nomesMags.forEach((nome, indexDaTela) => { 
+                            let infoMag = mags[nome] || {};
+                        %>
+                            <div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>" data-posicao="<%= indexDaTela %>">
+                                
+                                <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                    
+                                    <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+                                        <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                        <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
+                                            <%= infoMag.escola || '' %> <%= infoMag.circulo || '' %> <%= infoMag.classificacao || '' %>
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
+                                </div>
+
+                                <% 
+                                    let d1 = infoMag.dano1 || infoMag.dano;
+                                    let d2 = infoMag.dano2;
+                                    let d3 = infoMag.dano3;
+                                    if (d1 || d2 || d3) { 
+                                %>
+                                    <div style="display: flex; justify-content: space-between; gap: 10px; padding-top: 10px; flex-wrap: wrap;">
+                                        <% if (d1) { %>
+                                            <button class="btn-dano-magia" onclick="rolarDanoMagia('<%= nome.replace(/'/g, "\\'") %>', '<%= d1 %>')" style="background: #222; border: 1px solid #890000; color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: inherit; transition: background 0.2s;">
+                                                <i class="fa-solid fa-dice-d20" style="color: #ff4d4d; font-size: 1.1rem;"></i> <%= d1 %>
+                                            </button>
+                                        <% } %>
+                                        <% if (d2) { %>
+                                            <button class="btn-dano-magia" onclick="rolarDanoMagia('<%= nome.replace(/'/g, "\\'") %>', '<%= d2 %>')" style="background: #222; border: 1px solid #890000; color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: inherit; transition: background 0.2s;">
+                                                <i class="fa-solid fa-dice-d20" style="color: #ff4d4d; font-size: 1.1rem;"></i> <%= d2 %>
+                                            </button>
+                                        <% } %>
+                                        <% if (d3) { %>
+                                            <button class="btn-dano-magia" onclick="rolarDanoMagia('<%= nome.replace(/'/g, "\\'") %>', '<%= d3 %>')" style="background: #222; border: 1px solid #890000; color: #fff; padding: 6px 12px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: inherit; transition: background 0.2s;">
+                                                <i class="fa-solid fa-dice-d20" style="color: #ff4d4d; font-size: 1.1rem;"></i> <%= d3 %>
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                <% } %>
+
+                                <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
+                                    
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 15px; margin-bottom: 15px; font-size: 0.85rem; color: #ccc; padding: 12px; border-radius: 4px;">
+                                        <% if (infoMag.execucao) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Execução:</strong> <%= infoMag.execucao %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.alcance) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= infoMag.alcance %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.alvo) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alvo:</strong> <%= infoMag.alvo %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.area && infoMag.area !== 'Nenhuma') { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Área:</strong> <%= infoMag.area %> <%= infoMag.tamanho ? '('+infoMag.tamanho+')' : '' %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.duracao) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Duração:</strong> <%= infoMag.duracao %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.resistencia && infoMag.resistencia !== 'Nenhuma') { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Resistência:</strong> <%= infoMag.resistencia %> <%= infoMag.resistenciaQntd ? infoMag.resistenciaQntd : '' %></div>
+                                        <% } %>
+
+                                        <% if (infoMag.efeito) { %>
+                                            <div style="grid-column: span 2;"><strong style="color: #ff4d4d; margin-right: 5px;">Efeito:</strong> <%= infoMag.efeito %></div>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="texto-desc-hab" style="margin-bottom: 15px;"><%- infoMag.descricao || 'Sem descrição.' %></div>
+                                    
+                                    <% if (infoMag.aprimoramentos && infoMag.aprimoramentos.length > 0) { %>
+                                        <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
+                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                <% infoMag.aprimoramentos.forEach(ap => { %>
+                                                    <div style="background: #1a1a1a; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000; font-size: 0.85rem; color: #ddd; line-height: 1.4;">
+                                                        <strong style="color: #ff4d4d; margin-right: 5px;"><%= ap.custo %>:</strong> <%- ap.descricao %>
+                                                    </div>
+                                                <% }) %>
+                                            </div>
+                                        </div>
+                                    <% } %>
+
+                                    <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 20px;">
+                                        <button class="btn-editar-item" onclick="editarMagia('<%= nome.replace(/'/g, "\\'") %>')">
+                                            Editar
+                                        </button>
+                                        <button class="btn-excluir-item" onclick="excluirMagia('<%= nome.replace(/'/g, "\\'") %>')">
+                                            Excluir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div> 
+                <% } %>
+            </div>
+
             <div id="aba-infos" class="tab-content-dir">
                 <div class="info-rich-group">
                     <label>HISTÓRIA</label>

@@ -50,7 +50,29 @@
     </div>
 
     <div class="hb-list" id="listaHomebrews">
-        <% if (homebrews && homebrews.length > 0) { %>
+        <% 
+            if (homebrews && homebrews.length > 0) { 
+                const ordemCategorias = {
+                    'racas': 1,
+                    'classes': 2,
+                    'divindades': 3,
+                    'origens': 4,
+                    'habilidades': 5,
+                    'magias': 6,
+                    'itens': 7
+                };
+
+                homebrews.sort((a, b) => {
+                    const ordemA = ordemCategorias[a.categoria_origem] || 99;
+                    const ordemB = ordemCategorias[b.categoria_origem] || 99;
+
+                    if (ordemA !== ordemB) {
+                        return ordemA - ordemB;
+                    }
+                    
+                    return a.nome.localeCompare(b.nome, 'pt-BR');
+                });
+        %>
             <% homebrews.forEach(function(hb) { %>
                 <div class="hb-card">
                     <div class="hb-card-header" onclick="toggleCard(this)">
