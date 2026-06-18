@@ -1296,6 +1296,22 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 	}
 });
 
+app.post('/api/personagem/:id/rolagem', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const pacoteRolagem = req.body;
+
+        await db.collection('personagens').doc(persoId).update({
+            historico: FieldValue.arrayUnion(pacoteRolagem)
+        });
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao salvar rolagem no histórico do personagem:", error);
+        res.status(500).json({ erro: "Erro ao salvar rolagem no personagem." });
+    }
+});
+
 app.delete('/api/personagem/:id/excluir', async (req, res) => {
     try {
         const persoId = req.params.id;
@@ -1364,7 +1380,8 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'resistencias', 'tamanho', 'imunidades',
             'atributos.força', 'atributos.destreza', 'atributos.constituição',
             'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma',
-            'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao'
+            'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
+            'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 'magia.atributoChaveInfo.modificador'
         ];
         const updates = {};
 

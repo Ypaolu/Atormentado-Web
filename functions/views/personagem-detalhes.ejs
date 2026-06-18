@@ -652,6 +652,8 @@
                             let alcance = atk.alcance || '-';
                             let proposito = atk.proposito || '';
 
+                            let modoAtaque = atk.modoAtaque || 'Normal';
+
                             let pericia = atk.periciaDiferente;
                             if (!pericia) {
                                 pericia = (proposito === 'Corpo a Corpo') ? 'Luta' : 'Pontaria';
@@ -677,27 +679,55 @@
                                     <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1;">
                                         <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
                                         <span style="color: #aaa; font-size: 0.75rem;">
-                                            Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %> | Crítico: <%= margemAmeaca %>/<%= multiplicador %>
+                                            <% if (modoAtaque === 'Apenas Teste') { %>
+                                                Bônus no teste: <%= parseInt(bonus) >= 0 ? '+' + bonus : bonus %>
+                                            <% } else if (modoAtaque === 'Apenas Dano') { %>
+                                                Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %>
+                                            <% } else { %>
+                                                Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %> | Crítico: <%= margemAmeaca %>/<%= multiplicador %>
+                                            <% } %>
                                         </span>
                                     </div>
                                     
-                                    <button class="p-dice-btn" onclick="event.stopPropagation(); rolarAtaqueCompleto('<%= nome.replace(/'/g, "\\'") %>', '<%= pericia %>', '<%= bonus %>', '<%= dano %>', '<%= danoSecundario %>', '<%= somaAtributo %>', '<%= margemAmeaca %>', '<%= multiplicador %>')" style="font-size: 1.2rem; margin-right: 5px;" title="Rolar Ataque">
+                                    <button class="p-dice-btn" 
+                                        onclick="event.stopPropagation(); 
+                                        rolarAtaqueCompleto(
+                                            '<%= nome.replace(/'/g, "\\'") %>', 
+                                            '<%= pericia %>', 
+                                            '<%= bonus %>', 
+                                            '<%= dano %>', 
+                                            '<%= danoSecundario %>', 
+                                            '<%= somaAtributo %>', 
+                                            '<%= margemAmeaca %>', 
+                                            '<%= multiplicador %>', 
+                                            '<%= modoAtaque %>'
+                                        )" 
+                                        style="font-size: 1.2rem; margin-right: 5px;" title="Rolar Ataque">
                                         <i class="fa-solid fa-dice-d20"></i>
                                     </button>
                                 </div>
 
                                 <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.85rem; border-top: 1px dashed #890000; padding-top: 12px;">
                                     <div style="display: flex; flex-direction: column; gap: 8px;">
-                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Bônus:</strong> <%= bonus %></div>
-                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo do Dano:</strong> <%= tipoDano %></div>
-                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= alcance %></div>
-                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Perícia:</strong> <%= pericia %></div>
-                                        <div><strong style="color: #ff4d4d; margin-right: 5px;">Soma:</strong> <%= somaAtributo %></div>
+                                        <% if (modoAtaque === 'Apenas Teste') { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Bônus:</strong> <%= bonus %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Perícia:</strong> <%= pericia %></div>
+                                        <% } else if (modoAtaque === 'Apenas Dano') { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= alcance %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo do Dano:</strong> <%= tipoDano %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Soma:</strong> <%= somaAtributo %></div>
+                                        <% } else { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Bônus:</strong> <%= bonus %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo do Dano:</strong> <%= tipoDano %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= alcance %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Perícia:</strong> <%= pericia %></div>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Soma:</strong> <%= somaAtributo %></div>
+                                        <% } %>
                                     </div>
 
                                     <% if (atk.isExtra) { %>
                                         <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
-                                            <button class="btn-editar-item" onclick="editarAtaque('<%= nome.replace(/'/g, "\\'") %>', '<%= dano %>', '<%= danoSecundario %>', '<%= margemAmeaca %>', '<%= multiplicador %>', '<%= bonus %>', '<%= tipoDano %>', '<%= alcance %>', '<%= proposito %>', '<%= pericia %>', '<%= somaAtributo %>')">
+                                            <button class="btn-editar-item" onclick="editarAtaque('<%= nome.replace(/'/g, "\\'") %>', '<%= dano %>', '<%= danoSecundario %>', '<%= margemAmeaca %>', '<%= multiplicador %>', '<%= bonus %>', '<%= tipoDano %>', '<%= alcance %>', '<%= proposito %>', '<%= pericia %>', '<%= somaAtributo %>', '<%= modoAtaque %>')">
                                                 Editar
                                             </button>
                                             <button class="btn-excluir-item" onclick="excluirAtaque('<%= nome.replace(/'/g, "\\'") %>')">
@@ -831,7 +861,9 @@
                         </div>
                         <div>
                             <label>Bônus Extra</label>
-                            <input type="number" id="in-magia-bonus" value="<%= bonusExtraMagia %>" onchange="atualizarCDMagia()">
+                            <input type="number" id="in-magia-bonus" value="<%= bonusExtraMagia %>" 
+                                onchange="atualizarCDMagia()" 
+                                onkeydown="if(event.key === 'Enter') this.blur()">
                         </div>
                     </div>
                     <div style="text-align: right;">
@@ -949,6 +981,202 @@
                                             Editar
                                         </button>
                                         <button class="btn-excluir-item" onclick="excluirMagia('<%= nome.replace(/'/g, "\\'") %>')">
+                                            Excluir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div> 
+                <% } %>
+            </div>
+
+            <div id="aba-inventario" class="tab-content-dir">
+                <% 
+                    let tib = (personagem.inventario && personagem.inventario.tibares) ? personagem.inventario.tibares : 0;
+                    let carga = personagem.carga || {};
+                    let invOrig = personagem.inventario.itens || {};
+                    
+                    let todosItens = [];
+                    let dictItens = {};
+
+                    Object.keys(invOrig).forEach(categoriaKey => {
+                        if (categoriaKey === 'ataquesExtras') return;
+                        let itensDaCategoria = invOrig[categoriaKey];
+                        
+                        if (Array.isArray(itensDaCategoria)) {
+                            itensDaCategoria.forEach(item => {
+                                if(item && item.nome) {
+                                    todosItens.push(item);
+                                    dictItens[item.nome] = item;
+                                }
+                            });
+                        } 
+                        else if (typeof itensDaCategoria === 'object' && itensDaCategoria !== null) {
+                            Object.values(itensDaCategoria).forEach(item => {
+                                if(item && item.nome) {
+                                    todosItens.push(item);
+                                    dictItens[item.nome] = item;
+                                }
+                            });
+                        }
+                    });
+
+                    const pesoCategoria = {
+                        'Armas': 1, 'armas': 1,
+                        'Armaduras': 2, 'armaduras': 2,
+                        'Escudos': 3, 'escudos': 3,
+                        'Munições': 4, 'munições': 4,
+                        'Acessórios': 5, 'acessórios': 5,
+                        'Gerais': 6, 'gerais': 6
+                    };
+
+                    const pesoGerais = {
+                        'Equipamentos de Aventura': 1, 'Ferramentas': 2, 'Vestuários': 3, 
+                        'Esotéricos': 4, 'Alquímicos': 5, 'Aparatos': 6, 
+                        'Alimentações': 7, 'Animais': 8, 'Veículos': 9
+                    };
+
+                    todosItens.sort((a, b) => {
+                        let tipoA = a.tipo || a.categoria || 'Gerais';
+                        let tipoB = b.tipo || b.categoria || 'Gerais';
+
+                        let catA = pesoCategoria[tipoA] || 99;
+                        let catB = pesoCategoria[tipoB] || 99;
+
+                        if (catA !== catB) return catA - catB;
+
+                        if ((tipoA === 'Gerais' || tipoA === 'gerais') && (tipoB === 'Gerais' || tipoB === 'gerais')) {
+                            let subA = pesoGerais[a.categoriaItem || a.categoria] || 99;
+                            let subB = pesoGerais[b.categoriaItem || b.categoria] || 99;
+                            if (subA !== subB) return subA - subB;
+                        }
+
+                        let nomeA = a.nome || '';
+                        let nomeB = b.nome || '';
+                        return nomeA.localeCompare(nomeB, 'pt-BR');
+                    });
+                %>
+                
+                <script>
+                    window.inventarioData = <%- JSON.stringify(dictItens) %>;
+                </script>
+
+                <div class="inventario-top">
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label>Tibares</label>
+                        <input type="text" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label>Carga Extra</label>
+                        <input type="number" id="inv-carga-extra" value="<%= carga.cargaExtra || 0 %>" onchange="atualizarTibaresCargaMax()">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label>Carga Atual</label>
+                        <input type="text" id="inv-carga-atual" value="<%= carga.cargaAtual || 0 %>" readonly>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                        <label>Carga Máxima</label>
+                        <input type="text" id="inv-carga-maxima" value="<%= carga.cargaMaxima || 0 %>" readonly>
+                    </div>
+                </div>
+
+                <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 15px;">
+                    <div class="hb-search-bar" style="flex: 1;">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="buscaItens" placeholder="Pesquisar Itens..." onkeyup="filtrarEquipamentos()">
+                    </div>
+                    <button onclick="criarEquipamento()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; white-space: nowrap;">
+                        Adicionar
+                    </button>
+                </div>
+
+                <% if (todosItens.length === 0) { %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 10px; display: block;">Nenhum Equipamento Encontrado.</span>
+                <% } else { %>
+                    <div id="lista-itens-container" style="display: flex; flex-direction: column; width: 100%; margin-top: 15px;">
+                        <% todosItens.forEach((infoItem) => { 
+                            let nome = infoItem.nome || 'Item Desconhecido';
+                            let tipoPrincipal = infoItem.tipo || infoItem.categoria || 'Gerais';
+                            let subtipo = infoItem.categoriaItem || infoItem.categoria || tipoPrincipal;
+                        %>
+                            <div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>">
+                                
+                                <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                    <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+                                        <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                        <span style="color: #890000; font-size: 0.75rem; font-weight: bold;"><%= subtipo %></span>
+                                        
+                                        <% if (tipoPrincipal === 'Armas' || tipoPrincipal === 'armas') { %>
+                                            <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
+                                                Dano: <%= infoItem.dano || '-' %> <%= infoItem.danoSecundario ? '+ ' + infoItem.danoSecundario : '' %> | Crítico: <%= infoItem.margemAmeaca || '20' %>/<%= infoItem.multiplicador || 'x2' %>
+                                            </span>
+                                            <label style="font-size: 0.75rem; color: #ccc;">
+                                                <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> onclick="event.stopPropagation(); alternarEquipamento('<%= nome %>')"> Equipado
+                                            </label>
+
+                                        <% } else if (tipoPrincipal === 'Armaduras' || tipoPrincipal === 'Escudos' || tipoPrincipal === 'armaduras' || tipoPrincipal === 'escudos') { %>
+                                            <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
+                                                Bônus na Defesa: <%= infoItem.bonusDefesa || '0' %> | Penalidade de Armadura: <%= infoItem.penalidadeArmadura || '0' %>
+                                            </span>
+                                            <label style="font-size: 0.75rem; color: #ccc;">
+                                                <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> onclick="event.stopPropagation(); alternarEquipamento('<%= nome %>')"> Equipado
+                                            </label>
+
+                                        <% } else { %>
+                                            <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
+                                                Espaços: <%= infoItem.espaco || '0' %> <% if (infoItem.quantidade) { %>| Qtd: <%= infoItem.quantidade %><% } %>
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                    
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
+                                </div>
+
+                                <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
+                                    
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 15px; margin-bottom: 15px; font-size: 0.85rem; color: #ccc; padding: 12px; border-radius: 4px; background: #1a1a1a;">
+                                        <% if (infoItem.alcance) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= infoItem.alcance %></div>
+                                        <% } %>
+                                        <% if (infoItem.tipoDano) { %>
+                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo de Dano:</strong> <%= infoItem.tipoDano %></div>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="texto-desc-hab" style="margin-bottom: 15px;"><%- infoItem.descricao || 'Sem descrição.' %></div>
+                                    
+                                    <% if (infoItem.melhorias && infoItem.melhorias.length > 0) { %>
+                                        <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
+                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                <% infoItem.melhorias.forEach(ml => { %>
+                                                    <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000; font-size: 0.85rem; color: #ddd;">
+                                                        <strong style="color: #ff4d4d; margin-right: 5px;"><%= ml.custo || 'Melhoria' %>:</strong> <%- ml.descricao %>
+                                                    </div>
+                                                <% }) %>
+                                            </div>
+                                        </div>
+                                    <% } %>
+
+                                    <% if (infoItem.encantamentos && infoItem.encantamentos.length > 0) { %>
+                                        <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
+                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                <% infoItem.encantamentos.forEach(ec => { %>
+                                                    <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #004489; font-size: 0.85rem; color: #ddd;">
+                                                        <strong style="color: #4da6ff; margin-right: 5px;"><%= ec.custo || 'Encantamento' %>:</strong> <%- ec.descricao %>
+                                                    </div>
+                                                <% }) %>
+                                            </div>
+                                        </div>
+                                    <% } %>
+
+                                    <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 20px;">
+                                        <button class="btn-editar-item" onclick="editarEquipamento('<%= nome.replace(/'/g, "\\'") %>')">
+                                            Editar
+                                        </button>
+                                        <button class="btn-excluir-item" onclick="excluirEquipamento('<%= nome.replace(/'/g, "\\'") %>')">
                                             Excluir
                                         </button>
                                     </div>

@@ -151,28 +151,28 @@
                     <input type="text" name="alvo" value="<%= hb ? hb.alvo : '' %>" placeholder="Ex: 1 criatura">
                 </div>
                 <% 
-    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
-    const areaEhPersonalizada = hb && hb.area && !opcoesArea.includes(hb.area);
-%>
-<div class="form-group">
-    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-        <label>Área</label>
-        <label id="lbl-area-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
-    </div>
-    <div style="display: flex; gap: 8px;">
-        <select name="area" id="areaSelect" style="flex: 1;" onchange="atualizarInterface();
-            const custom = this.value === 'Outras';
-            document.getElementById('input-area-perso').style.display = custom ? 'block' : 'none';
-            document.getElementById('lbl-area-perso').style.display = custom ? 'block' : 'none';
-        ">
-            <% opcoesArea.forEach(are => { %>
-                <option value="<%= are %>" <%= (hb && hb.area === are) ? 'selected' : '' %>><%= are %></option>
-            <% }) %>
-            <option value="Outras" <%= areaEhPersonalizada ? 'selected' : '' %>>Outras</option>
-        </select>
-        <input type="text" id="input-area-perso" name="area_personalizada" value="<%= areaEhPersonalizada ? hb.area : '' %>" style="flex: 1; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;" placeholder="Ex: Nuvem">
-    </div>
-</div>
+                    const opcoesArea = ['Nenhuma', 'Linha', 'Cilindro', 'Cone', 'Esfera', 'Quadrado'];
+                    const areaEhPersonalizada = hb && hb.area && !opcoesArea.includes(hb.area);
+                %>
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                        <label>Área</label>
+                        <label id="lbl-area-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;">Personalizada</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select name="area" id="areaSelect" style="flex: 1;" onchange="atualizarInterface();
+                            const custom = this.value === 'Outras';
+                            document.getElementById('input-area-perso').style.display = custom ? 'block' : 'none';
+                            document.getElementById('lbl-area-perso').style.display = custom ? 'block' : 'none';
+                        ">
+                            <% opcoesArea.forEach(are => { %>
+                                <option value="<%= are %>" <%= (hb && hb.area === are) ? 'selected' : '' %>><%= are %></option>
+                            <% }) %>
+                            <option value="Outras" <%= areaEhPersonalizada ? 'selected' : '' %>>Outras</option>
+                        </select>
+                        <input type="text" id="input-area-perso" name="area_personalizada" value="<%= areaEhPersonalizada ? hb.area : '' %>" style="flex: 1; display: <%= areaEhPersonalizada ? 'block' : 'none' %>;" placeholder="Ex: Nuvem">
+                    </div>
+                </div>
                 <div class="form-group">
                     <label>Tamanho</label>
                     <input type="text" name="tamanho" value="<%= hb ? hb.tamanho : '' %>" placeholder="Ex: 9m">

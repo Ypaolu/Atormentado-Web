@@ -302,27 +302,7 @@ window.rolarAtributo = async function(nomeExibicao, attrKey) {
         }
     });
 
-    if (campId && campId.trim() !== '') {
-        const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
-        
-        const pacote = {
-            nome: `Teste de ${nomeExibicao}`,
-            personagem: persoNome,
-            detalhes: `${detalheText}`,
-            timestamp: dataStr
-        };
-
-        try {
-            await fetch(`/api/campanha/${campId}/rolagem`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pacote)
-            });
-        } catch (error) {
-            console.error("Erro ao mandar rolagem pro histórico:", error);
-        }
-    }
+    await registrarRolagemHistorico(`Teste de ${nomeExibicao}`, detalheText);
 };
 
 const listaTamanhos = ['Médio', 'Minúsculo', 'Pequeno', 'Grande', 'Enorme', 'Colossal'];
@@ -583,27 +563,7 @@ async function rolarTestePericia(nomePericia, totalEstatico) {
         }
     });
 
-    if (campId && campId.trim() !== '') {
-        const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
-        
-        const pacote = {
-            nome: `Teste de ${nomePericia}`,
-            personagem: persoNome,
-            detalhes: `${d20} ${sinal} ${totalReal} = ${resultado}`,
-            timestamp: dataStr
-        };
-
-        try {
-            await fetch(`/api/campanha/${campId}/rolagem`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pacote)
-            });
-        } catch (error) {
-            console.error("Erro ao registrar rolagem:", error);
-        }
-    }
+    await registrarRolagemHistorico(`Teste de ${nomePericia}`, `${d20} ${sinal} ${totalReal} = ${resultado}`);
 }
 
 function abrirInfoCondicao(nome, descricao) {
@@ -863,7 +823,7 @@ function salvarNovaOrdem(atualizacoes) {
     });
 }
 
-window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, danoBase, danoSecundario, atributoRef, margemAmeacaStr, multiplicadorStr) {
+window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, danoBase, danoSecundario, atributoRef, margemAmeacaStr, multiplicadorStr, modoAtaque) {
     
     let safePericiaId = 'total-' + pericia.replace(/[\*\+]/g, '').toUpperCase();
     let elPericia = document.getElementById(safePericiaId);
@@ -882,28 +842,6 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
     if (atributoKey !== 'nenhum' && mapAttrId[atributoKey]) {
         let elAttr = document.getElementById(mapAttrId[atributoKey]);
         bonusAtributoDano = elAttr ? parseInt(elAttr.innerText) || 0 : 0;
-    }
-
-    let d20 = Math.floor(Math.random() * 20) + 1;
-    let totalAcerto = d20 + bonusPericia + bonusItem;
-    
-    let margem = parseInt(margemAmeacaStr) || 20;
-    let isCrit = d20 >= margem;
-    let isFumble = d20 === 1;
-
-    let mult = parseInt(multiplicadorStr.replace(/\D/g, '')) || 2;
-    let expressaoDano = danoBase;
-    
-    if (isCrit) {
-        expressaoDano = Array(mult).fill(danoBase).join(' + ');
-    }
-    
-    if (danoSecundario && danoSecundario.trim() !== '' && danoSecundario.trim() !== '-') {
-        expressaoDano += ' + ' + danoSecundario;
-    }
-    
-    if (bonusAtributoDano !== 0) {
-        expressaoDano += (bonusAtributoDano > 0 ? ' + ' : ' ') + bonusAtributoDano;
     }
 
     function rolarStringDano(expr) {
@@ -927,8 +865,12 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
                 soma += r;
                 rolagens.push(r);
             }
+            
             mathExpr = mathExpr.replace(original, soma);
-            textoVisual = textoVisual.replace(original, `<span style="color:#aaa;">${soma}</span>`);
+            
+            let visualStr = rolagens.join('+');
+            textoVisual = textoVisual.replace(original, `<span style="color:#aaa;">${visualStr}</span>`);
+            
             regex.lastIndex = 0;
         }
         
@@ -941,30 +883,67 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
         return { total: total, texto: textoVisual };
     }
 
-    let resultDano = rolarStringDano(expressaoDano);
+    let isTeste = modoAtaque === 'Normal' || modoAtaque === 'Apenas Teste';
+    let isDano = modoAtaque === 'Normal' || modoAtaque === 'Apenas Dano';
 
-    let corAcerto = '#fff';
-    let tituloCrit = '';
-    
-    if (isCrit) {
-        corAcerto = '#2bff00';
-    } else if (isFumble) {
-        corAcerto = '#ff4d4d';
+    let htmlSwal = '';
+    let stringHistorico = '';
+    let isCrit = false;
+
+    if (isTeste) {
+        let d20 = Math.floor(Math.random() * 20) + 1;
+        let totalAcerto = d20 + bonusPericia + bonusItem;
+        
+        let margem = parseInt(margemAmeacaStr) || 20;
+        isCrit = d20 >= margem;
+        let isFumble = d20 === 1;
+
+        let corAcerto = '#fff';
+        if (isCrit) corAcerto = '#2bff00';
+        else if (isFumble) corAcerto = '#ff4d4d';
+
+        htmlSwal += `
+            <div style="font-size: 1.2rem; color: #ccc;">Teste de Ataque: <strong style="font-size: 1.5rem; color: ${corAcerto};">${totalAcerto}</strong></div>
+            <div style="font-size: 0.85rem; color: #888; margin-bottom: ${isDano ? '15px' : '0'};">${d20} + ${bonusPericia} + ${bonusItem}</div>
+        `;
+        stringHistorico += `Teste: ${d20} + ${bonusPericia} + ${bonusItem} = ${totalAcerto}`;
     }
 
-    let htmlAcerto = `
-        <div style="font-size: 1.2rem; color: #ccc;">Teste de Ataque: <strong style="font-size: 1.5rem; color: ${corAcerto};">${totalAcerto}</strong></div>
-        <div style="font-size: 0.85rem; color: #888; margin-bottom: 15px;">${d20} + ${bonusPericia} + ${bonusItem}</div>
+    if (isDano) {
+        let mult = parseInt(multiplicadorStr.replace(/\D/g, '')) || 2;
+        let expressaoDano = danoBase;
         
-        <hr style="border: 1px dashed #333; margin: 10px 0;">
+        if (isCrit && isTeste) {
+            expressaoDano = Array(mult).fill(danoBase).join(' + ');
+        }
         
-        <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.5rem;">${resultDano.total}</strong></div>
-        <div style="font-size: 0.85rem; color: #888;">${resultDano.texto}</div>
-    `;
+        if (danoSecundario && danoSecundario.trim() !== '' && danoSecundario.trim() !== '-') {
+            expressaoDano += ' + ' + danoSecundario;
+        }
+        
+        if (bonusAtributoDano !== 0) {
+            expressaoDano += (bonusAtributoDano > 0 ? ' + ' : ' ') + bonusAtributoDano;
+        }
+
+        let resultDano = rolarStringDano(expressaoDano);
+
+        if (isTeste) {
+            htmlSwal += `<hr style="border: 1px dashed #333; margin: 10px 0;">`;
+            stringHistorico += ` | `;
+        }
+
+        htmlSwal += `
+            <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.5rem; color: #ffffff;">${resultDano.total}</strong></div>
+            <div style="font-size: 0.85rem; color: #888;">${resultDano.texto}</div>
+        `;
+        
+        let textoDanoChat = resultDano.texto.replace(/<[^>]*>?/gm, '');
+        stringHistorico += `Dano: ${textoDanoChat} = ${resultDano.total}`;
+    }
 
     Swal.fire({
         title: nomeAtaque,
-        html: htmlAcerto,
+        html: htmlSwal,
         background: '#111',
         color: '#fff',
         position: 'bottom-end',
@@ -978,32 +957,8 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
         }
     });
 
-    const campId = document.getElementById('hidden-campanha-id')?.value;
-    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
-    
-    if (campId && campId.trim() !== '') {
-        const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
-        
-        let textoDanoChat = resultDano.texto.replace(/<[^>]*>?/gm, '');
-
-        const pacote = {
-            nome: `${nomeAtaque}`,
-            personagem: persoNome,
-            detalhes: `Teste: ${d20} + ${bonusPericia} + ${bonusItem} = ${totalAcerto} | Dano: ${textoDanoChat} = ${resultDano.total}`,
-            timestamp: dataStr
-        };
-
-        try {
-            await fetch(`/api/campanha/${campId}/rolagem`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pacote)
-            });
-        } catch (error) {
-            console.error("Erro ao registrar ataque:", error);
-        }
-    }
+    let sufixo = modoAtaque === 'Apenas Teste' ? ' (Teste)' : modoAtaque === 'Apenas Dano' ? ' (Dano)' : '';
+    await registrarRolagemHistorico(`${nomeAtaque}${sufixo}`, stringHistorico);
 };
 
 function filtrarAtaques() {
@@ -1218,29 +1173,7 @@ window.rolarDanoMagia = async function(nomeMagia, expressaoDano) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
     const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
 
-    if (campId && campId.trim() !== '') {
-        const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
-        
-        let textoDanoChat = resultDano.texto.replace(/<[^>]*>?/gm, '');
-
-        const pacote = {
-            nome: `Dano (${nomeMagia})`,
-            personagem: persoNome,
-            detalhes: `Rolagem: ${textoDanoChat} = ${resultDano.total}`,
-            timestamp: dataStr
-        };
-
-        try {
-            await fetch(`/api/campanha/${campId}/rolagem`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pacote)
-            });
-        } catch (error) {
-            console.error("Erro ao registrar dano de magia no histórico:", error);
-        }
-    }
+    await registrarRolagemHistorico(`Dano (${nomeMagia}), Rolagem: ${textoDanoChat} = ${resultDano.total}`);
 };
 
 function criarMagia() {
@@ -1704,27 +1637,7 @@ async function rolarDadoCustom(idPassado, nomePassado, nomeRolagem) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
     const persoNome = document.getElementById('hidden-perso-nome')?.value || nomePassado;
 
-    if (campId && campId.trim() !== '') {
-        const agora = new Date();
-        const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
-        
-        const pacote = {
-            nome: nomeRolagem,
-            personagem: persoNome,   
-            detalhes: `${expressao}: ${resultado.textoFinal}`,
-            timestamp: dataStr
-        };
-
-        try {
-            await fetch(`/api/campanha/${campId}/rolagem`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(pacote)
-            });
-        } catch (error) {
-            console.error("Erro ao registrar rolagem personalizada no histórico:", error);
-        }
-    }
+    await registrarRolagemHistorico(nomeRolagem, `${expressao}: ${resultado.textoFinal}`);
 }
 
 const swalInputDarkStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 10px; font-family: inherit;";
@@ -1934,14 +1847,14 @@ const LISTA_ATRIBUTOS = [
 ];
 
 function criarAtaque() {
-    abrirModalAtaque(false, '', '', '', 20, 2, 0, '-', '-', 'Corpo a Corpo', 'Luta', 'Força');
+    abrirModalAtaque(false, '', '', '', 20, 2, 0, '-', '-', 'Corpo a Corpo', 'Luta', 'Força', 'Normal');
 }
 
-function editarAtaque(nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr) {
-    abrirModalAtaque(true, nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr);
+function editarAtaque(nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr, modoAtaque) {
+    abrirModalAtaque(true, nome, dano, danoSec, margem, mult, bonus, tipo, alcance, proposito, pericia, somaAttr, modoAtaque);
 }
 
-function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtual, multAtual, bonusAtual, tipoAtual, alcanceAtual, propositoAtual, periciaAtual, somaAttrAtual) {
+function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtual, multAtual, bonusAtual, tipoAtual, alcanceAtual, propositoAtual, periciaAtual, somaAttrAtual, modoAtaque) {
     let opcoesPericia = LISTA_PERICIAS.map(p => 
         `<option value="${p}" ${periciaAtual.toUpperCase() === p ? 'selected' : ''}>${p}</option>`
     ).join('');
@@ -1965,6 +1878,14 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
     });
     selectPropositoHTML += `</select>`;
 
+    let selectTipoAtaque = `
+        <select id="swal-atk-tipo-ataque" style="${inputStyle}">
+            <option value="Normal" ${modoAtaque === 'Normal' || !modoAtaque ? 'selected' : ''}>Normal</option>
+            <option value="Apenas Teste" ${modoAtaque === 'Apenas Teste' ? 'selected' : ''}>Apenas Teste</option>
+            <option value="Apenas Dano" ${modoAtaque === 'Apenas Dano' ? 'selected' : ''}>Apenas Dano</option>
+        </select>
+    `;
+
     Swal.fire({
         title: isEdit ? 'Editar Ataque Extra' : 'Novo Ataque Extra',
         width: '650px',
@@ -1972,37 +1893,45 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
                 <div style="grid-column: span 2;">
                     <label style="color: #aaa; text-transform: uppercase;">Nome</label>
-                    <input id="swal-atk-nome" value="${nomeAtual}" style="${inputStyle}" ${isEdit ? 'readonly title="O nome do ataque não pode ser alterado após ser criado"' : ''}>
+                    <input id="swal-atk-nome" value="${nomeAtual}" style="${inputStyle}" placeholder="Ex: Ataque de Espada Longa">
                 </div>
                 <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Tipo de Ataque</label>
+                    ${selectTipoAtaque}
+                </div>
+                <div id="div-atk-proposito">
                     <label style="color: #aaa; text-transform: uppercase;">Propósito</label>
                     ${selectPropositoHTML}
                 </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Bônus no Teste de Ataque</label>
+                <div id="div-atk-bonus">
+                    <label style="color: #aaa; text-transform: uppercase;">Bônus no Teste</label>
                     <input id="swal-atk-bonus" type="number" value="${bonusAtual}" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-pericia">
+                    <label style="color: #aaa; text-transform: uppercase;">Perícia Utilizada</label>
+                    <select id="swal-atk-pericia" style="${inputStyle}">${opcoesPericia}</select>
+                </div>
+                <div id="div-atk-dano">
                     <label style="color: #aaa; text-transform: uppercase;">Dano (Multiplicável)</label>
                     <input id="swal-atk-dano" value="${danoAtual}" style="${inputStyle}">
                 </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Dano Secundário (Não Multiplicável)</label>
+                <div id="div-atk-danosec">
+                    <label style="color: #aaa; text-transform: uppercase;">Dano Sec. (Não Multiplicável)</label>
                     <input id="swal-atk-danosec" value="${danoSecAtual}" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-margem">
                     <label style="color: #aaa; text-transform: uppercase;">Margem de Ameaça</label>
                     <input id="swal-atk-margem" type="number" value="${margemAtual}" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-mult">
                     <label style="color: #aaa; text-transform: uppercase;">Multiplicador</label>
                     <input id="swal-atk-mult" value="${multAtual}" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-tipo">
                     <label style="color: #aaa; text-transform: uppercase;">Tipo de Dano</label>
                     <input id="swal-atk-tipo" value="${tipoAtual}" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-alcance">
                     <label style="color: #aaa; text-transform: uppercase;">Alcance</label>
                     ${selectAlcanceHTML}
                 </div>
@@ -2010,17 +1939,9 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
                     <label style="color: #aaa; text-transform: uppercase;">Alcance Personalizado</label>
                     <input id="swal-atk-alcance-perso" value="${alcancePerso ? alcanceAtual : ''}" placeholder="Ex: 15m" style="${inputStyle}">
                 </div>
-                <div>
+                <div id="div-atk-attr">
                     <label style="color: #aaa; text-transform: uppercase;">Soma Atributo</label>
-                    <select id="swal-atk-attr" style="${inputStyle}">
-                        ${opcoesAtributo}
-                    </select>
-                </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Perícia Utilizada</label>
-                    <select id="swal-atk-pericia" style="${inputStyle}">
-                        ${opcoesPericia}
-                    </select>
+                    <select id="swal-atk-attr" style="${inputStyle}">${opcoesAtributo}</select>
                 </div>
             </div>
         `,
@@ -2037,10 +1958,51 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
         didOpen: () => {
             const selAlcance = document.getElementById('swal-atk-alcance');
             const boxPerso = document.getElementById('container-atk-alcance-perso');
+            
             selAlcance.addEventListener('change', (e) => {
                 if (e.target.value === 'Outros') boxPerso.style.display = 'block';
                 else boxPerso.style.display = 'none';
             });
+
+            const selTipoAtaque = document.getElementById('swal-atk-tipo-ataque');
+            
+            const atualizarVisibilidade = () => {
+                const tipo = selTipoAtaque.value;
+
+                const divProposito = document.getElementById('div-atk-proposito');
+                const divBonus = document.getElementById('div-atk-bonus');
+                const divDano = document.getElementById('div-atk-dano');
+                const divDanoSec = document.getElementById('div-atk-danosec');
+                const divMargem = document.getElementById('div-atk-margem');
+                const divMult = document.getElementById('div-atk-mult');
+                const divTipoDano = document.getElementById('div-atk-tipo');
+                const divAlcance = document.getElementById('div-atk-alcance');
+                const divAttr = document.getElementById('div-atk-attr');
+                const divPericia = document.getElementById('div-atk-pericia');
+
+                [divProposito, divBonus, divDano, divDanoSec, divMargem, divMult, divTipoDano, divAlcance, divAttr, divPericia].forEach(d => d.style.display = 'block');
+
+                if (tipo === 'Apenas Teste') {
+                    divDano.style.display = 'none';
+                    divDanoSec.style.display = 'none';
+                    divMargem.style.display = 'none';
+                    divMult.style.display = 'none';
+                    divTipoDano.style.display = 'none';
+                    divAlcance.style.display = 'none';
+                    divAttr.style.display = 'none';
+                    divProposito.style.display = 'none';
+                    boxPerso.style.display = 'none'; 
+                } else if (tipo === 'Apenas Dano') {
+                    divProposito.style.display = 'none';
+                    divBonus.style.display = 'none';
+                    divMargem.style.display = 'none';
+                    divMult.style.display = 'none';
+                    divPericia.style.display = 'none';
+                }
+            };
+
+            selTipoAtaque.addEventListener('change', atualizarVisibilidade);
+            atualizarVisibilidade();
         },
         preConfirm: () => {
             const nomeVal = document.getElementById('swal-atk-nome').value.trim();
@@ -2064,6 +2026,7 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
                 proposito: document.getElementById('swal-atk-proposito').value,
                 somaAtributo: document.getElementById('swal-atk-attr').value,
                 periciaDiferente: document.getElementById('swal-atk-pericia').value,
+                modoAtaque: document.getElementById('swal-atk-tipo-ataque').value,
                 equipado: true,
                 tipo: 'extra'
             }
@@ -2151,4 +2114,210 @@ async function recarregarAbaDinamicamente(abaId) {
         console.error("Erro ao recarregar a aba dinamicamente:", error);
         location.reload();
     }
+}
+
+async function atualizarTibares(input) {
+    const persoId = window.location.pathname.split('/').pop();
+    const valorTibares = parseInt(input.value) || 0; 
+    
+    input.value = valorTibares; 
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tibares: valorTibares }) 
+        });
+    } catch (error) {
+        console.error("Erro ao salvar tibares:", error);
+    }
+}
+
+function filtrarEquipamentos() {
+    let input = document.getElementById('buscaEquipamentos').value.toLowerCase();
+    let container = document.getElementById('lista-equipamentos-container');
+    
+    if (!container) return; 
+    
+    let cards = container.querySelectorAll('.equipamento-card'); 
+    let encontrou = 0;
+
+    let msgAntiga = document.getElementById('msg-vazia-equips');
+    if (msgAntiga) msgAntiga.remove();
+
+    cards.forEach(card => {
+        let nome = card.querySelector('h4').innerText.toLowerCase();
+        
+        if (nome.includes(input)) {
+            card.style.display = "block";
+            encontrou++;
+        } else {
+            card.style.display = "none";
+        }
+    });
+
+    if (encontrou === 0 && cards.length > 0) {
+        let msg = document.createElement('p');
+        msg.id = 'msg-vazia-equips';
+        msg.style.textAlign = 'center';
+        msg.style.marginTop = '20px';
+        msg.style.color = '#888';
+        msg.style.fontStyle = 'italic';
+        msg.innerText = 'Nenhum equipamento encontrado.';
+        container.appendChild(msg);
+    }
+}
+
+function criarEquipamento() {
+    abrirModalEquipamento(false, '', '', 1, 0, 'Equipamento Geral');
+}
+
+function editarEquipamento(nome, descricao, quantidade, espacos, categoria) {
+    abrirModalEquipamento(true, nome, descricao, quantidade, espacos, categoria);
+}
+
+function abrirModalEquipamento(isEdit, nomeAtual, descAtual, qtdAtual, espacosAtual, categoriaAtual) {
+    const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+    
+    const categorias = ['Arma', 'Armadura', 'Escudo', 'Acessório', 'Esotérico', 'Munição', 'Poção', 'Equipamento Geral', 'Veículo'];
+    let optCategoria = categorias.map(c => `<option value="${c}" ${categoriaAtual === c ? 'selected' : ''}>${c}</option>`).join('');
+
+    Swal.fire({
+        title: isEdit ? 'Editar Equipamento' : 'Novo Equipamento',
+        width: '600px',
+        html: `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
+                <div style="grid-column: span 2;">
+                    <label style="color: #aaa; text-transform: uppercase;">Nome</label>
+                    <input id="swal-eq-nome" value="${nomeAtual}" style="${inputStyle}" ${isEdit ? 'readonly title="O nome não pode ser alterado após criado"' : ''}>
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Categoria</label>
+                    <select id="swal-eq-categoria" style="${inputStyle}">
+                        ${optCategoria}
+                    </select>
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Quantidade</label>
+                    <input id="swal-eq-qtd" type="number" value="${qtdAtual}" style="${inputStyle}">
+                </div>
+                <div>
+                    <label style="color: #aaa; text-transform: uppercase;">Espaços</label>
+                    <input id="swal-eq-espacos" type="number" step="0.5" value="${espacosAtual}" style="${inputStyle}">
+                </div>
+                <div style="grid-column: span 2;">
+                    <label style="color: #aaa; text-transform: uppercase;">Descrição</label>
+                    <textarea id="swal-eq-desc" style="${inputStyle}; height: 80px; resize: vertical;">${descAtual}</textarea>
+                </div>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            const nome = document.getElementById('swal-eq-nome').value.trim();
+            if (!nome) {
+                Swal.showValidationMessage('O nome do equipamento é obrigatório!');
+                return false;
+            }
+            return {
+                nome: nome,
+                dados: {
+                    descricao: document.getElementById('swal-eq-desc').value,
+                    quantidade: parseInt(document.getElementById('swal-eq-qtd').value) || 1,
+                    espacos: parseFloat(document.getElementById('swal-eq-espacos').value) || 0,
+                    categoria: document.getElementById('swal-eq-categoria').value
+                }
+            };
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const dados = result.value;
+            const persoId = window.location.pathname.split('/').pop();
+            let atualizacoes = {};
+            
+            if (isEdit && nomeAtual !== dados.nome) {
+                atualizacoes[`inventario.${nomeAtual}`] = null; 
+            }
+            atualizacoes[`inventario.${dados.nome}`] = dados.dados;
+
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: atualizacoes })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => recarregarAbaDinamicamente('aba-inventario')); 
+            });
+        }
+    });
+}
+
+function excluirEquipamento(nome) {
+    Swal.fire({
+        title: 'Excluir Equipamento?',
+        text: `Tem certeza que deseja excluir "${nome}"?`,
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Sim, excluir!',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const persoId = window.location.pathname.split('/').pop();
+            
+            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: { [`inventario.${nome}`]: null } })
+            }).then(() => {
+                Swal.fire({icon: 'success', title: 'Excluído!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                .then(() => recarregarAbaDinamicamente('aba-inventario'));
+            });
+        }
+    });
+}
+
+async function registrarRolagemHistorico(nomeRolagem, detalhes) {
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
+    const persoId = window.location.pathname.split('/').pop() || document.getElementById('personagem-id')?.value;
+
+    const agora = new Date();
+    const dataStr = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+
+    const pacote = {
+        nome: nomeRolagem,
+        personagem: persoNome,
+        detalhes: detalhes,
+        timestamp: dataStr
+    };
+
+    const headers = { 'Content-Type': 'application/json' };
+    const requests = [];
+
+    if (campId && campId.trim() !== '') {
+        requests.push(fetch(`/api/campanha/${campId}/rolagem`, { 
+            method: 'POST', headers, body: JSON.stringify(pacote) 
+        }).catch(e => console.error("Erro no histórico da campanha:", e)));
+    }
+
+    if (persoId && persoId.trim() !== '' && persoId !== 'personagem') {
+        requests.push(fetch(`/api/personagem/${persoId}/rolagem`, { 
+            method: 'POST', headers, body: JSON.stringify(pacote) 
+        }).catch(e => console.error("Erro no histórico do personagem:", e)));
+    }
+
+    await Promise.all(requests);
 }
