@@ -1477,7 +1477,14 @@ function abrirModalMagia(isEdit, nomeAtual, info) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ campos: atualizacoes })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Magia Salva!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success', 
+                    title: 'Magia Salva!', 
+                    background: '#111', 
+                    color: '#fff', 
+                    customClass: { popup: 'popup-borda-vermelha' },
+                    showConfirmButton: false, 
+                    timer: 1500})
                 .then(() => recarregarAbaDinamicamente('aba-magias')); 
             });
         }
@@ -1526,7 +1533,15 @@ function excluirMagia(nome) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ campos: { [`magia.${nome}`]: null } })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Excluída!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Excluída!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    customClass: { popup: 'popup-borda-vermelha' },
+                    timer: 1500
+                })
                 .then(() => recarregarAbaDinamicamente('aba-magias'));
             });
         }
@@ -1766,7 +1781,15 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ campos: atualizacoes })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Salvo!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    customClass: { popup: 'popup-borda-vermelha' },
+                    timer: 1500
+                })
                 .then(() => recarregarAbaDinamicamente('aba-habilidades')); 
             });
         }
@@ -1797,7 +1820,15 @@ function excluirHabilidade(nome) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ campos: { [`habilidades.${nome}`]: null } })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Excluída!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Excluída!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    customClass: { popup: 'popup-borda-vermelha' }
+                })
                 .then(() => recarregarAbaDinamicamente('aba-habilidades'));
             });
         }
@@ -2045,7 +2076,15 @@ function abrirModalAtaque(isEdit, nomeAtual, danoAtual, danoSecAtual, margemAtua
                     ataqueNovo: ataqueNovo 
                 })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Salvo!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    customClass: { popup: 'popup-borda-vermelha' }
+                })
                 .then(() => recarregarAbaDinamicamente('aba-ataques'));
             });
         }
@@ -2076,7 +2115,15 @@ function excluirAtaque(nomeAtaque) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ nomeParaExcluir: nomeAtaque })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Excluído!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Excluído!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    customClass: { popup: 'popup-borda-vermelha' }
+                })
                 .then(() => recarregarAbaDinamicamente('aba-ataques'));
             });
         }
@@ -2169,97 +2216,40 @@ function filtrarEquipamentos() {
 }
 
 function criarEquipamento() {
-    abrirModalEquipamento(false, '', '', 1, 0, 'Equipamento Geral');
+    abrirModalEquipamento(false, { categoria: 'Armas' });
 }
 
-function editarEquipamento(nome, descricao, quantidade, espacos, categoria) {
-    abrirModalEquipamento(true, nome, descricao, quantidade, espacos, categoria);
-}
-
-function abrirModalEquipamento(isEdit, nomeAtual, descAtual, qtdAtual, espacosAtual, categoriaAtual) {
-    const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+function editarEquipamento(nomeStr, itemJSONEncoded) {
+    let itemData = {};
     
-    const categorias = ['Arma', 'Armadura', 'Escudo', 'Acessório', 'Esotérico', 'Munição', 'Poção', 'Equipamento Geral', 'Veículo'];
-    let optCategoria = categorias.map(c => `<option value="${c}" ${categoriaAtual === c ? 'selected' : ''}>${c}</option>`).join('');
-
-    Swal.fire({
-        title: isEdit ? 'Editar Equipamento' : 'Novo Equipamento',
-        width: '600px',
-        html: `
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
-                <div style="grid-column: span 2;">
-                    <label style="color: #aaa; text-transform: uppercase;">Nome</label>
-                    <input id="swal-eq-nome" value="${nomeAtual}" style="${inputStyle}" ${isEdit ? 'readonly title="O nome não pode ser alterado após criado"' : ''}>
-                </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Categoria</label>
-                    <select id="swal-eq-categoria" style="${inputStyle}">
-                        ${optCategoria}
-                    </select>
-                </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Quantidade</label>
-                    <input id="swal-eq-qtd" type="number" value="${qtdAtual}" style="${inputStyle}">
-                </div>
-                <div>
-                    <label style="color: #aaa; text-transform: uppercase;">Espaços</label>
-                    <input id="swal-eq-espacos" type="number" step="0.5" value="${espacosAtual}" style="${inputStyle}">
-                </div>
-                <div style="grid-column: span 2;">
-                    <label style="color: #aaa; text-transform: uppercase;">Descrição</label>
-                    <textarea id="swal-eq-desc" style="${inputStyle}; height: 80px; resize: vertical;">${descAtual}</textarea>
-                </div>
-            </div>
-        `,
-        background: '#111',
-        color: '#fff',
-        allowOutsideClick: false,
-        showCancelButton: true,
-        confirmButtonColor: '#890000',
-        cancelButtonColor: '#444',
-        confirmButtonText: 'Salvar',
-        cancelButtonText: 'Cancelar',
-        customClass: { popup: 'popup-borda-vermelha' },
-        preConfirm: () => {
-            const nome = document.getElementById('swal-eq-nome').value.trim();
-            if (!nome) {
-                Swal.showValidationMessage('O nome do equipamento é obrigatório!');
-                return false;
-            }
-            return {
-                nome: nome,
-                dados: {
-                    descricao: document.getElementById('swal-eq-desc').value,
-                    quantidade: parseInt(document.getElementById('swal-eq-qtd').value) || 1,
-                    espacos: parseFloat(document.getElementById('swal-eq-espacos').value) || 0,
-                    categoria: document.getElementById('swal-eq-categoria').value
-                }
-            };
+    try {
+        if (window.inventarioData && window.inventarioData[nomeStr]) {
+            itemData = window.inventarioData[nomeStr];
+        } 
+        else if (itemJSONEncoded) {
+            let jsonDecoded = typeof itemJSONEncoded === 'string' && itemJSONEncoded.includes('%') 
+                ? decodeURIComponent(itemJSONEncoded) 
+                : itemJSONEncoded;
+                
+            itemData = typeof jsonDecoded === 'string' ? JSON.parse(jsonDecoded) : jsonDecoded;
         }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            const dados = result.value;
-            const persoId = window.location.pathname.split('/').pop();
-            let atualizacoes = {};
-            
-            if (isEdit && nomeAtual !== dados.nome) {
-                atualizacoes[`inventario.${nomeAtual}`] = null; 
-            }
-            atualizacoes[`inventario.${dados.nome}`] = dados.dados;
+    } catch (e) {
+        console.error("Erro ao fazer parse dos dados do item", e);
+        Swal.fire({
+            icon: 'error', 
+            title: 'Erro de Leitura', 
+            text: 'Não foi possível ler os dados deste item. Tente recarregar a página.',
+            background: '#111', 
+            color: '#fff',
+            confirmButtonColor: '#890000'
+        });
+        return;
+    }
 
-            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: atualizacoes })
-            }).then(() => {
-                Swal.fire({icon: 'success', title: 'Salvo!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
-                .then(() => recarregarAbaDinamicamente('aba-inventario')); 
-            });
-        }
-    });
+    abrirModalEquipamento(true, itemData);
 }
 
-function excluirEquipamento(nome) {
+function excluirEquipamento(nome, tipo, idItem) { 
     Swal.fire({
         title: 'Excluir Equipamento?',
         text: `Tem certeza que deseja excluir "${nome}"?`,
@@ -2277,17 +2267,407 @@ function excluirEquipamento(nome) {
         if (result.isConfirmed) {
             const persoId = window.location.pathname.split('/').pop();
             
-            fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+            fetch(`/api/personagem/${persoId}/excluir-equipamento`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: { [`inventario.${nome}`]: null } })
+                body: JSON.stringify({ nome: nome, tipo: tipo, id: idItem })
             }).then(() => {
-                Swal.fire({icon: 'success', title: 'Excluído!', background: '#111', color: '#fff', showConfirmButton: false, timer: 1500})
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Excluído!',
+                    background: '#111',
+                    color: '#fff',
+                    showConfirmButton: false,
+                    timer: 1500,
+                    customClass: { popup: 'popup-borda-vermelha' }
+                })
                 .then(() => recarregarAbaDinamicamente('aba-inventario'));
             });
         }
     });
 }
+
+function abrirModalEquipamento(isEdit, item) {
+    const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+    const labelStyle = "color: #aaa; text-transform: uppercase; font-size: 0.8rem;";
+    
+    const idAtual = item.id || null;
+    const nomeAtual = item.nome || '';
+    const descAtual = item.descricao || '';
+    
+    const tipoAtual = (item.tipo || 'Armas').trim();
+    const categoriaAtual = (item.categoria || '').trim();
+
+    const mapOptions = (arr, valAtual) => arr.map(c => {
+        const isSelected = String(valAtual || '').toLowerCase() === String(c).toLowerCase();
+        return `<option value="${c}" ${isSelected ? 'selected' : ''}>${c}</option>`;
+    }).join('');
+
+    const optTipo = mapOptions(['Armas', 'Armaduras', 'Escudos', 'Acessórios', 'Munições', 'Gerais'], tipoAtual);
+    
+    const optCatGeral = mapOptions(['Equipamentos de Aventura', 'Ferramentas', 'Vestuários', 'Esotéricos', 'Alquímicos', 'Aparatos', 'Alimentações', 'Animais', 'Veículos'], categoriaAtual || 'Equipamentos de Aventura');
+    const optCatArmadura = mapOptions(['Armadura Leve', 'Armadura Pesada'], categoriaAtual || 'Armadura Leve');
+    const optCatArma = mapOptions(['Arma Simples', 'Arma Marcial', 'Arma Exótica', 'Arma de Fogo', 'Arma Natural', 'Desarmado'], categoriaAtual || 'Arma Simples');
+    
+    const optProposito = mapOptions(['Corpo a Corpo', 'Ataque a Distância (Arremesso)', 'Ataque a Distância (Disparo)'], item.proposito);
+    const optEmpunhadura = mapOptions(['Leve', 'Uma Mão', 'Duas Mãos'], item.empunhadura);
+    const optSomaAttr = mapOptions(['Não', 'Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'], item.somaAtributo);
+    
+    const opcoesAlcance = ['-', 'Curto (9m)', 'Médio (30m)', 'Longo (90m)'];
+    const alcancePerso = item.alcance && !opcoesAlcance.includes(item.alcance);
+    let optAlcance = mapOptions(opcoesAlcance, item.alcance);
+    optAlcance += `<option value="Outros" ${alcancePerso ? 'selected' : ''}>Outros</option>`;
+
+    const tiposDano = ['Ácido', 'Corte', 'Eletricidade', 'Essência', 'Fogo', 'Frio', 'Impacto', 'Luz', 'Perfuração', 'Psíquico', 'Trevas'];
+    const tipoDanoPerso = item.tipoDano && !tiposDano.includes(item.tipoDano);
+    let optTipoDano = mapOptions(tiposDano, item.tipoDano);
+    optTipoDano += `<option value="Outros" ${tipoDanoPerso ? 'selected' : ''}>Outros</option>`;
+
+    const periciasList = typeof LISTA_PERICIAS !== 'undefined' ? LISTA_PERICIAS : [];
+    const optPericia = mapOptions(['PADRÃO'].concat(periciasList), item.periciaDiferente || 'PADRÃO');
+
+    const melhoriasDisponiveis = window.melhoriasDisponiveis || [];
+    const encantamentosDisponiveis = window.encantamentosDisponiveis || [];
+    
+    const gerarCheckboxes = (listaBase, listaItemData, inputName) => {
+        if (!listaBase.length) return `<span style="color:#888; font-style:italic;">Nenhuma opção carregada.</span>`;
+        return listaBase.map(m => {
+            const estaMarcada = listaItemData && listaItemData.some(itemM => itemM.id === m.id);
+            return `
+                <div class="opcao-melhoria" style="margin-bottom: 5px;">
+                    <input type="checkbox" id="chk-${m.id}" class="${inputName}-chk" value="${m.id}" ${estaMarcada ? 'checked' : ''}>
+                    <label for="chk-${m.id}" style="color: #fff; cursor: pointer; font-size: 0.85rem;">
+                        <strong>${m.nome}</strong> - <small style="color: #aaa;">${m.descricao}</small>
+                    </label>
+                </div>
+            `;
+        }).join('');
+    };
+
+    const HTMLMelhorias = gerarCheckboxes(melhoriasDisponiveis, item.melhorias, 'melhoria');
+    const HTMLEncantamentos = gerarCheckboxes(encantamentosDisponiveis, item.encantamentos, 'encantamento');
+
+    Swal.fire({
+        title: isEdit ? 'Editar Equipamento' : 'Novo Equipamento',
+        width: '800px',
+        html: `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
+                
+                <div style="grid-column: span 2;">
+                    <label style="${labelStyle}">Nome</label>
+                    <input id="swal-eq-nome" value="${nomeAtual}" style="${inputStyle}">
+                </div>
+                
+                <div>
+                    <label style="${labelStyle}">Tipo do Item</label>
+                    <select id="swal-eq-tipo" style="${inputStyle}" onchange="atualizarInterfaceItem()">
+                        ${optTipo}
+                    </select>
+                </div>
+
+                <div>
+                    <label style="${labelStyle}">Espaços</label>
+                    <input id="swal-eq-espacos" type="number" step="0.5" value="${item.espaco || 0}" style="${inputStyle}">
+                </div>
+
+                <div class="grp-gerais">
+                    <label style="${labelStyle}">Categoria do Item</label>
+                    <select id="swal-eq-catgeral" style="${inputStyle}">${optCatGeral}</select>
+                </div>
+
+                <div class="grp-quantidade">
+                    <label style="${labelStyle}">Quantidade</label>
+                    <input id="swal-eq-qtd" type="number" value="${item.quantidade || 1}" style="${inputStyle}">
+                </div>
+
+                <div class="grp-armadura">
+                    <label style="${labelStyle}">Categoria Armadura</label>
+                    <select id="swal-eq-catarmadura" style="${inputStyle}">${optCatArmadura}</select>
+                </div>
+
+                <div class="grp-arma">
+                    <label style="${labelStyle}">Categoria Arma</label>
+                    <select id="swal-eq-catarma" style="${inputStyle}">${optCatArma}</select>
+                </div>
+                
+                <div class="grp-arma">
+                    <label style="${labelStyle}">Propósito</label>
+                    <select id="swal-eq-proposito" style="${inputStyle}">${optProposito}</select>
+                </div>
+                <div class="grp-arma">
+                    <label style="${labelStyle}">Empunhadura</label>
+                    <select id="swal-eq-empunhadura" style="${inputStyle}">${optEmpunhadura}</select>
+                </div>
+
+                <div class="grp-arma">
+                    <div style="display: flex; justify-content: space-between;">
+                        <label style="${labelStyle}">Alcance</label>
+                        <label id="lbl-alcanceArma-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${alcancePerso ? 'block' : 'none'};">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-eq-alcance" style="${inputStyle}; flex: 1;" onchange="atualizarInterfaceItem()">${optAlcance}</select>
+                        <input type="text" id="input-alcanceArma-perso" value="${alcancePerso ? item.alcance : ''}" style="${inputStyle}; flex: 1; display: ${alcancePerso ? 'block' : 'none'};" placeholder="Ex: 15m">
+                    </div>
+                </div>
+
+                <div class="grp-armadura grp-escudo">
+                    <label style="${labelStyle}">Bônus na Defesa</label>
+                    <input id="swal-eq-bonusdef" type="number" value="${item.bonusDefesa || ''}" style="${inputStyle}" placeholder="Ex: +5">
+                </div>
+                <div class="grp-armadura grp-escudo">
+                    <label style="${labelStyle}">Penalidade de Armadura</label>
+                    <input id="swal-eq-penarmadura" type="number" value="${item.penalidadeArmadura || ''}" style="${inputStyle}" placeholder="Ex: 2">
+                </div>
+
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Dano (Multiplicável)</label>
+                    <input id="swal-eq-dano" type="text" value="${item.dano || ''}" style="${inputStyle}" placeholder="Ex: 1d10">
+                </div>
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Dano Secundário</label>
+                    <input id="swal-eq-danosec" type="text" value="${item.danoSecundario || ''}" style="${inputStyle}" placeholder="Ex: 1d8">
+                </div>
+
+                <div class="grp-arma grp-escudo">
+                    <div style="display: flex; justify-content: space-between;">
+                        <label style="${labelStyle}">Tipo de Dano</label>
+                        <label id="lbl-tipoDano-perso" style="color: #ff4d4d; font-size: 0.65rem; text-transform: uppercase; display: ${tipoDanoPerso ? 'block' : 'none'};">Personalizado</label>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <select id="swal-eq-tipodano" style="${inputStyle}; flex: 1;" onchange="atualizarInterfaceItem()">${optTipoDano}</select>
+                        <input type="text" id="input-tipoDano-perso" value="${tipoDanoPerso ? item.tipoDano : ''}" style="${inputStyle}; flex: 1; display: ${tipoDanoPerso ? 'block' : 'none'};" placeholder="Ex: Divino">
+                    </div>
+                </div>
+
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Soma Atributo?</label>
+                    <select id="swal-eq-somaattr" style="${inputStyle}">${optSomaAttr}</select>
+                </div>
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Margem de Ameaça</label>
+                    <input id="swal-eq-margem" type="number" value="${item.margemAmeaca || ''}" style="${inputStyle}" placeholder="Ex: 19">
+                </div>
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Multiplicador</label>
+                    <input id="swal-eq-mult" type="text" value="${item.multiplicador || ''}" style="${inputStyle}" placeholder="Ex: 3">
+                </div>
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Bônus de Ataque</label>
+                    <input id="swal-eq-bonusatk" type="number" value="${item.bonus || ''}" style="${inputStyle}" placeholder="Ex: 2">
+                </div>
+                <div class="grp-arma grp-escudo">
+                    <label style="${labelStyle}">Perícia Diferente?</label>
+                    <select id="swal-eq-periciadif" style="${inputStyle}">${optPericia}</select>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label style="${labelStyle}">Descrição</label>
+                    <div class="info-rich-group">
+                        <div id="editor-equipamento-rich" style="color: #fff; min-height: 80px;"></div>
+                    </div>
+                </div>
+
+                <div style="grid-column: span 2; margin-top: 10px;">
+                    <label style="${labelStyle}; border-bottom: 1px solid #444; display: block; padding-bottom: 5px;">Melhorias do Item</label>
+                    <button type="button" onclick="toggleDropdownMelhorias()" style="${inputStyle}; background-color: #333; cursor: pointer; text-align: left;">
+                        Selecionar Melhorias <i class="fa-solid fa-chevron-down" style="float: right;"></i>
+                    </button>
+                    <div id="lista-melhorias" style="display: none; background: #1a1a1a; padding: 10px; border: 1px solid #444; border-top: none;">
+                        ${HTMLMelhorias}
+                    </div>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label style="${labelStyle}; border-bottom: 1px solid #444; display: block; padding-bottom: 5px;">Encantamentos</label>
+                    <button type="button" onclick="toggleDropdownEncantamentos()" style="${inputStyle}; background-color: #333; cursor: pointer; text-align: left;">
+                        Selecionar Encantamentos <i class="fa-solid fa-chevron-down" style="float: right;"></i>
+                    </button>
+                    <div id="lista-encantamentos" style="display: none; background: #1a1a1a; padding: 10px; border: 1px solid #444; border-top: none;">
+                        ${HTMLEncantamentos}
+                    </div>
+                </div>
+
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            atualizarInterfaceItem();
+            quillEquipamento = new Quill('#editor-equipamento-rich', {
+                theme: 'snow',
+                modules: { 
+                    toolbar: [
+                        ['bold', 'italic', 'underline', 'strike'], 
+                        [{ 'list': 'bullet' }], 
+                        ['clean']
+                    ] 
+                }
+            });
+            quillEquipamento.root.innerHTML = descAtual || '';
+        },
+        preConfirm: () => {
+            const nome = document.getElementById('swal-eq-nome').value.trim();
+            if (!nome) {
+                Swal.showValidationMessage('O nome do equipamento é obrigatório!');
+                return false;
+            }
+
+            const tipoFinal = document.getElementById('swal-eq-tipo').value;
+            let categoriaFinal = '';
+            
+            const selAlcance = document.getElementById('swal-eq-alcance').value;
+            const alcanceFinal = selAlcance === 'Outros' ? document.getElementById('input-alcanceArma-perso').value : selAlcance;
+
+            const selTipoDano = document.getElementById('swal-eq-tipodano').value;
+            const tipoDanoFinal = selTipoDano === 'Outros' ? document.getElementById('input-tipoDano-perso').value : selTipoDano;
+
+            const melhoriasMarcadas = Array.from(document.querySelectorAll('.melhoria-chk:checked')).map(el => ({ id: el.value }));
+            const encantamentosMarcados = Array.from(document.querySelectorAll('.encantamento-chk:checked')).map(el => ({ id: el.value }));
+
+            const dadosSalvos = {
+                id: idAtual || Date.now().toString(), 
+                nome: nome,
+                tipo: tipoFinal,
+                descricao: quillEquipamento.root.innerHTML,
+                espaco: parseFloat(document.getElementById('swal-eq-espacos').value) || 0,
+                melhorias: melhoriasMarcadas,
+                encantamentos: encantamentosMarcados,
+                equipado: isEdit ? item.equipado : false 
+            };
+
+            if (tipoFinal === 'Gerais') {
+                categoriaFinal = document.getElementById('swal-eq-catgeral').value;
+                dadosSalvos.categoria = categoriaFinal;
+            } else if (tipoFinal === 'Munições') {
+                dadosSalvos.quantidade = parseInt(document.getElementById('swal-eq-qtd').value) || 1;
+            } else if (tipoFinal === 'Armaduras') {
+                categoriaFinal = document.getElementById('swal-eq-catarmadura').value;
+                dadosSalvos.categoria = categoriaFinal;
+                dadosSalvos.bonusDefesa = document.getElementById('swal-eq-bonusdef').value;
+                dadosSalvos.penalidadeArmadura = document.getElementById('swal-eq-penarmadura').value;
+            } else if (tipoFinal === 'Escudos') {
+                dadosSalvos.bonusDefesa = document.getElementById('swal-eq-bonusdef').value;
+                dadosSalvos.penalidadeArmadura = document.getElementById('swal-eq-penarmadura').value;
+                dadosSalvos.dano = document.getElementById('swal-eq-dano').value;
+                dadosSalvos.danoSecundario = document.getElementById('swal-eq-danosec').value;
+                dadosSalvos.tipoDano = tipoDanoFinal;
+                dadosSalvos.somaAtributo = document.getElementById('swal-eq-somaattr').value;
+                dadosSalvos.margemAmeaca = document.getElementById('swal-eq-margem').value;
+                dadosSalvos.multiplicador = document.getElementById('swal-eq-mult').value;
+                dadosSalvos.bonus = document.getElementById('swal-eq-bonusatk').value;
+                dadosSalvos.periciaDiferente = document.getElementById('swal-eq-periciadif').value;
+            } else if (tipoFinal === 'Armas') {
+                categoriaFinal = document.getElementById('swal-eq-catarma').value;
+                dadosSalvos.categoria = categoriaFinal;
+                dadosSalvos.proposito = document.getElementById('swal-eq-proposito').value;
+                dadosSalvos.empunhadura = document.getElementById('swal-eq-empunhadura').value;
+                dadosSalvos.alcance = alcanceFinal;
+                dadosSalvos.dano = document.getElementById('swal-eq-dano').value;
+                dadosSalvos.danoSecundario = document.getElementById('swal-eq-danosec').value;
+                dadosSalvos.tipoDano = tipoDanoFinal;
+                dadosSalvos.somaAtributo = document.getElementById('swal-eq-somaattr').value;
+                dadosSalvos.margemAmeaca = document.getElementById('swal-eq-margem').value;
+                dadosSalvos.multiplicador = document.getElementById('swal-eq-mult').value;
+                dadosSalvos.bonus = document.getElementById('swal-eq-bonusatk').value;
+                dadosSalvos.periciaDiferente = document.getElementById('swal-eq-periciadif').value;
+            }
+
+            return {
+                isEdit: isEdit,
+                idAntigo: idAtual, 
+                nomeAntigo: nomeAtual,
+                tipoAntigo: tipoAtual, 
+                novoItem: {
+                    nome: nome,
+                    dados: dadosSalvos
+                }
+            };
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+
+            const payload = result.value;
+            const persoId = window.location.pathname.split('/').pop();
+
+            fetch(`/api/personagem/${persoId}/salvar-equipamento`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(async () => {
+                await Swal.fire({
+                    icon: 'success', 
+                    title: 'Salvo!', 
+                    background: '#111', 
+                    color: '#fff', 
+                    showConfirmButton: false, 
+                    customClass: { popup: 'popup-borda-vermelha' },
+                    timer: 1500
+                });
+
+                await recarregarAbaDinamicamente('aba-inventario');
+
+                const tipoItem = payload.novoItem.dados.tipo;
+                if (['Armas', 'Escudos'].includes(tipoItem)) {
+                    await recarregarAbaDinamicamente('aba-ataques');
+                }
+                
+            }).catch(err => {
+                console.error("Erro ao salvar o item:", err);
+                Swal.fire({icon: 'error', title: 'Erro ao salvar', background: '#111', color: '#fff', showConfirmButton: true});
+            });
+        }
+    });
+}
+
+window.atualizarInterfaceItem = function() {
+    const tipo = document.getElementById('swal-eq-tipo').value;
+    
+    document.querySelectorAll('.grp-gerais, .grp-armadura, .grp-arma, .grp-escudo, .grp-quantidade').forEach(el => el.style.display = 'none');
+
+    if (tipo === 'Gerais') {
+        document.querySelectorAll('.grp-gerais').forEach(el => el.style.display = 'block');
+    } else if (tipo === 'Armaduras') {
+        document.querySelectorAll('.grp-armadura').forEach(el => el.style.display = 'block');
+    } else if (tipo === 'Escudos') {
+        document.querySelectorAll('.grp-escudo').forEach(el => el.style.display = 'block');
+    } else if (tipo === 'Armas') {
+        document.querySelectorAll('.grp-arma').forEach(el => el.style.display = 'block');
+    } else if (tipo === 'Munições') {
+        document.querySelectorAll('.grp-quantidade').forEach(el => el.style.display = 'block');
+    }
+
+    const selAlcance = document.getElementById('swal-eq-alcance');
+    if (selAlcance) {
+        const isCustomAlcance = selAlcance.value === 'Outros';
+        document.getElementById('input-alcanceArma-perso').style.display = isCustomAlcance ? 'block' : 'none';
+        document.getElementById('lbl-alcanceArma-perso').style.display = isCustomAlcance ? 'block' : 'none';
+    }
+
+    const selTipoDano = document.getElementById('swal-eq-tipodano');
+    if (selTipoDano) {
+        const isCustomDano = selTipoDano.value === 'Outros';
+        document.getElementById('input-tipoDano-perso').style.display = isCustomDano ? 'block' : 'none';
+        document.getElementById('lbl-tipoDano-perso').style.display = isCustomDano ? 'block' : 'none';
+    }
+};
+
+window.toggleDropdownMelhorias = function() {
+    const el = document.getElementById('lista-melhorias');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+};
+
+window.toggleDropdownEncantamentos = function() {
+    const el = document.getElementById('lista-encantamentos');
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+};
 
 async function registrarRolagemHistorico(nomeRolagem, detalhes) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
@@ -2321,3 +2701,88 @@ async function registrarRolagemHistorico(nomeRolagem, detalhes) {
 
     await Promise.all(requests);
 }
+
+window.alternarEquipamento = async function(checkboxEl, nome) {
+    const isEquipado = checkboxEl.checked;
+    const item = window.inventarioData[nome];
+    
+    if (!item) return;
+
+    item.equipado = isEquipado;
+    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+
+    try {
+        await fetch(`/api/personagem/${persoId}/equipar-item`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nomeItem: nome, equipado: isEquipado })
+        });
+
+        atualizarDefesaLocal();
+
+        const tipoItem = (item.tipo || item.categoria || '').toLowerCase();
+        
+        if (['armas', 'arma', 'escudos', 'escudo'].includes(tipoItem)) {
+            await recarregarAbaDinamicamente('aba-ataques');
+        }
+
+    } catch (err) {
+        console.error("Erro ao equipar item:", err);
+        checkboxEl.checked = !isEquipado;
+        item.equipado = !isEquipado;
+    }
+};
+
+function atualizarDefesaLocal() {
+    let bonusEquip = 0;
+    let penArmadura = 0;
+
+    Object.values(window.inventarioData).forEach(item => {
+        if (item.equipado === true || String(item.equipado).toLowerCase() === 'true') {
+            bonusEquip += parseInt(item.bonusDefesa) || 0;
+            
+            let pen = parseInt(item.penalidadeArmadura) || 0;
+            if (pen > 0) pen = -pen; 
+            penArmadura += pen;
+        }
+    });
+
+    const elEquipVal = document.getElementById('defesa-equip-val');
+    if (elEquipVal) elEquipVal.innerText = bonusEquip;
+
+    const elPenArm = document.getElementById('hidden-pen-armadura');
+    if (elPenArm) elPenArm.value = penArmadura;
+
+    if (typeof atualizarDefesaEDeslocamento === 'function') atualizarDefesaEDeslocamento();
+    if (typeof atualizarTodasAsPericias === 'function') atualizarTodasAsPericias();
+}
+
+window.atualizarCargaMax = async function() {
+    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+    
+    const elCargaExtra = document.getElementById('inv-carga-extra');
+    const cargaExtra = elCargaExtra ? (parseFloat(elCargaExtra.value) || 0) : 0;
+    
+    const elCargaForca = document.getElementById('hidden-carga-forca');
+    const cargaForca = elCargaForca ? (parseFloat(elCargaForca.value) || 0) : 0;
+    
+    const cargaMaxima = cargaForca + cargaExtra;
+
+    const elCargaMax = document.getElementById('inv-carga-maxima');
+    if (elCargaMax) {
+        elCargaMax.value = cargaMaxima;
+    }
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                "carga.cargaExtra": cargaExtra,
+                "carga.cargaMaxima": cargaMaxima
+            })
+        });
+    } catch (error) {
+        console.error("Erro ao atualizar as cargas:", error);
+    }
+};

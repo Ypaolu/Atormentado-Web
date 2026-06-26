@@ -4,6 +4,13 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 
     <div class="main-layout">
+        <div class="top-buttons-container">
+        <div class="top-buttons">
+            <button class="p-config-btn"><i class="fa-solid fa-gear"  title="Configurações do Personagem - Desenvolvimento"></i></button>
+            <button class="p-config-btn"><i class="fa-solid fa-share-from-square" title="Compartilhar Personagem - Desenvolvimento"></i></button>
+            <button class="p-config-btn"><i class="fa-solid fa-clock-rotate-left" title="Histórico de Rolagens"></i></button>
+        </div>
+    </div>
         <div class="left-column">
             <div class="tabs-header">
                 <div class="tab-btn active" id="btn-pericias" onclick="mudarAbaEsq('pericias')">PERÍCIAS</div>
@@ -684,7 +691,7 @@
                                             <% } else if (modoAtaque === 'Apenas Dano') { %>
                                                 Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %>
                                             <% } else { %>
-                                                Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %> | Crítico: <%= margemAmeaca %>/<%= multiplicador %>
+                                                Dano: <%= dano %><%= danoSecundario ? ' + ' + danoSecundario : '' %> | Crítico: <%= margemAmeaca %>/x<%= multiplicador %>
                                             <% } %>
                                         </span>
                                     </div>
@@ -1067,17 +1074,23 @@
                         <label>Tibares</label>
                         <input type="text" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)">
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 5px;">
-                        <label>Carga Extra</label>
-                        <input type="number" id="inv-carga-extra" value="<%= carga.cargaExtra || 0 %>" onchange="atualizarTibaresCargaMax()">
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 5px;">
-                        <label>Carga Atual</label>
-                        <input type="text" id="inv-carga-atual" value="<%= carga.cargaAtual || 0 %>" readonly>
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 5px;">
-                        <label>Carga Máxima</label>
-                        <input type="text" id="inv-carga-maxima" value="<%= carga.cargaMaxima || 0 %>" readonly>
+                    <div class="carga-group">
+                        <label>CARGA</label>
+                        <div style="display: flex; justify-content: space-around; gap: 10px; text-align: center;">
+                            <div>
+                                <input type="number" id="inv-carga-extra" value="<%= carga.cargaExtra || 0 %>" onchange="atualizarCargaMax()" style="width: 100%; text-align: center; background: #222; border: 1px solid #333; color: #fff; border-radius: 4px; padding: 8px; font-size: 1rem;">
+                                <label>Extra</label>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 5px; flex: 1;">
+                                <input type="text" id="inv-carga-atual" value="<%= carga.cargaAtual || 0 %>" readonly style="width: 100%; text-align: center; background: #111; border: 1px solid #333; color: #aaa; border-radius: 4px; padding: 8px; font-size: 1rem;">
+                                <label>Atual</label>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 5px; flex: 1;">
+                                <input type="text" id="inv-carga-maxima" value="<%= carga.cargaMaxima || 0 %>" readonly style="width: 100%; text-align: center; background: #111; border: 1px solid #333; color: #aaa; border-radius: 4px; padding: 8px; font-size: 1rem;">
+                                <label>Máxima</label>
+                            </div>
+                            <input type="hidden" id="hidden-carga-forca" value="<%= carga.cargaForca || (parseInt((personagem.atributos && personagem.atributos.forca) ? personagem.atributos.forca : 0) * 3) %>">
+                        </div>
                     </div>
                 </div>
 
@@ -1103,46 +1116,65 @@
                             <div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>">
                                 
                                 <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s; flex-shrink: 0;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
                                     <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
                                         <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
-                                        <span style="color: #890000; font-size: 0.75rem; font-weight: bold;"><%= subtipo %></span>
+                                        <% if (tipoPrincipal === 'Armas' || tipoPrincipal === 'armas') { %>
+                                           <span style="color: #890000; font-size: 0.75rem; font-weight: bold;"><%= subtipo %> <%= infoItem.proposito %></span>
+                                        <% } else { %>
+                                            <span style="color: #890000; font-size: 0.75rem; font-weight: bold;"><%= subtipo %></span>
+                                        <% } %>
                                         
                                         <% if (tipoPrincipal === 'Armas' || tipoPrincipal === 'armas') { %>
-                                            <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
-                                                Dano: <%= infoItem.dano || '-' %> <%= infoItem.danoSecundario ? '+ ' + infoItem.danoSecundario : '' %> | Crítico: <%= infoItem.margemAmeaca || '20' %>/<%= infoItem.multiplicador || 'x2' %>
+                                            <span style="color: #aaa; font-size: 0.65rem;">
+                                                DANO: <%= infoItem.dano || '-' %> <%= infoItem.danoSecundario ? '+ ' + infoItem.danoSecundario : '' %> | <%= infoItem.margemAmeaca || '20' %>/x<%= infoItem.multiplicador || 'x2' %>
                                             </span>
-                                            <label style="font-size: 0.75rem; color: #ccc;">
-                                                <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> onclick="event.stopPropagation(); alternarEquipamento('<%= nome %>')"> Equipado
-                                            </label>
 
                                         <% } else if (tipoPrincipal === 'Armaduras' || tipoPrincipal === 'Escudos' || tipoPrincipal === 'armaduras' || tipoPrincipal === 'escudos') { %>
                                             <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
-                                                Bônus na Defesa: <%= infoItem.bonusDefesa || '0' %> | Penalidade de Armadura: <%= infoItem.penalidadeArmadura || '0' %>
+                                                Bônus Defesa: <%= infoItem.bonusDefesa || '0' %> | Penalidade Armadura: <%= infoItem.penalidadeArmadura || '0' %>
                                             </span>
-                                            <label style="font-size: 0.75rem; color: #ccc;">
-                                                <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> onclick="event.stopPropagation(); alternarEquipamento('<%= nome %>')"> Equipado
-                                            </label>
-
-                                        <% } else { %>
+                                        <% } else if (tipoPrincipal === 'Munições') { %>
                                             <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
-                                                Espaços: <%= infoItem.espaco || '0' %> <% if (infoItem.quantidade) { %>| Qtd: <%= infoItem.quantidade %><% } %>
+                                                Quantidade: <%= infoItem.quantidade || '1' %>
                                             </span>
                                         <% } %>
                                     </div>
                                     
-                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
-                                        <i class="fa-solid fa-chevron-down"></i>
-                                    </div>
+                                    <% if (['Armas', 'armas', 'Armaduras', 'armaduras', 'Escudos', 'escudos'].includes(tipoPrincipal)) { %>
+                                        <div class="equip-checkbox-wrapper" onclick="event.stopPropagation();" style="flex-shrink: 0;" title="Equipar">
+                                            <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> 
+                                                onchange="alternarEquipamento(this, '<%= nome.replace(/'/g, "\\'") %>')" 
+                                                style="transform: scale(1.5); cursor: pointer; accent-color: #890000; margin: 0 10px;">
+                                        </div>
+                                    <% } %>
                                 </div>
 
                                 <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
                                     
-                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 15px; margin-bottom: 15px; font-size: 0.85rem; color: #ccc; padding: 12px; border-radius: 4px; background: #1a1a1a;">
+                                    <div style="display: flex; flex-direction: column; gap: 1px; margin-bottom: 5px; font-size: 0.85rem; color: #ccc; padding: 12px; border-radius: 4px; background: #1a1a1a;">
+                                        <% if ((tipoPrincipal === 'Escudos' || tipoPrincipal === 'escudos') && infoItem.dano) { %>
+                                            <div><strong style="color: #ff4d4d;">Dano:</strong> <%= infoItem.dano %><%= infoItem.danoSecundario ? ' + ' + infoItem.danoSecundario : '' %></div>
+                                        <% } %>
                                         <% if (infoItem.alcance) { %>
-                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Alcance:</strong> <%= infoItem.alcance %></div>
+                                            <div><strong style="color: #ff4d4d;">Alcance:</strong> <%= infoItem.alcance %></div>
                                         <% } %>
                                         <% if (infoItem.tipoDano) { %>
-                                            <div><strong style="color: #ff4d4d; margin-right: 5px;">Tipo de Dano:</strong> <%= infoItem.tipoDano %></div>
+                                            <div><strong style="color: #ff4d4d;">Tipo de Dano:</strong> <%= infoItem.tipoDano %></div>
+                                        <% } %>
+                                        <% if (infoItem.espacos) { %>
+                                            <div><strong style="color: #ff4d4d;">Espaços:</strong> <%= infoItem.espacos %></div>
+                                        <% } %>
+                                        <% if (infoItem.empunhadura) { %>
+                                            <div><strong style="color: #ff4d4d;">Empunhadura:</strong> <%= infoItem.empunhadura %></div>
+                                        <% } %>
+                                        <% if (infoItem.bonus) { %>
+                                            <div><strong style="color: #ff4d4d;">Bônus:</strong> <%= infoItem.bonus %></div>
+                                        <% } %>
+                                        <% if (infoItem.espaco) { %>
+                                            <div><strong style="color: #ff4d4d;">Espaços:</strong> <%= infoItem.espaco %></div>
                                         <% } %>
                                     </div>
 
@@ -1173,10 +1205,15 @@
                                     <% } %>
 
                                     <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 20px;">
-                                        <button class="btn-editar-item" onclick="editarEquipamento('<%= nome.replace(/'/g, "\\'") %>')">
+                                        <button class="btn-editar-item" onclick="editarEquipamento('<%= nome.replace(/'/g, "\\'") %>', '<%= encodeURIComponent(JSON.stringify(infoItem)) %>')">
                                             Editar
                                         </button>
-                                        <button class="btn-excluir-item" onclick="excluirEquipamento('<%= nome.replace(/'/g, "\\'") %>')">
+
+                                        <button class="btn-excluir-item" 
+                                            onclick="excluirEquipamento(
+                                                '<%= nome.replace(/'/g, "\\'") %>', 
+                                                '<%= infoItem.tipo %>', 
+                                                '<%= infoItem.id %>')">
                                             Excluir
                                         </button>
                                     </div>

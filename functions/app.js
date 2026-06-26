@@ -1312,6 +1312,209 @@ app.post('/api/personagem/:id/rolagem', loginObrigatorio, async (req, res) => {
     }
 });
 
+app.post('/api/personagem/:id/equipar-item', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const { nomeItem, equipado } = req.body;
+
+        const persoRef = db.collection('personagens').doc(persoId);
+        const persoDoc = await persoRef.get();
+        
+        if (!persoDoc.exists) return res.status(404).json({ erro: "Personagem não encontrado." });
+
+        const personagem = persoDoc.data();
+        let inventarioItens = personagem.inventario?.itens || {};
+        let atualizado = false;
+
+        for (let categoria in inventarioItens) {
+            let itens = inventarioItens[categoria];
+            
+            if (Array.isArray(itens)) {
+                for (let i = 0; i < itens.length; i++) {
+                    if (itens[i].nome === nomeItem) {
+                        itens[i].equipado = equipado;
+                        atualizado = true;
+                        break;
+                    }
+                }
+            } else if (typeof itens === 'object' && itens !== null) {
+                for (let key in itens) {
+                    if (itens[key].nome === nomeItem) {
+                        itens[key].equipado = equipado;
+                        atualizado = true;
+                        break;
+                    }
+                }
+            }
+            if (atualizado) break;
+        }
+
+        if (atualizado) {
+            await persoRef.update({ 'inventario.itens': inventarioItens });
+        }
+
+        res.status(200).json({ status: "sucesso" });
+    } catch (error) {
+        console.error("Erro ao equipar item:", error);
+        res.status(500).json({ erro: "Erro interno ao equipar item." });
+    }
+});
+
+async function atualizarCargaEDefesa(persoRef, personagem, inventarioItens) {
+    let cargaAtual = 0;
+    const categorias = ['armas', 'armaduras', 'escudos', 'gerais', 'munições', 'acessórios'];
+
+    categorias.forEach(cat => {
+        if (Array.isArray(inventarioItens[cat])) {
+            inventarioItens[cat].forEach(item => {
+                cargaAtual += (parseFloat(item.espaco) || 0);
+            });
+        }
+    });
+
+    let cargaMaxima = personagem.carga?.cargaMaxima || 0;
+    let condicoes = personagem.condicoes || [];
+    let condicoesAtualizadas = [...condicoes];
+
+    if (cargaAtual > cargaMaxima) {
+        if (!condicoesAtualizadas.includes('Sobrecarregado')) {
+            condicoesAtualizadas.push('Sobrecarregado');
+        }
+    } else {
+        condicoesAtualizadas = condicoesAtualizadas.filter(c => c !== 'Sobrecarregado');
+    }
+
+    let defesaBase = parseInt(personagem.defesa?.defesaBase) || 10;
+    let outros = parseInt(personagem.defesa?.bonusOutros) || 0;
+    let armadura = 0;
+    let escudo = 0;
+
+    if (Array.isArray(inventarioItens['armaduras'])) {
+        inventarioItens['armaduras'].forEach(i => {
+            if (i.equipado === true || i.equipado === 'true') {
+                armadura += (parseInt(i.bonusDefesa) || 0);
+            }
+        });
+    }
+
+    if (Array.isArray(inventarioItens['escudos'])) {
+        inventarioItens['escudos'].forEach(i => {
+            if (i.equipado === true || i.equipado === 'true') {
+                escudo += (parseInt(i.bonusDefesa) || 0);
+            }
+        });
+    }
+
+    let novaDefesa = defesaBase + armadura + escudo + outros;
+
+    await persoRef.update({
+        'inventario.itens': inventarioItens,
+        'carga.cargaAtual': cargaAtual,
+        'condicoes': condicoesAtualizadas,
+        'defesa.defesa': novaDefesa
+    });
+}
+
+app.post('/api/personagem/:id/salvar-equipamento', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const { isEdit, idAntigo, nomeAntigo, tipoAntigo, novoItem } = req.body;
+        
+        const persoRef = db.collection('personagens').doc(persoId);
+        const persoDoc = await persoRef.get();
+
+        if (!persoDoc.exists) return res.status(404).json({ erro: "Personagem não encontrado." });
+
+        const personagem = persoDoc.data();
+        let inventarioItens = personagem.inventario?.itens || {};
+
+        const mapDBKeys = {
+            'Armas': 'armas', 'Armaduras': 'armaduras', 'Escudos': 'escudos',
+            'Acessórios': 'acessórios', 'Munições': 'munições',
+            'Gerais': 'gerais'
+        };
+
+        let tipoAntigoDB = mapDBKeys[tipoAntigo] || (tipoAntigo ? tipoAntigo.toLowerCase() : '');
+        let novoTipoDB = mapDBKeys[novoItem.dados.tipo] || novoItem.dados.tipo.toLowerCase();
+
+        if (!Array.isArray(inventarioItens[novoTipoDB])) {
+            inventarioItens[novoTipoDB] = [];
+        }
+
+        if (!novoItem.dados.id) {
+            novoItem.dados.id = Date.now().toString();
+        }
+
+        if (isEdit && tipoAntigoDB && Array.isArray(inventarioItens[tipoAntigoDB])) {
+            inventarioItens[tipoAntigoDB] = inventarioItens[tipoAntigoDB].filter(item => {
+                if (idAntigo && item.id) return item.id !== idAntigo;
+                return item.nome !== nomeAntigo; 
+            });
+        }
+
+        novoItem.dados.nome = novoItem.nome;
+        inventarioItens[novoTipoDB].push(novoItem.dados);
+
+        await atualizarCargaEDefesa(persoRef, personagem, inventarioItens);
+
+        res.status(200).json({ status: "sucesso" });
+
+    } catch (error) {
+        console.error("Erro ao salvar equipamento:", error);
+        res.status(500).json({ erro: "Erro ao salvar equipamento." });
+    }
+});
+
+app.post('/api/personagem/:id/excluir-equipamento', loginObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const { nome, tipo, id } = req.body;
+
+        if (!nome || !tipo) {
+            return res.status(400).json({ erro: "Nome e tipo são obrigatórios." });
+        }
+
+        const persoRef = db.collection('personagens').doc(persoId);
+        const persoDoc = await persoRef.get();
+
+        if (!persoDoc.exists) return res.status(404).json({ erro: "Personagem não encontrado." });
+
+        const personagem = persoDoc.data();
+        let inventarioItens = personagem.inventario?.itens || {};
+
+        const mapDBKeys = {
+            'Armas': 'armas', 'Armaduras': 'armaduras', 'Escudos': 'escudos',
+            'Acessórios': 'acessórios', 'Munições': 'munições', 'Gerais': 'gerais'
+        };
+
+        let tipoDB = mapDBKeys[tipo] || tipo.toLowerCase();
+
+        if (Array.isArray(inventarioItens[tipoDB])) {
+            const tamanhoOriginal = inventarioItens[tipoDB].length;
+            
+            inventarioItens[tipoDB] = inventarioItens[tipoDB].filter(item => {
+                if (id) return item.id !== id;
+                
+                return item.nome !== nome;
+            });
+
+            if (inventarioItens[tipoDB].length === tamanhoOriginal) {
+                return res.status(404).json({ erro: "Item não encontrado no inventário." });
+            }
+            
+            await atualizarCargaEDefesa(persoRef, personagem, inventarioItens);
+        } else {
+            return res.status(400).json({ erro: "Categoria de item inválida." });
+        }
+
+        res.status(200).json({ status: "sucesso" });
+
+    } catch (error) {
+        console.error("Erro ao excluir equipamento:", error);
+        res.status(500).json({ erro: "Erro ao excluir equipamento." });
+    }
+});
+
 app.delete('/api/personagem/:id/excluir', async (req, res) => {
     try {
         const persoId = req.params.id;
@@ -1381,7 +1584,9 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'atributos.força', 'atributos.destreza', 'atributos.constituição',
             'atributos.inteligência', 'atributos.sabedoria', 'atributos.carisma',
             'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
-            'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 'magia.atributoChaveInfo.modificador'
+            'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 
+            'magia.atributoChaveInfo.modificador', 'carga.cargaExtra', 'carga.cargaMaxima',
+            'inventario.tibares'
         ];
         const updates = {};
 
