@@ -10,7 +10,7 @@ const Busboy = require('busboy');
 const sharp = require('sharp');
 const uuid = require('uuid-v4');
 
-const { mapearHomebrew, encantamentosDisponiveis } = require('./utils');
+const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -1288,7 +1288,9 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 		res.render('personagem-detalhes', {
 			personagem,
             usuario: usuarioData,
-			userAtual: uid
+			userAtual: uid,
+            melhoriasDisponiveis,
+            encantamentosDisponiveis
 		});
 	} catch (e) {
 		console.error(e);
@@ -1309,6 +1311,21 @@ app.post('/api/personagem/:id/rolagem', loginObrigatorio, async (req, res) => {
     } catch (error) {
         console.error("Erro ao salvar rolagem no histórico do personagem:", error);
         res.status(500).json({ erro: "Erro ao salvar rolagem no personagem." });
+    }
+});
+
+app.post('/api/personagem/:id/limpar-historico', async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        
+        await db.collection('personagens').doc(persoId).update({ 
+            historico: [] 
+        });
+        
+        res.status(200).json({ message: 'Histórico limpo com sucesso!' });
+    } catch (error) {
+        console.error("Erro ao limpar histórico do personagem:", error);
+        res.status(500).json({ error: 'Erro interno ao limpar histórico.' });
     }
 });
 

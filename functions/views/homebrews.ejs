@@ -256,6 +256,30 @@
                                 <% if (hb.quantidade !== undefined && hb.categoria === 'Munições') { %><span><b>Quantidade:</b> <%= hb.quantidade %></span><% } %>
                                 <% if (hb.espaco !== undefined) { %><span><b>Espaço:</b> <%= hb.espaco %></span><% } %>
                             </div>
+                                <% if (hb.melhorias && hb.melhorias.length > 0) { %>
+                                    <div class="hb-section">
+                                        <strong>Melhorias:</strong>
+                                        <% hb.melhorias.forEach(a => { %>
+                                            <div class="hb-sub-item">
+                                                <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000; font-size: 0.85rem; color: #ddd;">
+                                                    <strong style="color: #ff4d4d; margin-right: 5px;"><%= a.nome %>:</strong> <%- a.descricao %>
+                                                </div>
+                                            </div>
+                                        <% }); %>
+                                    </div>
+                                <% } %>
+                                <% if (hb.encantamentos && hb.encantamentos.length > 0) { %>
+                                    <div class="hb-section">
+                                        <strong>Encantamentos:</strong>
+                                        <% hb.encantamentos.forEach(a => { %>
+                                            <div class="hb-sub-item">
+                                                <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000; font-size: 0.85rem; color: #ddd;">
+                                                    <strong style="color: #ff4d4d; margin-right: 5px;"><%= a.nome %>:</strong> <%- a.descricao %>
+                                                </div>
+                                            </div>
+                                        <% }); %>
+                                    </div>
+                                <% } %>
                             <% } %>
 
                             <% if (hb.categoria_origem === 'magias') { %>

@@ -2173,7 +2173,7 @@ async function atualizarTibares(input) {
         await fetch(`/api/personagem/${persoId}/atualizar-status`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tibares: valorTibares }) 
+            body: JSON.stringify({ "inventario.tibares": valorTibares }) 
         });
     } catch (error) {
         console.error("Erro ao salvar tibares:", error);
@@ -2181,12 +2181,13 @@ async function atualizarTibares(input) {
 }
 
 function filtrarEquipamentos() {
-    let input = document.getElementById('buscaEquipamentos').value.toLowerCase();
-    let container = document.getElementById('lista-equipamentos-container');
+    let input = document.getElementById('buscaItens').value.toLowerCase().trim();
+    
+    let container = document.getElementById('lista-itens-container');
     
     if (!container) return; 
     
-    let cards = container.querySelectorAll('.equipamento-card'); 
+    let cards = container.querySelectorAll('.habilidade-card'); 
     let encontrou = 0;
 
     let msgAntiga = document.getElementById('msg-vazia-equips');
@@ -2204,12 +2205,14 @@ function filtrarEquipamentos() {
     });
 
     if (encontrou === 0 && cards.length > 0) {
-        let msg = document.createElement('p');
+        let msg = document.createElement('span');
         msg.id = 'msg-vazia-equips';
-        msg.style.textAlign = 'center';
-        msg.style.marginTop = '20px';
         msg.style.color = '#888';
         msg.style.fontStyle = 'italic';
+        msg.style.fontSize = '0.9rem';
+        msg.style.textAlign = 'center';
+        msg.style.marginTop = '10px';
+        msg.style.display = 'block';
         msg.innerText = 'Nenhum equipamento encontrado.';
         container.appendChild(msg);
     }
@@ -2287,6 +2290,8 @@ function excluirEquipamento(nome, tipo, idItem) {
     });
 }
 
+let quillEquipamento;
+
 function abrirModalEquipamento(isEdit, item) {
     const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
     const labelStyle = "color: #aaa; text-transform: uppercase; font-size: 0.8rem;";
@@ -2330,16 +2335,33 @@ function abrirModalEquipamento(isEdit, item) {
     const encantamentosDisponiveis = window.encantamentosDisponiveis || [];
     
     const gerarCheckboxes = (listaBase, listaItemData, inputName) => {
-        if (!listaBase.length) return `<span style="color:#888; font-style:italic;">Nenhuma opção carregada.</span>`;
+        if (!listaBase || !listaBase.length) return `<span style="color:#888; font-style:italic; display: block; padding: 10px; grid-column: span 2;">Nenhuma opção carregada.</span>`;
+        
         return listaBase.map(m => {
             const estaMarcada = listaItemData && listaItemData.some(itemM => itemM.id === m.id);
+            const automacao = m.automa || m.regrasAutomacao || [];
+            const regrasString = JSON.stringify(automacao).replace(/"/g, '&quot;');
+            const tipos = m.tiposPermitidos ? m.tiposPermitidos.join(',') : '';
+
+            const corBorda = estaMarcada ? '#ff4d4d' : '#444';
+            const corFundo = estaMarcada ? 'rgba(255, 77, 77, 0.08)' : '#222';
+
             return `
-                <div class="opcao-melhoria" style="margin-bottom: 5px;">
-                    <input type="checkbox" id="chk-${m.id}" class="${inputName}-chk" value="${m.id}" ${estaMarcada ? 'checked' : ''}>
-                    <label for="chk-${m.id}" style="color: #fff; cursor: pointer; font-size: 0.85rem;">
-                        <strong>${m.nome}</strong> - <small style="color: #aaa;">${m.descricao}</small>
-                    </label>
-                </div>
+                <label class="opcao-melhoria" data-tipos="${tipos}" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid ${corBorda}; border-radius: 6px; background-color: ${corFundo}; cursor: pointer; transition: all 0.2s; margin: 0;">
+                    <input type="checkbox" id="chk-${inputName}-${m.id}" class="${inputName}-chk chk-automacao" value="${m.id}" 
+                           data-automa="${regrasString}" 
+                           onchange="
+                               alternarMelhoriaModal(this);
+                               this.parentElement.style.borderColor = this.checked ? '#ff4d4d' : '#444';
+                               this.parentElement.style.backgroundColor = this.checked ? 'rgba(255, 77, 77, 0.08)' : '#222';
+                           " 
+                           ${estaMarcada ? 'checked' : ''} style="margin-top: 4px; transform: scale(1.1); cursor: pointer; accent-color: #ff4d4d;">
+                    
+                    <div style="color: #fff; font-size: 0.85rem; line-height: 1.4; pointer-events: none;">
+                        <strong style="color: #fff; font-size: 0.95rem;">${m.nome}</strong><br>
+                        <small style="color: #aaa; display: block; margin-top: 6px;">${m.descricao}</small>
+                    </div>
+                </label>
             `;
         }).join('');
     };
@@ -2372,7 +2394,7 @@ function abrirModalEquipamento(isEdit, item) {
 
                 <div class="grp-gerais">
                     <label style="${labelStyle}">Categoria do Item</label>
-                    <select id="swal-eq-catgeral" style="${inputStyle}">${optCatGeral}</select>
+                    <select id="swal-eq-catgeral" style="${inputStyle}" onchange="atualizarInterfaceItem()">${optCatGeral}</select>
                 </div>
 
                 <div class="grp-quantidade">
@@ -2382,12 +2404,12 @@ function abrirModalEquipamento(isEdit, item) {
 
                 <div class="grp-armadura">
                     <label style="${labelStyle}">Categoria Armadura</label>
-                    <select id="swal-eq-catarmadura" style="${inputStyle}">${optCatArmadura}</select>
+                    <select id="swal-eq-catarmadura" style="${inputStyle}" onchange="atualizarInterfaceItem()">${optCatArmadura}</select>
                 </div>
 
                 <div class="grp-arma">
                     <label style="${labelStyle}">Categoria Arma</label>
-                    <select id="swal-eq-catarma" style="${inputStyle}">${optCatArma}</select>
+                    <select id="swal-eq-catarma" style="${inputStyle}" onchange="atualizarInterfaceItem()">${optCatArma}</select>
                 </div>
                 
                 <div class="grp-arma">
@@ -2467,23 +2489,33 @@ function abrirModalEquipamento(isEdit, item) {
                     </div>
                 </div>
 
-                <div style="grid-column: span 2; margin-top: 10px;">
-                    <label style="${labelStyle}; border-bottom: 1px solid #444; display: block; padding-bottom: 5px;">Melhorias do Item</label>
-                    <button type="button" onclick="toggleDropdownMelhorias()" style="${inputStyle}; background-color: #333; cursor: pointer; text-align: left;">
-                        Selecionar Melhorias <i class="fa-solid fa-chevron-down" style="float: right;"></i>
-                    </button>
-                    <div id="lista-melhorias" style="display: none; background: #1a1a1a; padding: 10px; border: 1px solid #444; border-top: none;">
-                        ${HTMLMelhorias}
+                <div style="grid-column: span 2; margin-top: 15px;">
+                    <label style="${labelStyle} border-bottom: 1px solid #444; display: block; padding-bottom: 5px; margin-bottom: 10px;">Melhorias</label>
+                    <div class="dropdown-melhorias-container">
+                        <button type="button" class="btn-toggle-melhorias" onclick="toggleDropdownMelhoriasModal()" style="width: 100%; text-align: left; background: #333; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-family: inherit;">
+                            Selecionar Melhorias do Item <i class="fa-solid fa-chevron-down seta-melhorias"></i>
+                        </button>
+                        <div id="lista-melhorias" class="conteudo-melhorias" style="display: none; background: #1a1a1a; padding: 15px; border: 1px solid #444; border-top: none; border-radius: 0 0 4px 4px; max-height: 350px; overflow-y: auto;">
+                            <!-- Aqui começa o Grid que organiza 2x2 -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                ${HTMLMelhorias}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div style="grid-column: span 2;">
-                    <label style="${labelStyle}; border-bottom: 1px solid #444; display: block; padding-bottom: 5px;">Encantamentos</label>
-                    <button type="button" onclick="toggleDropdownEncantamentos()" style="${inputStyle}; background-color: #333; cursor: pointer; text-align: left;">
-                        Selecionar Encantamentos <i class="fa-solid fa-chevron-down" style="float: right;"></i>
-                    </button>
-                    <div id="lista-encantamentos" style="display: none; background: #1a1a1a; padding: 10px; border: 1px solid #444; border-top: none;">
-                        ${HTMLEncantamentos}
+                <div style="grid-column: span 2; margin-top: 15px;">
+                    <label style="${labelStyle} border-bottom: 1px solid #444; display: block; padding-bottom: 5px; margin-bottom: 10px;">Encantamentos</label>
+                    <div class="dropdown-melhorias-container">
+                        <button type="button" class="btn-toggle-melhorias" onclick="toggleDropdownEncantamentosModal()" style="width: 100%; text-align: left; background: #333; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-family: inherit;">
+                            Selecionar Encantamentos do Item <i class="fa-solid fa-chevron-down seta-encantamentos"></i>
+                        </button>
+                        <div id="lista-encantamentos" class="conteudo-melhorias" style="display: none; background: #1a1a1a; padding: 15px; border: 1px solid #444; border-top: none; border-radius: 0 0 4px 4px; max-height: 350px; overflow-y: auto;">
+                            <!-- Aqui começa o Grid que organiza 2x2 -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                ${HTMLEncantamentos}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -2657,6 +2689,36 @@ window.atualizarInterfaceItem = function() {
         document.getElementById('input-tipoDano-perso').style.display = isCustomDano ? 'block' : 'none';
         document.getElementById('lbl-tipoDano-perso').style.display = isCustomDano ? 'block' : 'none';
     }
+
+    let subTipoSelecionado = "";
+    if (tipo === "Gerais") subTipoSelecionado = document.getElementById('swal-eq-catgeral').value;
+    else if (tipo === "Armaduras") subTipoSelecionado = document.getElementById('swal-eq-catarmadura').value;
+    else if (tipo === "Armas") subTipoSelecionado = document.getElementById('swal-eq-catarma').value;
+
+    const blocosMelhoria = document.querySelectorAll("#swal2-html-container .opcao-melhoria");
+
+    blocosMelhoria.forEach(bloco => {
+        const tiposPermitidos = (bloco.dataset.tipos || "").split(",");
+        const checkbox = bloco.querySelector(".chk-automacao");
+        const tipoComposto = `${tipo}.${subTipoSelecionado}`; 
+
+        const isPermitido = 
+            tiposPermitidos.includes("") ||
+            tiposPermitidos.includes(tipo) || 
+            (subTipoSelecionado && tiposPermitidos.includes(subTipoSelecionado)) ||
+            (subTipoSelecionado && tiposPermitidos.includes(tipoComposto));
+
+        if (isPermitido) {
+            bloco.style.display = "flex"; 
+        } else {
+            bloco.style.display = "none"; 
+            
+            if (checkbox && checkbox.checked) {
+                checkbox.checked = false;  
+                if(typeof alternarMelhoriaModal === 'function') alternarMelhoriaModal(checkbox);
+            }
+        }
+    });
 };
 
 window.toggleDropdownMelhorias = function() {
@@ -2668,6 +2730,27 @@ window.toggleDropdownEncantamentos = function() {
     const el = document.getElementById('lista-encantamentos');
     el.style.display = el.style.display === 'none' ? 'block' : 'none';
 };
+
+function adicionarRolagemNaTela(rol) {
+    const container = document.getElementById('container-historico-personagem');
+    if (!container) return;
+
+    const msgVazia = container.querySelector('p');
+    if (msgVazia) msgVazia.remove();
+
+    let horaExibicao = rol.timestamp;
+    const html = `
+        <div class="rolagem-item">
+            <div class="rolagem-box">
+                <strong class="personagem-historico">${rol.nome}</strong>
+                <p class="detalhe-historico">${rol.detalhes}</p>
+            </div>
+            <span class="time-historico" style="font-size: 0.75em; color: #888;">${horaExibicao}</span>
+        </div>`;
+        
+    container.insertAdjacentHTML('beforeend', html);
+    container.scrollTop = container.scrollHeight;
+}
 
 async function registrarRolagemHistorico(nomeRolagem, detalhes) {
     const campId = document.getElementById('hidden-campanha-id')?.value;
@@ -2683,6 +2766,8 @@ async function registrarRolagemHistorico(nomeRolagem, detalhes) {
         detalhes: detalhes,
         timestamp: dataStr
     };
+
+    adicionarRolagemNaTela(pacote);
 
     const headers = { 'Content-Type': 'application/json' };
     const requests = [];
@@ -2784,5 +2869,280 @@ window.atualizarCargaMax = async function() {
         });
     } catch (error) {
         console.error("Erro ao atualizar as cargas:", error);
+    }
+};
+
+window.toggleHistoricoPopup = function() {
+    const popup = document.getElementById('popup-historico');
+    popup.style.display = (popup.style.display === 'none' || popup.style.display === '') ? 'flex' : 'none';
+    
+    if (popup.style.display === 'flex') {
+        const container = document.getElementById('container-historico-personagem');
+        if (container) container.scrollTop = container.scrollHeight;
+    }
+};
+
+document.addEventListener('click', function(event) {
+    const popup = document.getElementById('popup-historico');
+    const btn = document.getElementById('btn-historico-rolagens');
+    
+    if (popup && popup.style.display === 'flex') {
+        if (!popup.contains(event.target) && !btn.contains(event.target)) {
+            popup.style.display = 'none';
+        }
+    }
+});
+
+function iniciarRadarHistoricoPersonagem() {
+    const persoId = window.location.pathname.split('/').pop() || document.getElementById('personagem-id')?.value;
+    if (!persoId) return;
+
+    try {
+        const bancoLocal = typeof db !== 'undefined' ? db : (typeof firebase !== 'undefined' ? firebase.firestore() : null);
+
+        if (bancoLocal) {
+            bancoLocal.collection('personagens').doc(persoId).onSnapshot((doc) => {
+                if (!doc.exists) return;
+                const data = doc.data();
+                
+                let historico = data.historico || [];
+                
+                function getMilissegundos(timestamp) {
+                    if (!timestamp) return 0;
+                    if (typeof timestamp === 'object') {
+                        if (typeof timestamp.toDate === 'function') return timestamp.toDate().getTime();
+                        if (timestamp.seconds) return timestamp.seconds * 1000;
+                    }
+                    if (typeof timestamp === 'string') {
+                        const partes = timestamp.split(/[\s/:]+/);
+                        if (partes.length >= 5) {
+                            return new Date(partes[2], partes[1] - 1, partes[0], partes[3], partes[4], partes[5] || 0).getTime();
+                        }
+                    }
+                    return 0;
+                }
+
+                historico.sort((a, b) => getMilissegundos(a.timestamp) - getMilissegundos(b.timestamp));
+
+                const container = document.getElementById('container-historico-personagem');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (historico.length === 0) {
+                    container.innerHTML = '<p style="text-align:center; color:#555; font-style:italic; margin-top: 20px;">Nenhuma rolagem registrada.</p>';
+                    return;
+                }
+
+                historico.forEach(rol => {
+                    let horaExibicao = rol.timestamp;
+                    
+                    if (typeof rol.timestamp === 'object' && rol.timestamp !== null) {
+                        let dataObj;
+                        if (typeof rol.timestamp.toDate === 'function') dataObj = rol.timestamp.toDate();
+                        else if (rol.timestamp.seconds) dataObj = new Date(rol.timestamp.seconds * 1000);
+                        
+                        if (dataObj) {
+                            horaExibicao = `${String(dataObj.getDate()).padStart(2, '0')}/${String(dataObj.getMonth() + 1).padStart(2, '0')}/${dataObj.getFullYear()} ${String(dataObj.getHours()).padStart(2, '0')}:${String(dataObj.getMinutes()).padStart(2, '0')}:${String(dataObj.getSeconds()).padStart(2, '0')}`;
+                        }
+                    }
+
+                    const html = `
+                        <div class="rolagem-item">
+                            <div class="rolagem-box">
+                                <strong class="personagem-historico">${rol.nome}</strong>
+                                <p class="detalhe-historico">${rol.detalhes}</p>
+                            </div>
+                            <span class="time-historico" style="font-size: 0.75em; color: #888;">${horaExibicao}</span>
+                        </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+                
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+    } catch (e) {
+        console.error("Firebase Snapshot inativo no Frontend, utilizando apenas injeção manual:", e);
+    }
+}
+
+window.resetarHistoricoPersonagem = async function() {
+    const result = await Swal.fire({
+        title: 'Apagar Histórico?',
+        text: "Deseja limpar o histórico de rolagens desta ficha?",
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        showCancelButton: true,
+        confirmButtonText: 'Sim, limpar!',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+
+    if (result.isConfirmed) {
+        const persoId = window.location.pathname.split('/').pop() || document.getElementById('personagem-id')?.value;
+        try {
+            await fetch(`/api/personagem/${persoId}/limpar-historico`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const container = document.getElementById('container-historico-personagem');
+            if (container) {
+                container.innerHTML = '<p style="text-align:center; color:#555; font-style:italic; margin-top: 20px;">Nenhuma rolagem registrada.</p>';
+            }
+
+        } catch (e) {
+            console.error("Erro ao apagar histórico:", e);
+        }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    iniciarRadarHistoricoPersonagem();
+});
+
+window.alternarMelhoriaModal = function(checkbox) {
+    let regrasAutomacao;
+    try {
+        regrasAutomacao = JSON.parse(checkbox.dataset.automa);
+    } catch (e) {
+        return;
+    }
+
+    if (!Array.isArray(regrasAutomacao)) {
+        regrasAutomacao = [regrasAutomacao];
+    }
+
+    const mapCamposModal = {
+        'dano': 'swal-eq-dano',
+        'margemAmeaca': 'swal-eq-margem',
+        'multiplicador': 'swal-eq-mult',
+        'bonusDefesa': 'swal-eq-bonusdef',
+        'penalidadeArmadura': 'swal-eq-penarmadura',
+        'bonus': 'swal-eq-bonusatk',
+        'espaco': 'swal-eq-espacos',
+        'tipoDano': 'swal-eq-tipodano',
+        'alcance': 'swal-eq-alcance',
+        'danoSecundario': 'swal-eq-danosec'
+    };
+
+    regrasAutomacao.forEach(regra => {
+        const idBase = regra.campo;
+        const idCampoAlvo = mapCamposModal[idBase] || idBase; 
+        const operacao = regra.operacao;      
+        const valorAutomacao = regra.valor; 
+
+        const campoAlvo = document.getElementById(idCampoAlvo);
+        if (!campoAlvo) return;
+
+        if (operacao === 'soma' || operacao === 'subtracao') {
+            let valorAtual = parseFloat(campoAlvo.value) || 0;
+            let numAutomacao = parseFloat(valorAutomacao);
+
+            if (!isNaN(numAutomacao)) {
+                if (checkbox.checked) {
+                    if (operacao === 'subtracao') {
+                        campoAlvo.value = valorAtual - numAutomacao; 
+                    } else if (operacao === 'soma') {
+                        campoAlvo.value = valorAtual + numAutomacao;
+                    }
+                } else {
+                    if (operacao === 'subtracao') {
+                        campoAlvo.value = valorAtual + numAutomacao; 
+                    } else if (operacao === 'soma') {
+                        campoAlvo.value = valorAtual - numAutomacao;
+                    }
+                }
+            }
+        } 
+        
+        else if (operacao === 'concatenacao') {
+            let valorAtual = campoAlvo.value.trim();
+            let textoAdicionar = `+ ${valorAutomacao}`;
+
+            if (checkbox.checked) {
+                if (valorAtual === "") {
+                    campoAlvo.value = textoAdicionar;
+                } else {
+                    campoAlvo.value = `${valorAtual} ${textoAdicionar}`;
+                }
+            } 
+            else {
+                let regexRemocao = new RegExp(`\\s*\\+\\s*${valorAutomacao}$`);
+                if (regexRemocao.test(valorAtual)) {
+                    campoAlvo.value = valorAtual.replace(regexRemocao, '').trim();
+                } else {
+                    campoAlvo.value = valorAtual.replace(`+${valorAutomacao}`, '').trim();
+                }
+            }
+        }
+
+        else if (operacao === 'avanca_select') {
+            if (campoAlvo.tagName === 'SELECT') {
+                let degraus = parseInt(valorAutomacao) || 1;
+                let indiceAtual = campoAlvo.selectedIndex;
+
+                if (checkbox.checked) {
+                    let novoIndice = indiceAtual + degraus;
+                    let maxIndice = campoAlvo.options.length - 1; 
+                    if (novoIndice > maxIndice) novoIndice = maxIndice;
+                    campoAlvo.selectedIndex = novoIndice;
+                } 
+                else {
+                    let novoIndice = indiceAtual - degraus;
+                    if (novoIndice < 0) novoIndice = 0;
+                    campoAlvo.selectedIndex = novoIndice;
+                }
+
+                campoAlvo.dispatchEvent(new Event('change'));
+            }
+        }
+
+        else if (operacao === 'mudar_valor') {
+            if (checkbox.checked) {
+                campoAlvo.dataset.valorAnterior = campoAlvo.value;
+                campoAlvo.value = valorAutomacao;
+            } 
+            else {
+                if (campoAlvo.dataset.valorAnterior !== undefined) {
+                    campoAlvo.value = campoAlvo.dataset.valorAnterior;
+                    delete campoAlvo.dataset.valorAnterior;
+                }
+            }
+            campoAlvo.dispatchEvent(new Event('change'));
+        }
+    });
+};
+
+window.toggleDropdownMelhoriasModal = function() {
+    const conteudo = document.getElementById("lista-melhorias");
+    const icone = document.querySelector(".seta-melhorias");
+    
+    if (conteudo.style.display === "none") {
+        conteudo.style.display = "block"; 
+        icone.classList.remove("fa-chevron-down");
+        icone.classList.add("fa-chevron-up");
+    } else {
+        conteudo.style.display = "none";
+        icone.classList.remove("fa-chevron-up");
+        icone.classList.add("fa-chevron-down");
+    }
+};
+
+window.toggleDropdownEncantamentosModal = function() {
+    const conteudo = document.getElementById("lista-encantamentos");
+    const icone = document.querySelector(".seta-encantamentos");
+    
+    if (conteudo.style.display === "none") {
+        conteudo.style.display = "block";
+        icone.classList.remove("fa-chevron-down");
+        icone.classList.add("fa-chevron-up");
+    } else {
+        conteudo.style.display = "none";
+        icone.classList.remove("fa-chevron-up");
+        icone.classList.add("fa-chevron-down");
     }
 };

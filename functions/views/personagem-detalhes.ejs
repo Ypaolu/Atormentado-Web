@@ -4,13 +4,27 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 
     <div class="main-layout">
-        <div class="top-buttons-container">
-        <div class="top-buttons">
-            <button class="p-config-btn"><i class="fa-solid fa-gear"  title="Configurações do Personagem - Desenvolvimento"></i></button>
-            <button class="p-config-btn"><i class="fa-solid fa-share-from-square" title="Compartilhar Personagem - Desenvolvimento"></i></button>
-            <button class="p-config-btn"><i class="fa-solid fa-clock-rotate-left" title="Histórico de Rolagens"></i></button>
+        <div class="top-buttons-container" style="position: relative;">
+            <div class="top-buttons">
+                <button class="p-config-btn"><i class="fa-solid fa-gear" title="Configurações do Personagem - Desenvolvimento"></i></button>
+                <button class="p-config-btn"><i class="fa-solid fa-share-from-square" title="Compartilhar Personagem - Desenvolvimento"></i></button>
+                
+                <button class="p-config-btn" id="btn-historico-rolagens" onclick="toggleHistoricoPopup()">
+                    <i class="fa-solid fa-clock-rotate-left" title="Histórico de Rolagens"></i>
+                </button>
+            </div>
+
+            <div id="popup-historico" class="historico-popup" style="display: none;">
+                <div class="historico-header">
+                    <h4>Histórico de Rolagens</h4>
+                    <button onclick="resetarHistoricoPersonagem()" title="Limpar Histórico">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+                <div id="container-historico-personagem" class="historico-body">
+                    </div>
+            </div>
         </div>
-    </div>
         <div class="left-column">
             <div class="tabs-header">
                 <div class="tab-btn active" id="btn-pericias" onclick="mudarAbaEsq('pericias')">PERÍCIAS</div>
@@ -1070,24 +1084,27 @@
                 </script>
 
                 <div class="inventario-top">
-                    <div style="display: flex; flex-direction: column; gap: 5px;">
+                    <div class="tibares-block">
                         <label>Tibares</label>
-                        <input type="text" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)">
+                        <div class="input-tibares-wrapper">
+                            <span>T$</span>
+                            <input type="number" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)">
+                        </div>
                     </div>
-                    <div class="carga-group">
+                    <div class="carga-block">
                         <label>CARGA</label>
-                        <div style="display: flex; justify-content: space-around; gap: 10px; text-align: center;">
+                        <div class="carga-inputs">
                             <div>
-                                <input type="number" id="inv-carga-extra" value="<%= carga.cargaExtra || 0 %>" onchange="atualizarCargaMax()" style="width: 100%; text-align: center; background: #222; border: 1px solid #333; color: #fff; border-radius: 4px; padding: 8px; font-size: 1rem;">
-                                <label>Extra</label>
+                                <input type="number" id="inv-carga-extra" value="<%= carga.cargaExtra || 0 %>" onchange="atualizarCargaMax()">
+                                <label class="sub-label">Extra</label>
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 5px; flex: 1;">
-                                <input type="text" id="inv-carga-atual" value="<%= carga.cargaAtual || 0 %>" readonly style="width: 100%; text-align: center; background: #111; border: 1px solid #333; color: #aaa; border-radius: 4px; padding: 8px; font-size: 1rem;">
-                                <label>Atual</label>
+                            <div>
+                                <input type="text" id="inv-carga-atual" value="<%= carga.cargaAtual || 0 %>" readonly>
+                                <label class="sub-label">Atual</label>
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 5px; flex: 1;">
-                                <input type="text" id="inv-carga-maxima" value="<%= carga.cargaMaxima || 0 %>" readonly style="width: 100%; text-align: center; background: #111; border: 1px solid #333; color: #aaa; border-radius: 4px; padding: 8px; font-size: 1rem;">
-                                <label>Máxima</label>
+                            <div>
+                                <input type="text" id="inv-carga-maxima" value="<%= carga.cargaMaxima || 0 %>" readonly>
+                                <label class="sub-label">Máxima</label>
                             </div>
                             <input type="hidden" id="hidden-carga-forca" value="<%= carga.cargaForca || (parseInt((personagem.atributos && personagem.atributos.forca) ? personagem.atributos.forca : 0) * 3) %>">
                         </div>
@@ -1183,11 +1200,14 @@
                                     <% if (infoItem.melhorias && infoItem.melhorias.length > 0) { %>
                                         <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
                                             <div style="display: flex; flex-direction: column; gap: 8px;">
-                                                <% infoItem.melhorias.forEach(ml => { %>
+                                                <% infoItem.melhorias.forEach(itemMelhoria => { 
+                                                    const ml = melhoriasDisponiveis.find(m => m.id === itemMelhoria.id);
+                                                    if (ml) {
+                                                %>
                                                     <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000; font-size: 0.85rem; color: #ddd;">
-                                                        <strong style="color: #ff4d4d; margin-right: 5px;"><%= ml.custo || 'Melhoria' %>:</strong> <%- ml.descricao %>
+                                                        <strong style="color: #ff4d4d; margin-right: 5px;"><%= ml.nome %>:</strong> <%- ml.descricao %>
                                                     </div>
-                                                <% }) %>
+                                                <% } }) %>
                                             </div>
                                         </div>
                                     <% } %>
@@ -1195,15 +1215,17 @@
                                     <% if (infoItem.encantamentos && infoItem.encantamentos.length > 0) { %>
                                         <div style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
                                             <div style="display: flex; flex-direction: column; gap: 8px;">
-                                                <% infoItem.encantamentos.forEach(ec => { %>
+                                                <% infoItem.encantamentos.forEach(itemEncantamento => { 
+                                                    const ec = encantamentosDisponiveis.find(e => e.id === itemEncantamento.id);
+                                                    if (ec) {
+                                                %>
                                                     <div style="background: #222; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #004489; font-size: 0.85rem; color: #ddd;">
-                                                        <strong style="color: #4da6ff; margin-right: 5px;"><%= ec.custo || 'Encantamento' %>:</strong> <%- ec.descricao %>
+                                                        <strong style="color: #4da6ff; margin-right: 5px;"><%= ec.nome %>:</strong> <%- ec.descricao %>
                                                     </div>
-                                                <% }) %>
+                                                <% } }) %>
                                             </div>
                                         </div>
                                     <% } %>
-
                                     <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 20px;">
                                         <button class="btn-editar-item" onclick="editarEquipamento('<%= nome.replace(/'/g, "\\'") %>', '<%= encodeURIComponent(JSON.stringify(infoItem)) %>')">
                                             Editar
@@ -1248,6 +1270,11 @@
         </div>
     </div>
 </div>
+
+<script>
+    window.melhoriasDisponiveis = <%- JSON.stringify(melhoriasDisponiveis) %>;
+    window.encantamentosDisponiveis = <%- JSON.stringify(encantamentosDisponiveis) %>;
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/personagem-detalhes.js"></script>
