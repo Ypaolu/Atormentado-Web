@@ -430,3 +430,8 @@
     from { opacity: 0; }
     to { opacity: 1; }
 }
+
+.popup-borda-vermelha {
+    border: 2px solid #890000 !important;
+    border-radius: 10px !important;
+}

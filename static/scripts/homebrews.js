@@ -136,6 +136,7 @@ function deletarHomebrew(categoria, id, contexto, campanhaId) {
         showCancelButton: true,
         confirmButtonColor: '#890000',
         cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' },
         confirmButtonText: 'Sim, deletar!',
         cancelButtonText: 'Cancelar',
         background: '#1e1e1e',
@@ -150,6 +151,8 @@ function deletarHomebrew(categoria, id, contexto, campanhaId) {
                         text: 'Sua homebrew foi removida.',
                         icon: 'success',
                         background: '#1e1e1e',
+                        confirmButtonColor: '#890000',
+                        customClass: { popup: 'popup-borda-vermelha' },
                         color: '#fff'
                     }).then(() => {
                         location.reload();

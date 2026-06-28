@@ -1236,6 +1236,20 @@ app.get('/personagens', loginObrigatorio, async (req, res) => {
     }
 });
 
+function converterHomebrewsParaArray(mapaHomebrews) {
+    let lista = [];
+    if (!mapaHomebrews) return lista;
+
+    Object.values(mapaHomebrews).forEach(categoria => {
+        if (typeof categoria === 'object' && categoria !== null) {
+            Object.entries(categoria).forEach(([chaveId, hb]) => {
+                lista.push({ id_doc: hb.id_doc || hb.id || chaveId, ...hb });
+            });
+        }
+    });
+    return lista;
+}
+
 app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 	try{
 		const persoId = req.params.id;
@@ -1247,6 +1261,13 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 		personagem.id_doc = persoDoc.id;
 
         let usuarioData = { cores: [], catarse: [], orgulho: [], insignias: [] };
+        let homebrewsUsuario = [];
+        if (uid) {
+            const viewerDoc = await db.collection('usuarios').doc(uid).get();
+            if (viewerDoc.exists) {
+                homebrewsUsuario = converterHomebrewsParaArray(viewerDoc.data().homebrews);
+            }
+        }
 
         if (personagem.usuario) {
             const userDoc = await db.collection('usuarios').doc(personagem.usuario).get();
@@ -1285,12 +1306,24 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
             };
         }
 
+        let homebrewsCampanha = [];
+        if (personagem.campanha && personagem.campanha.trim() !== "") { 
+            const campanhaDoc = await db.collection('campanhas').doc(personagem.campanha).get();
+            
+            if (campanhaDoc.exists) {
+                const dadosCampanha = campanhaDoc.data();
+                homebrewsCampanha = converterHomebrewsParaArray(dadosCampanha.homebrews || {});
+            }
+        }
+
 		res.render('personagem-detalhes', {
 			personagem,
             usuario: usuarioData,
 			userAtual: uid,
             melhoriasDisponiveis,
-            encantamentosDisponiveis
+            encantamentosDisponiveis,
+            homebrewsUsuario,    
+            homebrewsCampanha
 		});
 	} catch (e) {
 		console.error(e);

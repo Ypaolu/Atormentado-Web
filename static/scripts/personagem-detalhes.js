@@ -1150,7 +1150,7 @@ window.rolarDanoMagia = async function(nomeMagia, expressaoDano) {
     let resultDano = rolarStringDano(expressaoDano);
 
     let htmlDano = `
-        <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.8rem; color: #ff4d4d;">${resultDano.total}</strong></div>
+        <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.8rem; color: #ffffff;">${resultDano.total}</strong></div>
         <div style="font-size: 0.9rem; color: #888; margin-top: 5px;">${resultDano.texto}</div>
     `;
 
@@ -1172,8 +1172,9 @@ window.rolarDanoMagia = async function(nomeMagia, expressaoDano) {
 
     const campId = document.getElementById('hidden-campanha-id')?.value;
     const persoNome = document.getElementById('hidden-perso-nome')?.value || 'Desconhecido';
-
-    await registrarRolagemHistorico(`Dano (${nomeMagia}), Rolagem: ${textoDanoChat} = ${resultDano.total}`);
+    const detalhes = `Dano: ${resultDano.total} <br> <small>${resultDano.texto.replace(/<[^>]*>/g, '')}</small>`;
+    
+    await registrarRolagemHistorico(`${nomeMagia}`, detalhes);
 };
 
 function criarMagia() {
@@ -2794,28 +2795,40 @@ window.alternarEquipamento = async function(checkboxEl, nome) {
     if (!item) return;
 
     item.equipado = isEquipado;
+    
+    atualizarDefesaLocal();
+    
+    const cardEl = checkboxEl.closest('.item-card');
+    if(cardEl) {
+        cardEl.style.transition = "background 0.3s";
+        cardEl.style.backgroundColor = isEquipado ? "#332222" : "#222"; 
+    }
+
     const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
 
-    try {
-        await fetch(`/api/personagem/${persoId}/equipar-item`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nomeItem: nome, equipado: isEquipado })
-        });
-
-        atualizarDefesaLocal();
-
+    fetch(`/api/personagem/${persoId}/equipar-item`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nomeItem: nome, equipado: isEquipado })
+    })
+    .then(async () => {
         const tipoItem = (item.tipo || item.categoria || '').toLowerCase();
-        
         if (['armas', 'arma', 'escudos', 'escudo'].includes(tipoItem)) {
             await recarregarAbaDinamicamente('aba-ataques');
         }
-
-    } catch (err) {
+    })
+    .catch(err => {
         console.error("Erro ao equipar item:", err);
         checkboxEl.checked = !isEquipado;
         item.equipado = !isEquipado;
-    }
+        atualizarDefesaLocal();
+        Swal.fire({
+            title: 'Ops!',
+            text: 'Falha ao salvar no servidor. Verifique sua conexão.',
+            icon: 'error',
+            background: '#111', color: '#fff'
+        });
+    });
 };
 
 function atualizarDefesaLocal() {
@@ -3144,5 +3157,190 @@ window.toggleDropdownEncantamentosModal = function() {
         conteudo.style.display = "none";
         icone.classList.remove("fa-chevron-up");
         icone.classList.add("fa-chevron-down");
+    }
+};
+
+window.toggleSubMenuAdd = function(event, menuId) {
+    event.stopPropagation();
+    document.querySelectorAll('.dropdown-add-menu').forEach(m => {
+        if (m.id !== menuId) m.style.display = 'none';
+    });
+    const menu = document.getElementById(menuId);
+    menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+};
+
+document.addEventListener('click', () => {
+    document.querySelectorAll('.dropdown-add-menu').forEach(m => m.style.display = 'none');
+});
+
+window.adicionarDoLivro = function() {
+    Swal.fire({
+        title: 'Em desenvolvimento',
+        text: 'A integração direta com os itens do livro oficial está sendo trabalhada!',
+        icon: 'info',
+        background: '#111',
+        color: '#fff',
+        confirmButtonColor: '#890000',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+};
+
+window.abrirModalHomebrews = function(tipo, fonte) {
+    if (fonte === 'campanha') {
+        const campId = document.getElementById('hidden-campanha-id')?.value;
+        if (!campId || campId.trim() === '') {
+            Swal.fire({
+                title: 'Aviso',
+                text: 'Esse personagem não está em uma campanha.',
+                icon: 'warning',
+                background: '#111',
+                color: '#fff',
+                confirmButtonColor: '#890000',
+                customClass: { popup: 'popup-borda-vermelha' }
+            });
+            return;
+        }
+    }
+
+    const divId = `hb-${tipo.toLowerCase()}-${fonte}`;
+    const containerOrigem = document.getElementById(divId);
+    
+    const htmlConteudo = containerOrigem 
+        ? containerOrigem.innerHTML 
+        : '<p style="text-align:center; color:#888;">Erro ao carregar lista.</p>';
+
+    const tituloModal = fonte === 'campanha' 
+        ? `Homebrews da Campanha (${tipo}s)` 
+        : `Suas Homebrews (${tipo}s)`;
+
+    Swal.fire({
+        title: tituloModal,
+        html: `<div style="text-align: left; max-height: 65vh; overflow-y: auto; padding-right: 5px;">${htmlConteudo}</div>`,
+        width: '800px',
+        background: '#111',
+        color: '#fff',
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+};
+
+window.toggleCardHbModal = function(headerElement) {
+    const card = headerElement.closest('.hb-card');
+    const content = card.querySelector('.hb-card-content');
+    const icon = headerElement.querySelector('.toggle-icon');
+
+    if (content.style.display === 'none' || content.style.display === '') {
+        content.style.display = 'block';
+        icon.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        icon.style.transform = 'rotate(0deg)';
+    }
+};
+
+window.adicionarHomebrewNaFicha = async function(idHomebrew, fonte) {
+    const lista = fonte === 'usuario' ? window.hbsUsuarioGlobais : window.hbsCampanhaGlobais;
+    
+    const hb = lista.find(item => item.id_doc === idHomebrew);
+
+    if (!hb) {
+        Swal.fire({
+            title: 'Erro',
+            text: 'Não foi possível localizar os dados desta Homebrew.',
+            icon: 'error',
+            background: '#111', color: '#fff'
+        });
+        return;
+    }
+
+    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+    let atualizacoes = {};
+
+    try {
+        Swal.close();
+
+        if (hb.tipo === 'Magia') {
+            atualizacoes[`magia.${hb.nome}`] = hb; 
+            
+            await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: atualizacoes })
+            });
+            await recarregarAbaDinamicamente('aba-magias');
+        } 
+        else if (hb.tipo === 'Habilidade') {
+            atualizacoes[`habilidades.${hb.nome}`] = {
+                descricao: hb.descricao || '',
+                tag: hb.tag || 'Outros'
+            };
+            
+            await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campos: atualizacoes })
+            });
+            await recarregarAbaDinamicamente('aba-habilidades');
+        } 
+        else if (hb.tipo === 'Item') {
+            let tipoInventario = hb.categoria || 'Gerais';
+            
+            let categoriaSub = hb.categoria; 
+            if (tipoInventario === 'Armas') categoriaSub = hb.categoriaArma || 'Arma Simples';
+            if (tipoInventario === 'Armaduras') categoriaSub = hb.categoriaArmadura || 'Armadura Leve';
+            if (tipoInventario === 'Gerais') categoriaSub = hb.categoriaGeral || 'Equipamentos de Aventura';
+
+            let payload = {
+                isEdit: false,
+                idAntigo: null,
+                nomeAntigo: '',
+                tipoAntigo: '',
+                novoItem: {
+                    nome: hb.nome,
+                    dados: { 
+                        ...hb, 
+                        tipo: tipoInventario,    
+                        categoria: categoriaSub,
+                        id: Date.now().toString(), 
+                        equipado: false 
+                    }
+                }
+            };
+            
+            await fetch(`/api/personagem/${persoId}/salvar-equipamento`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            await recarregarAbaDinamicamente('aba-inventario');
+            
+            if (['Armas', 'Escudos'].includes(tipoInventario)) {
+                await recarregarAbaDinamicamente('aba-ataques');
+            }
+        }
+
+        Swal.fire({
+            title: 'Adicionado!',
+            text: `${hb.nome} foi enviado para a sua ficha.`,
+            icon: 'success',
+            background: '#111',
+            color: '#fff',
+            confirmButtonColor: '#890000',
+            timer: 2000,
+            showConfirmButton: false,
+            customClass: { popup: 'popup-borda-vermelha' }
+        });
+
+    } catch (error) {
+        console.error("Erro ao adicionar homebrew:", error);
+        Swal.fire({
+            title: 'Erro',
+            text: 'Houve um problema de conexão ao salvar na ficha.',
+            icon: 'error',
+            background: '#111', color: '#fff',
+            customClass: { popup: 'popup-borda-vermelha' }
+        });
     }
 };

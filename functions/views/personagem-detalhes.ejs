@@ -800,9 +800,15 @@
                         <i class="fa-solid fa-magnifying-glass search-icon"></i>
                         <input type="text" id="buscaHabilidades" placeholder="Pesquisar habilidade..." onkeyup="filtrarHabilidades()">
                     </div>
-                    <button onclick="criarHabilidade()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-family: inherit; font-weight: bold; white-space: nowrap;">
-                        Adicionar
-                    </button>
+                    <div class="add-buttons-wrapper">
+                        <button onclick="criarHabilidade()" class="btn-principal-add">Criar</button>
+                        <button onclick="toggleSubMenuAdd(event, 'menu-add-hab')" class="btn-dropdown-toggle">Adicionar</button>
+                        <div id="menu-add-hab" class="dropdown-add-menu" style="display: none;">
+                            <button onclick="adicionarDoLivro()" class="btn-dropdown-item"><i class="fa-solid fa-book" style="margin-right: 5px;"></i> Livro</button>
+                            <button onclick="abrirModalHomebrews('Habilidade', 'usuario')" class="btn-dropdown-item"><i class="fa-solid fa-flask" style="margin-right: 5px;"></i> Suas Homebrews</button>
+                            <button onclick="abrirModalHomebrews('Habilidade', 'campanha')" class="btn-dropdown-item"><i class="fa-solid fa-users" style="margin-right: 5px;"></i> Homebrews da Campanha</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
@@ -898,9 +904,15 @@
                         <i class="fa-solid fa-magnifying-glass search-icon"></i>
                         <input type="text" id="buscaMagias" placeholder="Pesquisar Magia..." onkeyup="filtrarMagias()">
                     </div>
-                    <button onclick="criarMagia()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-family: inherit; font-weight: bold; white-space: nowrap;">
-                        Adicionar
-                    </button>
+                    <div class="add-buttons-wrapper">
+                        <button onclick="criarMagia()" class="btn-principal-add">Criar</button>
+                        <button onclick="toggleSubMenuAdd(event, 'menu-add-magia')" class="btn-dropdown-toggle">Adicionar</button>
+                        <div id="menu-add-magia" class="dropdown-add-menu" style="display: none;">
+                            <button onclick="adicionarDoLivro()" class="btn-dropdown-item"><i class="fa-solid fa-book" style="margin-right: 5px;"></i> Livro</button>
+                            <button onclick="abrirModalHomebrews('Magia', 'usuario')" class="btn-dropdown-item"><i class="fa-solid fa-flask" style="margin-right: 5px;"></i> Suas Homebrews</button>
+                            <button onclick="abrirModalHomebrews('Magia', 'campanha')" class="btn-dropdown-item"><i class="fa-solid fa-users" style="margin-right: 5px;"></i> Homebrews da Campanha</button>
+                        </div>
+                    </div>
                 </div>
 
                 <% if (nomesMags.length === 0) { %>
@@ -1116,9 +1128,15 @@
                         <i class="fa-solid fa-magnifying-glass search-icon"></i>
                         <input type="text" id="buscaItens" placeholder="Pesquisar Itens..." onkeyup="filtrarEquipamentos()">
                     </div>
-                    <button onclick="criarEquipamento()" style="background-color: #890000; color: #fff; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; white-space: nowrap;">
-                        Adicionar
-                    </button>
+                    <div class="add-buttons-wrapper">
+                        <button onclick="criarEquipamento()" class="btn-principal-add">Criar</button>
+                        <button onclick="toggleSubMenuAdd(event, 'menu-add-item')" class="btn-dropdown-toggle">Adicionar</button>
+                        <div id="menu-add-item" class="dropdown-add-menu" style="display: none;">
+                            <button onclick="adicionarDoLivro()" class="btn-dropdown-item"><i class="fa-solid fa-book" style="margin-right: 5px;"></i> Livro</button>
+                            <button onclick="abrirModalHomebrews('Item', 'usuario')" class="btn-dropdown-item"><i class="fa-solid fa-flask" style="margin-right: 5px;"></i> Suas Homebrews</button>
+                            <button onclick="abrirModalHomebrews('Item', 'campanha')" class="btn-dropdown-item"><i class="fa-solid fa-users" style="margin-right: 5px;"></i> Homebrews da Campanha</button>
+                        </div>
+                    </div>
                 </div>
 
                 <% if (todosItens.length === 0) { %>
@@ -1268,12 +1286,168 @@
             <div id="aba-inventario" class="tab-content-dir"></div>
             <div id="aba-parceiros" class="tab-content-dir"></div>
         </div>
+
+        <div id="homebrews-render-data" style="display: none;">
+            <% 
+                const hbsUsu = (typeof homebrewsUsuario !== 'undefined') ? homebrewsUsuario : [];
+                const hbsCam = (typeof homebrewsCampanha !== 'undefined') ? homebrewsCampanha.filter(h => h.visivel === true || h.visivel === 'true') : [];
+                
+                const listGroups = [
+                    { id: 'usuario', data: hbsUsu },
+                    { id: 'campanha', data: hbsCam }
+                ];
+                const categories = ['Habilidade', 'Magia', 'Item'];
+
+                listGroups.forEach(grupo => {
+                    categories.forEach(cat => {
+                        let filtrados = grupo.data.filter(h => h.tipo === cat);
+            %>
+                <div id="hb-<%= cat.toLowerCase() %>-<%= grupo.id %>">
+                    <% if (filtrados.length > 0) {
+                        filtrados.forEach(function(hb) { %>
+                            
+                            <div class="hb-card" style="background-color: #222; border: 1px solid #444; border-radius: 5px; margin-bottom: 10px; padding: 12px; cursor: pointer;">
+                                <div class="hb-card-header" onclick="toggleCardHbModal(this)" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div class="hb-card-title" style="display: flex; flex-direction: column;">
+                                        <span class="hb-name" style="font-weight: bold; font-size: 1.1rem; color: #fff;"><%= hb.nome.toUpperCase() %></span>
+                                        <%  if (hb.tipo === 'Item' && hb.categoria) { %>
+                                            <span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;"><%= hb.tipo %> - <%= hb.categoria %></span>
+                                        <% } else if (hb.tipo === 'Habilidade' && hb.tag) { %>
+                                            <span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;"><%= hb.tipo %> - <%= hb.tag %></span>
+                                        <% } else if (hb.tipo === 'Magia') { %>
+                                            <span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;"><%= hb.tipo %> <%= hb.classificacao %> <%= hb.escola %> <%= hb.circulo %></span>
+                                        <% } else { %>
+                                            <span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;"><%= hb.tipo %></span>
+                                        <% } %>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-down toggle-icon" style="transition: transform 0.3s; color: #890000;"></i>
+                                </div>
+                                
+                                <div class="hb-card-content" style="display: none; padding-top: 15px; border-top: 1px dashed #444; margin-top: 10px; font-size: 0.9rem; color: #ccc;">
+                                        
+                                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">
+                                            <% if (hb.tipo === 'Magia') { %>
+                                                <% if (hb.circulo) { %><span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;"><%= hb.circulo %> Círculo</span><% } %>
+                                                <% if (hb.classificacao) { %><span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;"><%= hb.classificacao %></span><% } %>
+                                                <% if (hb.escola) { %><span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;"><%= hb.escola %></span><% } %>
+                                            <% } %>
+                                        </div>
+
+                                        <% if (hb.tipo === 'Item') { %>
+                                            <div class="hb-specs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px 15px; margin-bottom: 15px;">
+                                                <% if (!hb.danoSecundario) { %>
+                                                    <% if (hb.dano) { %><span><strong style="color:#ff4d4d;">Dano:</strong> <%= hb.dano %></span><% } %>
+                                                <% } else { %>
+                                                    <% if (hb.dano) { %><span><strong style="color:#ff4d4d;">Dano:</strong> <%= hb.dano %> <b>+</b> <%= hb.danoSecundario %> </span><% } %>
+                                                <% } %>
+                                                
+                                                <% if (hb.categoria === 'Armas' || hb.categoria === 'Escudos') { %>
+                                                    <% if (hb.multiplicador && hb.margemAmeaca) { %><span><strong style="color:#ff4d4d;">Crítico:</strong><span> <%= hb.margemAmeaca %>/<%= hb.multiplicador %><b>x</b></span></span><% } %>
+                                                <% } %>
+                                                
+                                                <% if (hb.alcance) { %><span><strong style="color:#ff4d4d;">Alcance:</strong> <%= hb.alcance %></span><% } %>
+                                                <% if (hb.categoriaArma) { %><span><strong style="color:#ff4d4d;">Proficiência:</strong> <%= hb.categoriaArma %></span><% } %>
+                                                <% if (hb.empunhadura) { %><span><strong style="color:#ff4d4d;">Empunhadura:</strong> <%= hb.empunhadura %></span><% } %>
+                                                <% if (hb.tipoDano) { %><span><strong style="color:#ff4d4d;">Tipo do Dano:</strong> <%= hb.tipoDano %></span><% } %>
+                                                <% if (hb.periciaDiferente && hb.periciaDiferente !== 'PADRÃO' && hb.periciaDiferente !== undefined) { %><span><strong style="color:#ff4d4d;">Perícia Diferente:</strong> <%= hb.periciaDiferente %></span><% } %>
+                                                <% if (hb.somaAtributo && hb.somaAtributo !== '' && hb.somaAtributo !== 'Não') { %><span><strong style="color:#ff4d4d;">Soma:</strong> <%= hb.somaAtributo %></span><% } %>
+
+                                                <% if (hb.categoria === 'Armaduras' || hb.categoria === 'Escudos') { %>
+                                                    <% if (hb.bonusDefesa !== undefined) { %><span><strong style="color:#ff4d4d;">Bônus da Defesa:</strong> <%= hb.bonusDefesa %></span><% } %>
+                                                    <% if (hb.penalidadeArmadura !== undefined) { %><span><strong style="color:#ff4d4d;">Penalidade de Armadura:</strong> <%= hb.penalidadeArmadura %></span><% } %>
+                                                <% } %>
+                                                
+                                                <% if (hb.quantidade !== undefined && hb.categoria === 'Munições') { %><span><strong style="color:#ff4d4d;">Quantidade:</strong> <%= hb.quantidade %></span><% } %>
+                                                <% if (hb.espaco !== undefined) { %><span><strong style="color:#ff4d4d;">Espaço:</strong> <%= hb.espaco %></span><% } %>
+                                            </div>
+
+                                            <% if (hb.melhorias && hb.melhorias.length > 0) { %>
+                                                <div class="hb-section" style="margin-bottom: 10px;">
+                                                    <strong style="display:block; color:#fff; margin-bottom:5px;">Melhorias:</strong>
+                                                    <% hb.melhorias.forEach(a => { %>
+                                                        <div class="hb-sub-item" style="margin-bottom: 5px;">
+                                                            <div style="background: #111; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #890000;">
+                                                                <strong style="color: #ff4d4d; margin-right: 5px;"><%= a.nome %>:</strong> <%- a.descricao %>
+                                                            </div>
+                                                        </div>
+                                                    <% }); %>
+                                                </div>
+                                            <% } %>
+                                            <% if (hb.encantamentos && hb.encantamentos.length > 0) { %>
+                                                <div class="hb-section" style="margin-bottom: 10px;">
+                                                    <strong style="display:block; color:#fff; margin-bottom:5px;">Encantamentos:</strong>
+                                                    <% hb.encantamentos.forEach(a => { %>
+                                                        <div class="hb-sub-item" style="margin-bottom: 5px;">
+                                                            <div style="background: #111; padding: 10px 12px; border-radius: 4px; border-left: 3px solid #004489;">
+                                                                <strong style="color: #4da6ff; margin-right: 5px;"><%= a.nome %>:</strong> <%- a.descricao %>
+                                                            </div>
+                                                        </div>
+                                                    <% }); %>
+                                                </div>
+                                            <% } %>
+                                        <% } %>
+
+                                        <% if (hb.tipo === 'Magia') { %>
+                                            <div class="hb-specs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px 15px; margin-bottom: 15px;">
+                                                <% if (hb.execucao) { %><span><strong style="color:#ff4d4d;">Execução:</strong> <%= hb.execucao %></span><% } %>
+                                                <% if (hb.alcance) { %><span><strong style="color:#ff4d4d;">Alcance:</strong> <%= hb.alcance %></span><% } %>
+                                                <% if (hb.alvo && hb.alvo.trim() !== "") { %><span><strong style="color:#ff4d4d;">Alvo:</strong> <%= hb.alvo %></span><% } %>
+                                                <% if (hb.area) { %><span><strong style="color:#ff4d4d;">Área:</strong> <%= hb.area %> <%= hb.tamanho || "" %></span><% } %>
+                                                <% if (hb.efeito && hb.efeito.trim() !== "") { %><span><strong style="color:#ff4d4d;">Efeito:</strong> <%= hb.efeito %></span><% } %>
+                                                <% if (hb.duracao) { %><span><strong style="color:#ff4d4d;">Duração:</strong> <%= hb.duracao %></span><% } %>
+                                                <% if (hb.resistencia) { %><span><strong style="color:#ff4d4d;">Resistência:</strong> <%= hb.resistencia %> <%= hb.resistenciaQntd || "" %></span><% } %>
+                                            </div>
+                                        <% } %>
+
+                                        <% if (hb.aprimoramentos && hb.aprimoramentos.length > 0) { %>
+                                            <div class="hb-section" style="margin-bottom: 15px;">
+                                                <strong style="display:block; color:#fff; margin-bottom:5px;">Aprimoramentos:</strong>
+                                                <% hb.aprimoramentos.forEach(a => { %>
+                                                    <div class="hb-sub-item" style="background: #111; padding: 10px; border-radius: 4px; border-left: 3px solid #890000; margin-bottom: 5px;">
+                                                        <strong style="color:#ff4d4d;">• <%= a.custo %></strong>
+                                                        <div class="sub-desc" style="margin-top: 5px;"><%- a.descricao %></div>
+                                                    </div>
+                                                <% }); %>
+                                            </div>
+                                        <% } %>
+
+                                        <% if (hb.descricao) { %>
+                                            <div class="descricao-container">
+                                                <strong style="color: #fff; display: block; margin-bottom: 5px; border-bottom: 1px solid #333; padding-bottom: 3px;">Descrição</strong>
+                                                <div class="hb-description"><%- hb.descricao %></div>
+                                            </div>
+                                        <% } else { %>
+                                            <p class="empty-message" style="color:#888; font-style:italic;">Sem descrição.</p>
+                                        <% } %>
+                                            <button type="button" 
+                                                onclick="adicionarHomebrewNaFicha('<%= hb.id_doc %>', '<%= grupo.id %>')" 
+                                                style="margin-top: 15px; width: 100%; padding: 10px; background-color: #890000; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                                            <i class="fa-solid fa-plus"></i> Adicionar à Ficha
+                                        </button>
+                                    </div>
+                            </div>
+                    <%    });
+                    } else { %>
+                        <p class="empty-message" style="color: #888; text-align: center; padding: 20px; font-style: italic;">
+                            Nenhuma homebrew disponível nesta seção.
+                        </p>
+                    <% } %>
+                </div>
+            <%
+                    });
+                });
+            %>
+        </div>
+
     </div>
 </div>
 
 <script>
     window.melhoriasDisponiveis = <%- JSON.stringify(melhoriasDisponiveis) %>;
     window.encantamentosDisponiveis = <%- JSON.stringify(encantamentosDisponiveis) %>;
+
+    window.hbsUsuarioGlobais = <%- JSON.stringify(homebrewsUsuario) %>;
+    window.hbsCampanhaGlobais = <%- JSON.stringify(homebrewsCampanha) %>;
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

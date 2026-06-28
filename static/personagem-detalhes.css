@@ -879,6 +879,7 @@
     padding: 15px; 
     gap: 12px;
     max-height: 800px; 
+    min-height: 350px; 
     overflow-y: auto;
 }
 
@@ -935,6 +936,27 @@
 .popup-borda-vermelha {
     border: 2px solid #890000 !important;
     border-radius: 10px !important;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-track {
+    background: #111;       
+    border-radius: 4px;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-thumb {
+    background: #890000;    
+    border-radius: 4px;
+    border: 1px solid #111;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-thumb:hover {
+    background: #ff4d4d;   
+    cursor: pointer;
 }
 
 .hb-search-bar {
@@ -1335,3 +1357,75 @@
 
 .input-tibares-wrapper input { border: none; background: transparent; width: 100%; padding: 8px 5px; color: #fff; }
 .input-tibares-wrapper span { color: #fff; font-weight: bold; }
+
+.add-buttons-wrapper {
+    position: relative;
+    display: flex;
+    gap: 8px;
+}
+
+.btn-principal-add {
+    background-color: #890000;
+    color: #fff;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+.btn-principal-add:hover { background-color: #a30000; }
+
+.btn-dropdown-toggle {
+    background-color: #333;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 10px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+.btn-dropdown-toggle:hover { background-color: #444; border-color: #890000; }
+
+.dropdown-add-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 5px;
+    background: #1a1a1a;
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 5px;
+    width: 220px;
+    z-index: 9999 !important;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+}
+
+.btn-dropdown-item {
+    background: transparent;
+    color: #ccc;
+    border: none;
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.btn-dropdown-item:hover {
+    background: #890000;
+    color: #fff;
+}
+
+.hb-description strong, .hb-description b {
+    color: #ff4d4d !important;
+    font-weight: bold;
+}
