@@ -38,15 +38,22 @@
                 : `/editar_criar_homebrew/habilidades/novo`; 
         %>
 
-        <% if (atingiuLimite) { %>
-            <button class="btn-add-hb" onclick="alertaLimiteHomebrew()" style="border: none; cursor: pointer;">
-                <i class="fa-solid fa-circle-plus"></i>
+        <div style="display: flex; gap: 10px;">
+            
+            <button class="btn-add-hb" onclick="iniciarImportacao('<%= contexto %>', '<%= typeof campanhaId !== 'undefined' ? campanhaId : '' %>')"  title="Importar Homebrew">
+                <i class="fa-solid fa-file-import"></i>
             </button>
-        <% } else { %>
-            <a href="<%= linkCriar %>" class="btn-add-hb">
-                <i class="fa-solid fa-circle-plus"></i>
-            </a>
-        <% } %>
+
+            <% if (atingiuLimite) { %>
+                <button class="btn-add-hb" onclick="alertaLimiteHomebrew()" style="border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Criar Homebrew">
+                    <i class="fa-solid fa-circle-plus"></i>
+                </button>
+            <% } else { %>
+                <a href="<%= linkCriar %>" class="btn-add-hb" style="display: flex; align-items: center; justify-content: center;" title="Criar Homebrew">
+                    <i class="fa-solid fa-circle-plus"></i>
+                </a>
+            <% } %>
+        </div>
     </div>
 
     <div class="hb-list" id="listaHomebrews">

@@ -212,6 +212,11 @@ async function copiarParaMinhasHBs(hb) {
             body: JSON.stringify(hb)
         });
 
+        if (response.redirected && (response.url.includes('abrirLogin') || response.url.includes('erroAcesso'))) {
+            alertaPrecisaAcesso();
+            return;
+        }
+
         if (response.ok) {
             Swal.fire({
                 title: 'Copiado!',
@@ -479,4 +484,26 @@ async function filtrarUsuarios() {
             console.error("Erro na busca geral:", e);
         }
     }, 300);
+}
+
+// ==========================================
+// ALERTA DE ACESSO RESTRITO
+// ==========================================
+function alertaPrecisaAcesso() {
+    Swal.fire({
+        title: '<span style="font-family: \'Cinzel\', serif; color: #fff;">ACESSO RESTRITO</span>',
+        html: `
+            <div style="color: #eee; text-align: center; padding: 10px;">
+                <p>Para copiar homebrews, você precisa estar logado e ser um <b>Beta Tester</b> ou <b>Apoiador do Catarse (Tier 3)</b>.</p>
+            </div>
+        `,
+        background: '#111',
+        icon: 'warning',
+        iconColor: '#890000',
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#890000',
+        customClass: {
+            popup: 'hb-card-popup'
+        }
+    });
 }

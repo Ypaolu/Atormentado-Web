@@ -842,7 +842,7 @@
                                 <div class="texto-desc-hab"><%- infoHab.descricao || 'Sem descrição.' %></div>
                                 
                                 <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
-                                    <button class="btn-editar-item" onclick="editarHabilidade('<%= nome.replace(/'/g, "\\'") %>', '<%= (infoHab.tag || '').replace(/'/g, "\\'") %>', `<%- (infoHab.descricao || '').replace(/`/g, '\\`') %>`)">
+                                    <button class="btn-editar-item" onclick="editarHabilidade('<%= nome.replace(/'/g, "\\'") %>', '<%= (infoHab.tag || '').replace(/'/g, "\\'") %>', this)">
                                         Editar
                                     </button>
                                     <button class="btn-excluir-item" onclick="excluirHabilidade('<%= nome.replace(/'/g, "\\'") %>')">
@@ -1262,6 +1262,10 @@
                         <% }); %>
                     </div> 
                 <% } %>
+            </div>
+
+            <div id="aba-parceiros" class="tab-content-dir">
+               
             </div>
 
             <div id="aba-infos" class="tab-content-dir">

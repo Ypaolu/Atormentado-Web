@@ -435,3 +435,27 @@
     border: 2px solid #890000 !important;
     border-radius: 10px !important;
 }
+
+.hb-card-popup div::-webkit-scrollbar,
+.swal2-popup div::-webkit-scrollbar {
+    width: 8px;
+}
+
+.hb-card-popup div::-webkit-scrollbar-track,
+.swal2-popup div::-webkit-scrollbar-track {
+    background: #181818; 
+    border-radius: 4px;
+}
+
+.hb-card-popup div::-webkit-scrollbar-thumb,
+.swal2-popup div::-webkit-scrollbar-thumb {
+    background: #890000;
+    border-radius: 4px;
+    border: 1px solid #333;
+}
+
+.hb-card-popup div,
+.swal2-popup div {
+    scrollbar-width: thin;
+    scrollbar-color: #890000 #181818;
+}

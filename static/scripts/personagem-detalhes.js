@@ -1667,8 +1667,11 @@ function criarHabilidade() {
     abrirModalHabilidade(false, '', '', '', novaPosicao);
 }
 
-function editarHabilidade(nomeAtual, tagAtual, descAtual) {
-    const card = document.querySelector(`.habilidade-card[data-nome-hab="${nomeAtual}"]`);
+function editarHabilidade(nomeAtual, tagAtual, botaoElemento) {
+    const card = botaoElemento.closest('.habilidade-card');
+    
+    const divDescricao = card.querySelector('.texto-desc-hab');
+    const descAtual = divDescricao ? divDescricao.innerHTML : '';
     
     const posicaoReal = card ? card.getAttribute('data-posicao') : 0;
 

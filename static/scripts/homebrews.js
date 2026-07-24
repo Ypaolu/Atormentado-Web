@@ -165,3 +165,160 @@ function deletarHomebrew(categoria, id, contexto, campanhaId) {
         }
     });
 }
+
+async function iniciarImportacao(contexto, campanhaId) {
+    try {
+        if (contexto === 'campanha') {
+            const res = await fetch('/api/minhas-homebrews');
+            if (res.redirected) { Swal.fire('Aviso', 'Sessão expirada ou sem permissão.', 'warning'); return; }
+            
+            const hbs = await res.json();
+            mostrarModalSelecaoHomebrew(hbs, 'campanha', campanhaId, null);
+            
+        } else {
+            const res = await fetch('/api/minhas-campanhas-mestre');
+            if (res.redirected) { Swal.fire('Aviso', 'Sessão expirada ou sem permissão.', 'warning'); return; }
+            
+            const campanhas = await res.json();
+            
+            if (campanhas.length === 0) {
+                Swal.fire({
+                    title: 'Aviso', 
+                    text: 'Você não é mestre de nenhuma campanha para importar homebrews.', 
+                    icon: 'info',
+                    background: '#111', color: '#fff', confirmButtonColor: '#890000', customClass: { popup: 'popup-borda-vermelha' },
+                });
+                return;
+            }
+
+            let options = campanhas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+            
+            const { value: campIdSelecionada } = await Swal.fire({
+                title: '<span style="font-family: \'Cinzel\', serif; color: #fff;">ESCOLHA A CAMPANHA</span>',
+                html: `<select id="swal-camp-select" style="width: 100%; padding: 10px; background: #222; color: #fff; border: 1px solid #890000; border-radius: 5px;">${options}</select>`,
+                background: '#111', color: '#fff',
+                confirmButtonColor: '#890000',
+                showCancelButton: true,
+                cancelButtonText: 'Cancelar',
+                cancelButtonColor: '#333',
+                customClass: { popup: 'popup-borda-vermelha' },
+                preConfirm: () => document.getElementById('swal-camp-select').value
+            });
+
+            if (campIdSelecionada) {
+                const resHb = await fetch(`/api/homebrews-campanha/${campIdSelecionada}/json`);
+                const hbsCampanha = await resHb.json();
+                mostrarModalSelecaoHomebrew(hbsCampanha, 'usuario', null, campIdSelecionada);
+            }
+        }
+    } catch(e) {
+        Swal.fire('Erro', 'Erro ao carregar os dados. Verifique sua conexão.', 'error');
+    }
+}
+
+function mostrarModalSelecaoHomebrew(hbs, destino, campanhaIdDestino, campanhaIdOrigem) {
+    if (hbs.length === 0) {
+        Swal.fire({
+            title: 'Vazio', 
+            text: 'Nenhuma homebrew foi encontrada na origem selecionada.', 
+            icon: 'info',
+            background: '#111', color: '#fff', confirmButtonColor: '#890000', customClass: { popup: 'popup-borda-vermelha' }
+        });
+        return;
+    }
+
+    const homebrewsAgrupadas = {};
+    hbs.forEach(hb => {
+        const cat = hb.categoria_origem || 'outros';
+        if (!homebrewsAgrupadas[cat]) {
+            homebrewsAgrupadas[cat] = [];
+        }
+        homebrewsAgrupadas[cat].push(hb);
+    });
+
+    const titulosCategorias = {
+        'classes': 'Classes',
+        'racas': 'Raças',
+        'origens': 'Origens',
+        'divindades': 'Divindades',
+        'habilidades': 'Habilidades',
+        'magias': 'Magias',
+        'itens': 'Itens',
+    };
+
+    let htmlLista = '<div style="max-height: 400px; overflow-y: auto; text-align: left; padding: 10px; padding-right: 15px;">';
+
+    Object.keys(homebrewsAgrupadas).sort().forEach(categoriaChave => {
+        const nomeCategoria = titulosCategorias[categoriaChave] || categoriaChave.toUpperCase();
+        
+        htmlLista += `
+            <h4 style="color: #890000; margin: 15px 0 10px 0; border-bottom: 1px solid #333; padding-bottom: 5px; font-family: 'Cinzel', serif; letter-spacing: 1px;">
+                ${nomeCategoria}
+            </h4>
+        `;
+
+        homebrewsAgrupadas[categoriaChave].forEach(hb => {
+            const idDoc = hb.id_doc || hb.id;
+            htmlLista += `
+                <div style="background: #222; padding: 10px; margin-bottom: 10px; border-radius: 5px; border-left: 3px solid #890000; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="color: #fff;">${hb.nome}</strong><br>
+                        <span style="font-size: 0.8rem; color: #aaa;">${hb.tipo || hb.categoria_origem.toUpperCase()}</span>
+                    </div>
+                    <button style="background: #890000; color: white; border: none; padding: 5px 15px; border-radius: 3px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 5px;" 
+                            onclick="executarTransferenciaHb('${idDoc}', '${hb.categoria_origem}', '${destino}', '${campanhaIdDestino || ''}', '${campanhaIdOrigem || ''}')">
+                        <i class="fa-solid fa-download"></i> Copiar
+                    </button>
+                </div>
+            `;
+        });
+    });
+
+    htmlLista += '</div>';
+
+    Swal.fire({
+        title: '<span style="font-family: \'Cinzel\', serif; color: #fff;">SELECIONE A HOMEBREW</span>',
+        html: htmlLista,
+        background: '#111', color: '#fff',
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'popup-borda-vermelha' },
+    });
+}
+
+async function executarTransferenciaHb(hbId, categoria, destino, campDestino, campOrigem) {
+    try {
+        Swal.fire({
+            title: 'Copiando...',
+            allowOutsideClick: false,
+            background: '#111', color: '#fff',
+            customClass: { popup: 'popup-borda-vermelha' },
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        const response = await fetch('/api/transferir-homebrew', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hbId, categoria, destino, campDestino, campOrigem })
+        });
+
+        if (response.redirected) { Swal.fire('Aviso', 'Sessão expirada.', 'warning'); return; }
+
+        if (response.ok) {
+            Swal.fire({
+                title: 'Copiado!',
+                text: 'A homebrew foi importada com sucesso!',
+                icon: 'success',
+                background: '#111', color: '#fff', confirmButtonColor: '#890000', customClass: { popup: 'popup-borda-vermelha' },
+            }).then(() => {
+                location.reload(); 
+            });
+        } else if (response.status === 403) {
+            alertaLimiteHomebrew();
+        } else {
+            Swal.fire('Erro', 'Não foi possível copiar a homebrew.', 'error');
+        }
+    } catch (e) {
+        Swal.fire('Erro', 'Falha na conexão com o servidor.', 'error');
+    }
+}

@@ -83,8 +83,8 @@ app.use((req, res, next) => {
 app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
-  maxAge: 24 * 60 * 60 * 1000,
-  secure: false,
+  maxAge: 30 * 24 * 60 * 60 * 1000,
+  secure: true,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -95,6 +95,30 @@ const loginObrigatorio = (req, res, next) => {
     return res.redirect('/?abrirLogin=true');
   }
   next();
+};
+
+const acessoBetaObrigatorio = async (req, res, next) => {
+  if (!req.session.user) {
+    return res.redirect('/?abrirLogin=true');
+  }
+  
+  try {
+      const userDoc = await db.collection('usuarios').doc(req.session.user).get();
+      const dadosBanco = userDoc.exists ? userDoc.data() : {};
+      
+      const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
+      const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
+      const eAcessoLiberado = dadosBanco?.acesso === true;
+
+      if (!eApoiadorTier3 && !eBetaTester && !eAcessoLiberado) {
+          return res.redirect('/?erroAcesso=true');
+      }
+      
+      next();
+  } catch (e) {
+      console.error("Erro ao verificar permissões:", e);
+      return res.redirect('/');
+  }
 };
 
 const garantirArray = (valor) => {
@@ -265,21 +289,6 @@ app.post('/login-google', async (req, res) => {
         let nomeUsuario = nome;
         let molduraAtual = molduraPadrao;
         let dadosBanco = doc.exists ? doc.data() : null;
-
-        // =============================================================
-        // TRAVA DE ACESSO BETA
-        // =============================================================
-        const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
-        const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
-
-        if (!eApoiadorTier3 && !eBetaTester) {
-            console.warn(`[ACESSO NEGADO] Usuário ${email} sem permissão.`);
-            return res.status(403).json({ 
-                status: "erro", 
-                mensagem: "Acesso restrito. No momento, apenas Apoiadores do tier 3 e Beta Testers podem acessar." 
-            });
-        }
-        // =============================================================
 
         if (doc.exists) {
             nomeUsuario = dadosBanco.username || nome;
@@ -562,7 +571,7 @@ let cacheComunidade = {
     ultimaAtualizacao: 0
 };
 
-app.get('/comunidade', loginObrigatorio, async (req, res) => {
+app.get('/comunidade', async (req, res) => {
     try {
         const agora = Date.now();
         const TEMPO_CACHE_HORAS = 4;
@@ -650,7 +659,7 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/api/busca-usuarios', loginObrigatorio, (req, res) => {
+app.get('/api/busca-usuarios', (req, res) => {
     const q = req.query.q || '';
     if (!q || !cacheComunidade.dados || !cacheComunidade.dados.todosUsuarios) {
         return res.json([]);
@@ -786,7 +795,7 @@ app.post('/api/homebrew/:autorHash/:categoria/:hbId/like', loginObrigatorio, asy
     }
 });
 
-app.post('/copiar-homebrew', loginObrigatorio, async (req, res) => {
+app.post('/copiar-homebrew', acessoBetaObrigatorio, async (req, res) => {
     const uid = req.session.user;
     const hb = req.body;
     const categoria = hb.categoria_hb;
@@ -822,7 +831,7 @@ app.post('/copiar-homebrew', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/homebrews', loginObrigatorio, async (req, res) => {
+app.get('/homebrews', acessoBetaObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const doc = await db.collection('usuarios').doc(uid).get();
@@ -851,7 +860,7 @@ app.get('/homebrews', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
+app.get('/editar_criar_homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
     const campanhaId = req.query.campanha;
     
@@ -909,7 +918,7 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (re
     });
 });
 
-app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
+app.post('/deletar-homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
     const uid = req.session.user;
     
@@ -932,7 +941,7 @@ app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, r
     }
 });
 
-app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
+app.post('/salvar-homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
     try {
         const { melhoriasDisponiveis } = require('./utils.js');
         const { encantamentosDisponiveis } = require('./utils.js');
@@ -1186,7 +1195,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
     }
 });
 
-app.get('/personagens', loginObrigatorio, async (req, res) => {
+app.get('/personagens', acessoBetaObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
 
@@ -1250,7 +1259,7 @@ function converterHomebrewsParaArray(mapaHomebrews) {
     return lista;
 }
 
-app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
+app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
 	try{
 		const persoId = req.params.id;
 		const uid = req.session.user;
@@ -1331,7 +1340,7 @@ app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 	}
 });
 
-app.post('/api/personagem/:id/rolagem', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const pacoteRolagem = req.body;
@@ -1362,7 +1371,7 @@ app.post('/api/personagem/:id/limpar-historico', async (req, res) => {
     }
 });
 
-app.post('/api/personagem/:id/equipar-item', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/equipar-item', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { nomeItem, equipado } = req.body;
@@ -1465,7 +1474,7 @@ async function atualizarCargaEDefesa(persoRef, personagem, inventarioItens) {
     });
 }
 
-app.post('/api/personagem/:id/salvar-equipamento', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/salvar-equipamento', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { isEdit, idAntigo, nomeAntigo, tipoAntigo, novoItem } = req.body;
@@ -1515,7 +1524,7 @@ app.post('/api/personagem/:id/salvar-equipamento', loginObrigatorio, async (req,
     }
 });
 
-app.post('/api/personagem/:id/excluir-equipamento', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { nome, tipo, id } = req.body;
@@ -1609,7 +1618,7 @@ app.delete('/api/personagem/:id/excluir', async (req, res) => {
     }
 });
 
-app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const dadosParaAtualizar = req.body; 
@@ -1657,7 +1666,7 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
     }
 });
 
-app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, res) => {
+app.post('/personagem/:id/atualizar-multiplos', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const camposParaAtualizar = req.body.campos; 
@@ -1681,7 +1690,7 @@ app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, re
     }
 });
 
-app.post('/api/personagem/:id/editar-ataque-extra', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/editar-ataque-extra', acessoBetaObrigatorio, async (req, res) => {
     try {
         const { ataqueAntigo, ataqueNovo } = req.body;
         const persoId = req.params.id;
@@ -1715,7 +1724,7 @@ app.post('/api/personagem/:id/editar-ataque-extra', loginObrigatorio, async (req
     }
 });
 
-app.post('/api/personagem/:id/excluir-ataque-extra', loginObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/excluir-ataque-extra', acessoBetaObrigatorio, async (req, res) => {
     try {
         const { nomeParaExcluir } = req.body;
         const persoId = req.params.id;
@@ -1743,7 +1752,7 @@ app.post('/api/personagem/:id/excluir-ataque-extra', loginObrigatorio, async (re
     }
 });
 
-app.post('/api/campanha/:id/rolagem', loginObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const pacoteRolagem = req.body;
@@ -1759,7 +1768,7 @@ app.post('/api/campanha/:id/rolagem', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/campanhas', loginObrigatorio, async (req, res) => {
+app.get('/campanhas', acessoBetaObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
 
@@ -1813,7 +1822,7 @@ app.get('/campanhas', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
+app.get('/campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const uid = req.session.user;
@@ -1861,7 +1870,7 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/api/campanha/:id/remover_personagem/:persId', loginObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/remover_personagem/:persId', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persId = req.params.persId;
         await db.collection('personagens').doc(persId).update({
@@ -1874,7 +1883,7 @@ app.post('/api/campanha/:id/remover_personagem/:persId', loginObrigatorio, async
     }
 });
 
-app.post('/api/campanha/:id/remover_jogador/:jogId', loginObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/remover_jogador/:jogId', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const jogId = req.params.jogId;
@@ -1894,7 +1903,7 @@ app.post('/api/campanha/:id/remover_jogador/:jogId', loginObrigatorio, async (re
     }
 });
 
-app.post('/api/campanha/:id/entrar', loginObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/entrar', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         
@@ -1969,7 +1978,7 @@ app.post('/api/campanha/:id/entrar', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => {
+app.get('/editar_criar_campanha/:id_doc', acessoBetaObrigatorio, async (req, res) => {
     const { id_doc } = req.params;
     const uid = req.session.user;
 
@@ -2030,7 +2039,7 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
     }
 });
 
-app.get('/escudo_mestre/:id', loginObrigatorio, async (req, res) => {
+app.get('/escudo_mestre/:id', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const uid = req.session.user;
@@ -2078,7 +2087,7 @@ app.get('/escudo_mestre/:id', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/escudo_mestre/:id/rolar', loginObrigatorio, async (req, res) => {
+app.post('/escudo_mestre/:id/rolar', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const novaRolagem = req.body; 
@@ -2092,7 +2101,7 @@ app.post('/escudo_mestre/:id/rolar', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/escudo_mestre/:id/resetar_historico', loginObrigatorio, async (req, res) => {
+app.post('/escudo_mestre/:id/resetar_historico', acessoBetaObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         await db.collection('campanhas').doc(campId).update({
@@ -2104,7 +2113,7 @@ app.post('/escudo_mestre/:id/resetar_historico', loginObrigatorio, async (req, r
     }
 });
 
-app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
+app.post('/salvar_campanha', acessoBetaObrigatorio, async (req, res) => {
     try {
         const { id_doc, nome, descricao, fotoUrlExistente } = req.body;
         const uid = req.session.user;
@@ -2185,7 +2194,7 @@ app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/excluir-campanha/:id', loginObrigatorio, async (req, res) => {
+app.post('/excluir-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     try {
         const idCamp = req.params.id;
         const uid = req.session.user;
@@ -2222,7 +2231,7 @@ app.post('/excluir-campanha/:id', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
+app.post('/sair-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     try {
         const idCamp = req.params.id;
         const uid = req.session.user;
@@ -2250,7 +2259,7 @@ app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
+app.get('/homebrews-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     try {
         const idCampanha = req.params.id;        
         const doc = await db.collection('campanhas').doc(idCampanha).get();
@@ -2273,6 +2282,121 @@ app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
     } catch (error) {
         console.error("Erro ao carregar homebrews:", error);
         res.status(500).send("Erro ao processar sua biblioteca de Homebrews.");
+    }
+});
+
+app.get('/api/minhas-homebrews', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const doc = await db.collection('usuarios').doc(uid).get();
+        let lista = [];
+        if (doc.exists) {
+            const hbs = doc.data().homebrews || {};
+            Object.entries(hbs).forEach(([categoria, itens]) => {
+                Object.entries(itens).forEach(([chaveId, hbDados]) => {
+                    lista.push(mapearHomebrew(chaveId, categoria, hbDados, 'usuario'));
+                });
+            });
+        }
+        res.json(lista);
+    } catch (error) {
+        res.status(500).json({ erro: 'Erro ao buscar homebrews pessoais' });
+    }
+});
+
+app.get('/api/minhas-campanhas-mestre', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const snapshot = await db.collection('campanhas').where('mestre.id', '==', uid).get();
+        let campanhas = [];
+        snapshot.forEach(doc => {
+            campanhas.push({ id: doc.id, nome: doc.data().nome || 'Sem Nome' });
+        });
+        res.json(campanhas);
+    } catch (error) {
+        res.status(500).json({ erro: 'Erro ao buscar campanhas' });
+    }
+});
+
+app.get('/api/homebrews-campanha/:id/json', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const idCampanha = req.params.id;
+        const doc = await db.collection('campanhas').doc(idCampanha).get();
+        let lista = [];
+        if (doc.exists) {
+            const hbs = doc.data().homebrews || {};
+            Object.entries(hbs).forEach(([categoria, itens]) => {
+                Object.entries(itens).forEach(([chaveId, hbDados]) => {
+                    lista.push(mapearHomebrew(chaveId, categoria, hbDados, 'campanha'));
+                });
+            });
+        }
+        res.json(lista);
+    } catch (error) {
+        res.status(500).json({ erro: 'Erro ao buscar homebrews da campanha' });
+    }
+});
+
+app.post('/api/transferir-homebrew', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const { hbId, categoria, destino, campDestino, campOrigem } = req.body;
+        
+        let docOrigem;
+        if (campOrigem) {
+            docOrigem = await db.collection('campanhas').doc(campOrigem).get();
+        } else {
+            docOrigem = await db.collection('usuarios').doc(uid).get();
+        }
+
+        if (!docOrigem.exists) return res.status(404).json({ erro: 'Origem não encontrada' });
+        
+        const dadosOrigem = docOrigem.data();
+        const hbParaCopiar = dadosOrigem.homebrews?.[categoria]?.[hbId];
+        if (!hbParaCopiar) return res.status(404).json({ erro: 'Homebrew não encontrada' });
+
+        const novoId = "import_" + Date.now();
+        const copia = { ...hbParaCopiar };
+        
+        delete copia.id_hb;
+        delete copia.categoria_hb;
+        delete copia.autor_nome;
+        delete copia.autor_hashId;
+        
+        if (destino === 'campanha') {
+            copia.visivel = false;
+        } else {
+            copia.publico = false; 
+        }
+
+        if (destino === 'usuario') {
+            const userDoc = await db.collection('usuarios').doc(uid).get();
+            const userData = userDoc.data();
+            const tier = parseInt(userData.apoiador?.tier) || 0;
+            
+            let totalAtual = 0;
+            const hbsExistentes = userData.homebrews || {};
+            Object.keys(hbsExistentes).forEach(cat => {
+                totalAtual += Object.keys(hbsExistentes[cat]).length;
+            });
+
+            if (totalAtual >= 30 && tier < 3) {
+                return res.status(403).json({ error: 'limite_atingido' });
+            }
+        }
+
+        let refDestino = destino === 'campanha' 
+            ? db.collection('campanhas').doc(campDestino) 
+            : db.collection('usuarios').doc(uid);
+
+        await refDestino.update({
+            [`homebrews.${categoria}.${novoId}`]: copia
+        });
+
+        res.json({ status: 'sucesso' });
+    } catch (error) {
+        console.error("Erro ao transferir homebrew cruzada:", error);
+        res.status(500).json({ erro: 'Erro interno ao transferir' });
     }
 });
 
