@@ -84,7 +84,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 30 * 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -1269,6 +1269,42 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
 		const personagem = persoDoc.data();
 		personagem.id_doc = persoDoc.id;
 
+        const visibilidade = personagem.visibilidade || 'privado';
+        const isCriador = uid && personagem.usuario === uid;
+        let isMestre = false;
+
+        let homebrewsCampanha = [];
+        if (personagem.campanha && personagem.campanha.trim() !== "") { 
+            const campanhaDoc = await db.collection('campanhas').doc(personagem.campanha).get();
+            if (campanhaDoc.exists) {
+                const dadosCampanha = campanhaDoc.data();
+                isMestre = uid && dadosCampanha.mestre.id === uid;
+                homebrewsCampanha = converterHomebrewsParaArray(dadosCampanha.homebrews || {});
+            }
+        }
+
+        let acessoNegado = false;
+        let motivoBloqueio = '';
+
+        if (visibilidade === 'privado' && !isCriador) {
+            acessoNegado = true;
+            motivoBloqueio = 'privado';
+        } else if (visibilidade === 'mestre' && !isCriador && !isMestre) {
+            acessoNegado = true;
+            motivoBloqueio = 'mestre';
+        }
+
+        const permissaoEdicao = personagem.permissaoEdicao || 'somente_eu';
+        let podeEditar = false;
+
+        if (isCriador) {
+            podeEditar = true;
+        } else if (permissaoEdicao === 'mestre' && isMestre) {
+            podeEditar = true;
+        } else if (permissaoEdicao === 'qualquer_um' && uid) {
+            podeEditar = true;
+        }
+
         let usuarioData = { cores: [], catarse: [], orgulho: [], insignias: [] };
         let homebrewsUsuario = [];
         if (uid) {
@@ -1315,16 +1351,6 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
             };
         }
 
-        let homebrewsCampanha = [];
-        if (personagem.campanha && personagem.campanha.trim() !== "") { 
-            const campanhaDoc = await db.collection('campanhas').doc(personagem.campanha).get();
-            
-            if (campanhaDoc.exists) {
-                const dadosCampanha = campanhaDoc.data();
-                homebrewsCampanha = converterHomebrewsParaArray(dadosCampanha.homebrews || {});
-            }
-        }
-
 		res.render('personagem-detalhes', {
 			personagem,
             usuario: usuarioData,
@@ -1332,13 +1358,39 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
             melhoriasDisponiveis,
             encantamentosDisponiveis,
             homebrewsUsuario,    
-            homebrewsCampanha
+            homebrewsCampanha,
+            podeEditar,
+            acessoNegado,
+            motivoBloqueio,
 		});
 	} catch (e) {
 		console.error(e);
 		res.status(500).send("Erro ao abrir personagem.");
 	}
 });
+
+async function verificarPermissaoEdicao(persoId, uid) {
+    if (!uid) return false;
+
+    const persoDoc = await db.collection('personagens').doc(persoId).get();
+    if (!persoDoc.exists) return false;
+    
+    const personagem = persoDoc.data();
+    const permissaoEdicao = personagem.permissaoEdicao || 'somente_eu';
+    
+    if (personagem.usuario === uid) return true;
+
+    if (permissaoEdicao === 'qualquer_um') return true;
+
+    if (permissaoEdicao === 'mestre' && personagem.campanha) {
+        const campanhaDoc = await db.collection('campanhas').doc(personagem.campanha).get();
+        if (campanhaDoc.exists && campanhaDoc.data().mestre.id === uid) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
     try {
@@ -1359,7 +1411,13 @@ app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) 
 app.post('/api/personagem/:id/limpar-historico', async (req, res) => {
     try {
         const persoId = req.params.id;
-        
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
+
         await db.collection('personagens').doc(persoId).update({ 
             historico: [] 
         });
@@ -1375,6 +1433,13 @@ app.post('/api/personagem/:id/equipar-item', acessoBetaObrigatorio, async (req, 
     try {
         const persoId = req.params.id;
         const { nomeItem, equipado } = req.body;
+
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         const persoRef = db.collection('personagens').doc(persoId);
         const persoDoc = await persoRef.get();
@@ -1478,7 +1543,13 @@ app.post('/api/personagem/:id/salvar-equipamento', acessoBetaObrigatorio, async 
     try {
         const persoId = req.params.id;
         const { isEdit, idAntigo, nomeAntigo, tipoAntigo, novoItem } = req.body;
-        
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
+
         const persoRef = db.collection('personagens').doc(persoId);
         const persoDoc = await persoRef.get();
 
@@ -1528,6 +1599,12 @@ app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async
     try {
         const persoId = req.params.id;
         const { nome, tipo, id } = req.body;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         if (!nome || !tipo) {
             return res.status(400).json({ erro: "Nome e tipo são obrigatórios." });
@@ -1577,6 +1654,12 @@ app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async
 app.delete('/api/personagem/:id/excluir', async (req, res) => {
     try {
         const persoId = req.params.id;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
         
         const persoDoc = await db.collection('personagens').doc(persoId).get();
         if (!persoDoc.exists) {
@@ -1622,6 +1705,12 @@ app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (r
     try {
         const persoId = req.params.id;
         const dadosParaAtualizar = req.body; 
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         if (dadosParaAtualizar.atualizarPericia) {
             const nomePericia = dadosParaAtualizar.atualizarPericia.nome;
@@ -1645,7 +1734,7 @@ app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (r
             'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
             'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 
             'magia.atributoChaveInfo.modificador', 'carga.cargaExtra', 'carga.cargaMaxima',
-            'inventario.tibares'
+            'inventario.tibares', 'visibilidade', 'permissaoEdicao'
         ];
         const updates = {};
 
@@ -1670,6 +1759,12 @@ app.post('/personagem/:id/atualizar-multiplos', acessoBetaObrigatorio, async (re
     try {
         const persoId = req.params.id;
         const camposParaAtualizar = req.body.campos; 
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         if (!camposParaAtualizar || Object.keys(camposParaAtualizar).length === 0) {
             return res.status(400).json({ erro: "Nenhum campo fornecido para atualização." });
@@ -1694,6 +1789,12 @@ app.post('/api/personagem/:id/editar-ataque-extra', acessoBetaObrigatorio, async
     try {
         const { ataqueAntigo, ataqueNovo } = req.body;
         const persoId = req.params.id;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         const docRef = db.collection('personagens').doc(persoId);
         const docSnap = await docRef.get();
@@ -1728,6 +1829,12 @@ app.post('/api/personagem/:id/excluir-ataque-extra', acessoBetaObrigatorio, asyn
     try {
         const { nomeParaExcluir } = req.body;
         const persoId = req.params.id;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
 
         const docRef = db.collection('personagens').doc(persoId);
         const docSnap = await docRef.get();

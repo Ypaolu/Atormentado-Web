@@ -161,3 +161,8 @@
 .btn-acessar:hover {
     background: #b30000;
 }
+
+.popup-borda-vermelha {
+    border: 2px solid #890000 !important;
+    border-radius: 10px !important;
+}

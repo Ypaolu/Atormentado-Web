@@ -27,9 +27,12 @@ async function excluirPersonagem(idDocPersonagem) {
         text: "Essa ação não poderá ser desfeita! Seu personagem será apagado.",
         icon: 'warning',
         showCancelButton: true,
+        background: '#111',
         confirmButtonColor: '#890000',
+        color: '#fff',
         cancelButtonColor: '#333',
         confirmButtonText: 'Sim, excluir!',
+        customClass: { popup: 'popup-borda-vermelha' },
         cancelButtonText: 'Cancelar'
     });
 
@@ -45,7 +48,15 @@ async function excluirPersonagem(idDocPersonagem) {
             const result = await response.json();
 
             if (result.success) {
-                await Swal.fire('Excluído!', result.message, 'success');
+                await Swal.fire({
+                title: 'Excluído!',
+                text: result.message,
+                icon: 'success',
+                background: '#111',
+                color: '#fff',
+                confirmButtonColor: '#890000',
+                customClass: { popup: 'popup-borda-vermelha' }
+            });
                 window.location.href = '/personagens'; 
             } else {
                 Swal.fire('Erro', result.message, 'error');

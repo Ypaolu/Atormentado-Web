@@ -3347,3 +3347,89 @@ window.adicionarHomebrewNaFicha = async function(idHomebrew, fonte) {
         });
     }
 };
+
+window.copiarLinkPersonagem = function() {
+    const link = window.location.href.split('?')[0]; 
+    
+    navigator.clipboard.writeText(link).then(() => {
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'success', 
+            title: 'Link do personagem copiado!', showConfirmButton: false, timer: 2500,
+            background: '#111', color: '#fff'
+        });
+    });
+};
+
+window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual = 'privado', edicaoAtual = 'somente_eu') {
+    const visToUse = window.visibilidadeAtual !== undefined ? window.visibilidadeAtual : visibilidadeAtual;
+    const edicaoToUse = window.permissaoEdicaoAtual !== undefined ? window.permissaoEdicaoAtual : edicaoAtual;
+
+    const { value: formValues } = await Swal.fire({
+        title: 'Configurações do Personagem',
+        background: '#111',
+        color: '#fff',
+        html: `
+            <div style="text-align: left; margin-bottom: 20px; font-family: sans-serif;">
+                <label for="swal-visibilidade" style="display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px;">Visibilidade da Ficha:</label>
+                <select id="swal-visibilidade" style="width: 100%; padding: 10px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px; outline: none;">
+                    <option value="privado" ${visToUse === 'privado' ? 'selected' : ''}>Privado</option>
+                    <option value="mestre" ${visToUse === 'mestre' ? 'selected' : ''}>Mestre</option>
+                    <option value="publico" ${visToUse === 'publico' ? 'selected' : ''}>Público</option>
+                </select>
+            </div>
+
+            <div style="text-align: left; font-family: sans-serif;">
+                <label for="swal-edicao" style="display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px;">Permissão de Edição:</label>
+                <select id="swal-edicao" style="width: 100%; padding: 10px; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px; outline: none;">
+                    <option value="somente_eu" ${edicaoToUse === 'somente_eu' ? 'selected' : ''}>Somente eu</option>
+                    <option value="mestre" ${edicaoToUse === 'mestre' ? 'selected' : ''}>Mestre</option>
+                    <option value="qualquer_um" ${edicaoToUse === 'qualquer_um' ? 'selected' : ''}>Qualquer um</option>
+                </select>
+            </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        confirmButtonText: 'Salvar Alterações',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            return {
+                visibilidade: document.getElementById('swal-visibilidade').value,
+                permissaoEdicao: document.getElementById('swal-edicao').value
+            }
+        }
+    });
+
+    if (formValues) {
+        try {
+            const response = await fetch(`/api/personagem/${persId}/atualizar-status`, { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formValues),
+            });
+
+            if (response.ok) {
+                Swal.fire({
+                    toast: true, position: 'top-end', icon: 'success', 
+                    title: 'Configurações salvas!', showConfirmButton: false, timer: 2500,
+                    background: '#111', color: '#fff'
+                });
+                window.visibilidadeAtual = formValues.visibilidade;
+                window.permissaoEdicaoAtual = formValues.permissaoEdicao;
+            } else {
+                throw new Error('Falha no servidor');
+            }
+        } catch (error) {
+            console.error('Erro ao salvar configurações:', error);
+            Swal.fire({
+                title: 'Erro', 
+                text: 'Não foi possível salvar as configurações.', 
+                icon: 'error',
+                background: '#111', 
+                color: '#fff'
+            });
+        }
+    }
+};
