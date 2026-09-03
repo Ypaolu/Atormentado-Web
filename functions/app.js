@@ -246,21 +246,29 @@ app.post("/api/apoio/webhook", async (req, res) => {
         const status = assinatura.status;
         const nomePlanoMP = assinatura.reason;
 
-        let tier = 0;
-        if (nomePlanoMP.includes("Apóstolo")) tier = 2;
-        else if (nomePlanoMP.includes("Lorde")) tier = 3;
-        else if (nomePlanoMP.includes("Atormentado")) tier = 1;
-
-        if (tier === 0) return res.sendStatus(200);
-
         let userDoc = null;
-        const uid = assinatura.external_reference;
+        let tier = 0;
+        const referencia = assinatura.external_reference || '';
+        const [uidExtraido, tierExtraido] = referencia.split('|');
 
-        if (uid) {
-            const docRef = db.collection("usuarios").doc(uid);
+        if (tierExtraido) {
+            tier = parseInt(tierExtraido) || 0;
+        }
+
+        if (uidExtraido) {
+            const docRef = db.collection("usuarios").doc(uidExtraido);
             const doc = await docRef.get();
             if (doc.exists) userDoc = doc;
         }
+
+        if (tier === 0) {
+            if (assinatura.reason.includes("Apóstolo")) tier = 2;
+            else if (assinatura.reason.includes("Lorde")) tier = 3;
+            else if (assinatura.reason.includes("Atormentado")) tier = 1;
+            else if (assinatura.reason.includes("Core")) tier = 3;
+        }
+
+        if (tier === 0) return res.sendStatus(200);
 
         if (!userDoc && assinatura.payer_email) {
             const usersSnapshot = await db.collection("usuarios").where("email", "==", assinatura.payer_email).limit(1).get();
@@ -268,15 +276,14 @@ app.post("/api/apoio/webhook", async (req, res) => {
         }
 
         if (!userDoc) {
-            console.error(`[Webhook] Usuário não encontrado. UID: ${uid || 'N/A'}, e-mail: ${assinatura.payer_email || 'N/A'}`);
+            console.error(`[Webhook] Usuário não encontrado. UID: ${uidExtraido || 'N/A'}, e-mail: ${assinatura.payer_email || 'N/A'}`);
 
             try {
-                await preApproval.update({ id: assinaturaId, status: "cancelled" });
+                await preApproval.update({ id: assinaturaId, body: { status: "cancelled" } });
                 console.log(`Assinatura ${assinaturaId} cancelada automaticamente — usuário não identificado.`);
             } catch (erroCancelamento) {
                 console.error("Erro ao tentar cancelar a assinatura no Mercado Pago:", erroCancelamento.message);
             }
-
             return res.sendStatus(200);
         }
 
@@ -360,7 +367,7 @@ app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
         const assinatura = await preApproval.create({
             body: {
                 reason: plano.nome,
-                external_reference: uid,
+                external_reference: `${uid}|${plano.tier}`,
                 payer_email: emailUsuario,
                 auto_recurring: auto_recurring_payload,
                 back_url: "https://atormentado.com/apoio",
