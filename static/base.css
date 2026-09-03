@@ -40,7 +40,7 @@ header {
     display: flex;
     gap: 35px;
     justify-content: center;
-    flex: 2;
+    flex: 10;
 }
 
 .logo-nav-group {

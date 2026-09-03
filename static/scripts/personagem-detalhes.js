@@ -1,3 +1,11 @@
+const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
+const labelStyle = "color: #aaa; text-transform: uppercase; font-size: 0.8rem;";
+const swalInputDarkStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 10px; font-family: inherit;";
+const mapOptions = (arr, valAtual) => arr.map(c => {
+    const isSelected = String(valAtual || '').toLowerCase() === String(c).toLowerCase();
+    return `<option value="${c}" ${isSelected ? 'selected' : ''}>${c}</option>`;
+}).join('');
+
 function ajustarStatus(campo, delta) {
     let inputId = campo === 'vidaAtual' ? 'in-vida-atual' : 'in-mana-atual';
     let inputEl = document.getElementById(inputId);
@@ -1656,9 +1664,6 @@ async function rolarDadoCustom(idPassado, nomePassado, nomeRolagem) {
     await registrarRolagemHistorico(nomeRolagem, `${expressao}: ${resultado.textoFinal}`);
 }
 
-const swalInputDarkStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 10px; font-family: inherit;";
-const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
-
 function criarHabilidade() {
     const posicoesHabs = Array.from(document.querySelectorAll('#lista-habilidades-sortable .habilidade-card'))
                               .map(c => parseInt(c.dataset.posicao) || 0);
@@ -2297,20 +2302,12 @@ function excluirEquipamento(nome, tipo, idItem) {
 let quillEquipamento;
 
 function abrirModalEquipamento(isEdit, item) {
-    const inputStyle = "width: 100%; margin: 5px 0 0 0; box-sizing: border-box; background-color: #222; border: 1px solid #444; color: #fff; border-radius: 4px; padding: 8px; font-family: inherit;";
-    const labelStyle = "color: #aaa; text-transform: uppercase; font-size: 0.8rem;";
-    
     const idAtual = item.id || null;
     const nomeAtual = item.nome || '';
     const descAtual = item.descricao || '';
     
     const tipoAtual = (item.tipo || 'Armas').trim();
     const categoriaAtual = (item.categoria || '').trim();
-
-    const mapOptions = (arr, valAtual) => arr.map(c => {
-        const isSelected = String(valAtual || '').toLowerCase() === String(c).toLowerCase();
-        return `<option value="${c}" ${isSelected ? 'selected' : ''}>${c}</option>`;
-    }).join('');
 
     const optTipo = mapOptions(['Armas', 'Armaduras', 'Escudos', 'Acessórios', 'Munições', 'Gerais'], tipoAtual);
     
@@ -3433,3 +3430,999 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
         }
     }
 };
+
+// Parceiros
+
+const nivelParceiro = ['Iniciante', 'Veterano', 'Mestre'];
+
+const tipoParceiro = [
+    'Adepto', 'Ajudante', 'Assassino', 'Atirador', 'Combatente', 'Destruidor', 
+    'Fortão', 'Guardião', 'Magivocador', 'Médico', 'Perseguidor', 'Vigilante', 
+    'Montaria', 'Capanga', 'Outros'
+];
+
+const descParceiro = {
+    'Adepto': 'Iniciante: o custo para lançar suas magias de 1° círculo diminui –1 PM. Veterano: como acima, mas também reduz o custo de suas magias de 2° círculo. Mestre: como acima, e esta redução se torna cumulativa com outras reduções.',
+    'Ajudante': 'Iniciante: você recebe +2 em duas perícias. Veterano: muda para +2 em três perícias. Mestre: muda para +4 em três perícias. As perícias são definidas pelo parceiro. Um ajudante não pode fornecer bônus em Luta ou Pontaria.',
+    'Assassino': 'Iniciante: você pode usar a habilidade Ataque Furtivo +1d6. Se já possui a habilidade, o bônus é cumulativo. Veterano: além do Ataque Furtivo, fornece bônus por flanquear contra um inimigo por rodada. Mestre: muda o dano do Ataque Furtivo para +2d6. Note que, além de fornecer +2 em testes de ataque corpo a corpo, o bônus por flanquear facilita que o personagem use seu Ataque Furtivo.',
+    'Atirador': 'Iniciante: uma vez por rodada, você recebe +1d6 em uma rolagem de dano à distância. Veterano: muda para +1d10. Mestre: muda para +2d8.',
+    'Combatente': 'Iniciante: uma vez por rodada, você recebe +1d6 em uma rolagem de dano à distância. Veterano: muda para +1d10. Mestre: muda para +2d8.',
+    'Destruidor': 'Iniciante: uma vez por rodada, como uma ação livre, você pode gastar 1 PM para causar 2d6 pontos de dano de ácido, eletricidade, fogo ou frio (de acordo com o parceiro) em um alvo em alcance curto. Veterano: como acima, mas você também pode gastar 2 PM para causar 4d6 pontos de dano. Mestre: como acima, mas você também pode gastar 4 PM para causar 6d6 pontos de dano em uma área de 6m de raio em alcance médio.',
+    'Fortão': 'Iniciante: uma vez por rodada, você recebe +1d8 em uma rolagem de dano corpo a corpo. Veterano: muda para +1d12. Mestre: muda para +3d6.',
+    'Guardião': 'Iniciante: você recebe +2 na Defesa. Veterano: muda para +3. Mestre: muda para +4 na Defesa e +2 em testes de resistência.',
+    'Magivocador': 'Iniciante: o dano de suas magias aumenta em +1 dado do mesmo tipo. Veterano: como acima, e a CD para resistir a suas magias aumenta em +1. Mestre: como acima, mas dobra os bônus (para um total de +2 dados de dano e +2 na CD).',
+    'Médico': 'Iniciante: uma vez por rodada você pode gastar 1 PM para curar 1d8+1 PV de uma criatura adjacente. Veterano: como acima, mas você pode gastar 3 PM para curar 3d8+3 PV ou remover uma condição prejudicial (como abalado ou fatigado). Mestre: como acima, mas você também pode gastar 5 PM para curar 6d8+6 PV.',
+    'Perseguidor': 'Iniciante: +2 em Percepção e Sobrevivência. Veterano: você pode usar Sentidos Aguçados. Mestre: você pode usar Percepção às Cegas.',
+    'Vigilante': 'Iniciante: +2 em Percepção e Iniciativa. Veterano: você pode usar Esquiva Sobrenatural. Mestre: você pode usar Olhos nas Costas.',
+    'Montaria': '',
+    'Capanga': '',
+    'Outros': ''
+};
+
+const tipoMontaria = ['Cavalo', 'Cão de Caça', 'Lobo-Das-Cavernas', 'Grifo', 'Gorlogg', 'Trobo', 'Javali Doherita'];
+
+const descMontaria = {
+    'Cavalo': 'Iniciante: seu deslocamento muda para 12m e você recebe uma ação de movimento extra por turno (apenas para se deslocar). Veterano: como acima, mas seu deslocamento muda para 15m e você recebe +2 em ataques corpo a corpo. Mestre: como acima, mas você recebe uma segunda ação de movimento extra por turno (novamente, apenas para se deslocar).',
+    'Cão de Caça': 'Iniciante: seu deslocamento muda para 9m, você pode usar faro e recebe uma ação de movimento extra por turno (apenas para se deslocar). Veterano: como acima, mas seu deslocamento muda para 12m e você recebe +2 na Defesa. Mestre: como acima; além disso, uma vez por rodada, quando acerta um ataque corpo a corpo, você pode fazer a manobra derrubar como uma ação livre.',
+    'Lobo-Das-Cavernas': 'Iniciante: seu deslocamento muda para 12m e você recebe uma ação de movimento extra por turno (apenas para se deslocar). Veterano: como acima, mas seu deslocamento muda para 15m e, uma vez por rodada, você recebe +1d8 em uma rolagem de dano corpo a corpo. Mestre: como acima; além disso, uma vez por rodada, quando acerta um ataque corpo a corpo, você pode fazer a manobra derrubar como uma ação livre.',
+    'Grifo': 'Iniciante: uma vez por rodada, você recebe +1d8 em uma rolagem de dano corpo a corpo (um grifo iniciante é um filhote e não pode ser usado como montaria). Veterano: como acima, mas pode ser usado como montaria, mudando seu deslocamento para voo 18m. Mestre: como acima, mas você recebe uma ação de movimento extra por turno (apenas para se deslocar).',
+    'Gorlogg': 'Iniciante: seu deslocamento muda para 12m e, uma vez por rodada, você recebe +1d6 em uma rolagem de dano corpo a corpo. Veterano: como acima, mas o bônus em rolagens de dano corpo a corpo muda para +1d10. Mestre: seu deslocamento muda para 15m e o bônus em rolagens de dano corpo a corpo muda para +2d8.',
+    'Trobo': 'Iniciante: seu deslocamento muda para 9m e você recebe uma ação de movimento extra por turno (apenas para se deslocar) e +1 em testes de resistência. Veterano: como acima, mas seu deslocamento muda para 12m e o bônus em testes de resistência muda para +2. Mestre: como acima, mas o bônus em testes de resistência muda para +5.',
+    'Javali Doherita': 'Iniciante: seu deslocamento muda para 9m e, se você fizer uma investida montada, causa +1d8 pontos de dano. Veterano: você recebe uma ação de movimento extra por turno (apenas para se deslocar) e seu bônus de dano em investidas montadas aumenta para +2d6. Mestre: seu deslocamento muda para 12m e, quando faz uma investida montada, você ignora 10 pontos de redução de dano do alvo.'
+};
+
+const tipoCapanga = ['Bando Goblinóide', 'Esqueletos Animados', 'Pelotão de Infantaria', 'Tripulação', 'Turba de Camponeses', 'Unidade de Arqueiros'];
+
+const descCapanga = {
+    'Bando Goblinóide': 'Iniciante: cinco goblinóides (deslocamento 9m, Defesa 15, dano 1d6+1 de corte cada). Veterano: o grupo aumenta para seis goblinóides infantes. Mestre: o grupo aumenta para sete goblinóides e o dano deles se torna 2d4+2.',
+    'Esqueletos Animados': 'Iniciante: quatro esqueletos (deslocamento 9m, Defesa 18, dano 1d6+1 de corte cada). Veterano: o grupo aumenta para cinco esqueletos e eles recebem redução de corte, frio e perfuração 5. Mestre: o grupo aumenta para seis esqueletos e o dano deles se torna 1d8+2.',
+    'Pelotão de Infantaria': 'Iniciante: quatro infantes (deslocamento 9m, Defesa 16, dano 2d4+1 de corte cada). Veterano: o grupo aumenta para cinco infantes. Mestre: o grupo aumenta para seis infantes e a Defesa deles aumenta para 18.',
+    'Tripulação': 'Iniciante: quatro tripulantes (deslocamento 9m, Defesa 14, dano 1d6 de corte cada; fornecem +1 em Pilotagem). Veterano: a equipe aumenta para cinco tripulantes e o bônus em Pilotagem aumenta para +2. Mestre: a equipe aumenta para seis tripulantes, o dano deles se torna 1d8 e o bônus em Pilotagem aumenta para +5.',
+    'Turba de Camponeses': 'Iniciante: seis camponeses (deslocamento 9m, Defesa 10, dano 1d6 de perfuração cada). Veterano: o grupo aumenta para oito camponeses. Mestre: o grupo aumenta para dez camponeses e o dano deles se torna 1d6+1.',
+    'Unidade de Arqueiros': 'Iniciante: quatro arqueiros (deslocamento 9m, Defesa 14, dano 1d6 de perfuração cada). Veterano: o grupo aumenta para cinco arqueiros. Mestre: o grupo aumenta para seis arqueiros e o dano deles se torna 1d8.'
+};
+
+const periciaParaAtributo = {
+    "ACROBACIA+": "destreza",
+    "ADESTRAMENTO*": "carisma",
+    "ATLETISMO": "força",
+    "ATUAÇÃO": "carisma",
+    "CAVALGAR": "destreza",
+    "CONHECIMENTO*": "inteligência",
+    "CURA": "sabedoria",
+    "DIPLOMACIA": "carisma",
+    "ENGANAÇÃO": "carisma",
+    "FORTITUDE": "constituição",
+    "FURTIVIDADE+": "destreza",
+    "GUERRA*": "inteligência",
+    "INICIATIVA": "destreza",
+    "INTIMIDAÇÃO": "carisma",
+    "INTUIÇÃO": "sabedoria",
+    "INVESTIGAÇÃO": "inteligência",
+    "JOGATINA*": "carisma",
+    "LADINAGEM*+": "destreza",
+    "LUTA": "força",
+    "MISTICISMO*": "inteligência",
+    "NOBREZA*": "inteligência",
+    "OFÍCIO*": "inteligência",
+    "PERCEPÇÃO": "sabedoria",
+    "PILOTAGEM*": "destreza",
+    "PONTARIA": "destreza",
+    "REFLEXOS": "destreza",
+    "RELIGIÃO*": "sabedoria",
+    "SOBREVIVÊNCIA": "sabedoria",
+    "VONTADE": "sabedoria"
+};
+
+const tiposPropósitos = [
+    'Corpo a Corpo', 
+    'Ataque a Distância (Arremesso)',
+    'Ataque a Distância (Disparo)',
+];
+
+const tiposAlcances = [
+    '-',
+    'Curto (9m)',
+    'Médio (18m)',
+    'Longo (30m)',
+];
+
+const tiposMelhorAmigo = [
+    'Animal', 
+    'Construto', 
+    'Espírito', 
+    'Monstro', 
+    'Morto-Vivo'
+];
+
+const tamanhosMelhorAmigo = [
+    'Pequeno', 
+    'Médio', 
+    'Grande'
+];
+
+const tiposNivelPersonagem = [
+    'Nível do Treinador ou classe principal', 
+    'Nível do Personagem'
+];
+
+function filtrarParceiros() {
+    let input = document.getElementById('buscaParceiros').value.toLowerCase();
+    let cards = document.querySelectorAll('.parceiro-card');
+    cards.forEach(card => {
+        let nome = card.getAttribute('data-nome') || '';
+        card.style.display = nome.includes(input) ? 'block' : 'none';
+    });
+}
+
+async function rolarAtributoParceiro(nomeParceiro, atributo, valor) {
+    let d20 = Math.floor(Math.random() * 20) + 1;
+    let total = d20 + parseInt(valor);
+    let cor = d20 === 20 ? '#2bff00' : (d20 === 1 ? '#ff4d4d' : '#ffffff');
+    let sinal = valor >= 0 ? '+' : '';
+
+    Swal.fire({
+        title: `Teste de ${atributo.toUpperCase()} (${nomeParceiro})`,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: ${cor};">${total}</div>
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">${d20} ${sinal} ${Math.abs(valor)}</div>`,
+        background: '#111', color: '#fff', position: 'bottom-end', backdrop: false,
+        showConfirmButton: false, showCloseButton: true, width: '400px', padding: '10px',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+    
+    await registrarRolagemHistorico(`Teste de ${atributo.toUpperCase()} (${nomeParceiro})`, `${d20} ${sinal} ${Math.abs(valor)} = ${total}`);
+}
+
+async function rolarPericiaParceiro(nomeParceiro, nomePericia, totalPericia) {
+    let d20 = Math.floor(Math.random() * 20) + 1;
+    let resultado = d20 + totalPericia;
+    let cor = d20 === 20 ? '#2bff00' : (d20 === 1 ? '#ff4d4d' : '#ffffff');
+    let sinal = totalPericia >= 0 ? '+' : '';
+
+    Swal.fire({
+        title: `Teste de ${nomePericia} (${nomeParceiro})`,
+        html: `<div style="font-size: 3rem; font-weight: bold; color: ${cor};">${resultado}</div>
+               <div style="color: #aaa; font-size: 1.1rem; margin-top: 10px;">${d20} ${sinal} ${Math.abs(totalPericia)}</div>`,
+        background: '#111', color: '#fff', position: 'bottom-end', backdrop: false,
+        showConfirmButton: false, showCloseButton: true, width: '400px', padding: '10px',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+    
+    await registrarRolagemHistorico(`Teste de ${nomePericia} (${nomeParceiro})`, `${d20} ${sinal} ${Math.abs(totalPericia)} = ${resultado}`);
+}
+
+async function rolarAtaqueParceiro(parceiroJSON, nomeAtaque) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    let atk = p.ataques[nomeAtaque];
+    if(!atk) return;
+
+    let isDistancia = (atk.proposito || '').toLowerCase().includes('distância');
+    let nomePericia = isDistancia ? 'PONTARIA' : 'LUTA';
+    let infoPericia = (p.pericias && p.pericias[nomePericia]) ? p.pericias[nomePericia] : {atributo: isDistancia ? 'destreza' : 'força', treinada: false, outros: 0};
+    
+    let attrStr = infoPericia.atributo || (isDistancia ? 'destreza' : 'força');
+    let valorAtributo = parseInt(p.atributos ? p.atributos[attrStr] : 0) || 0;
+    
+    let nivel = parseInt(p.nivelSalvo) || 1;
+    let bonusTreino = infoPericia.treinada ? (nivel >= 15 ? 6 : (nivel >= 7 ? 4 : 2)) : 0;
+    let totalPericia = Math.floor(nivel / 2) + valorAtributo + bonusTreino + parseInt(infoPericia.outros || 0);
+    
+    let bonusAtaque = parseInt(atk.bonus) || 0;
+    let d20 = Math.floor(Math.random() * 20) + 1;
+    let resultadoAtaque = d20 + totalPericia + bonusAtaque;
+
+    let isCritico = d20 >= (parseInt(atk.margemAmeaca) || 20);
+    let vezesRolar = isCritico ? (parseInt(atk.multiplicador) || 2) : 1;
+    let corAcerto = isCritico ? '#2bff00' : (d20 === 1 ? '#ff4d4d' : '#fff');
+
+    let parseDice = (str) => {
+        if(!str || str === '0') return {total: 0, rollStr: ''};
+        let p = str.toLowerCase().split('d');
+        if(p.length !== 2) return {total: parseInt(str) || 0, rollStr: str};
+        let q = parseInt(p[0]) || 1, f = parseInt(p[1]) || 1, s = 0, rolls=[];
+        for(let i=0; i<q; i++) { let r = Math.floor(Math.random() * f) + 1; s += r; rolls.push(r); }
+        return {total: s, rollStr: `${rolls.join('+')}`};
+    };
+
+    let somaDanoPrincipal = 0; let rollsDano = [];
+    for(let i=0; i<vezesRolar; i++) {
+        let r = parseDice(atk.dano); somaDanoPrincipal += r.total; if(r.rollStr) rollsDano.push(r.rollStr);
+    }
+    
+    let sec = parseDice(atk.danoSecundario);
+    let forcaParceiro = parseInt(p.atributos ? p.atributos['força'] : 0) || 0;
+    let modForca = (atk.proposito === 'Corpo a Corpo' || atk.proposito === 'Ataque a Distância (Arremesso)') ? forcaParceiro : 0;
+    
+    let danoFinal = somaDanoPrincipal + modForca + sec.total;
+
+    Swal.fire({
+        title: `${nomeAtaque}`,
+        html: `
+            <div style="text-align: center;">
+                <div style="font-size: 1.2rem; color: #ccc;">Teste de Ataque: <strong style="font-size: 1.5rem; color: ${corAcerto};">${resultadoAtaque}</strong></div>
+                <div style="font-size: 0.85rem; color: #888; margin-bottom: 15px;">${d20} + ${totalPericia} + ${bonusAtaque}</div>
+                
+                <hr style="border: 1px dashed #333; margin: 10px 0;">
+                
+                <div style="font-size: 1.2rem; color: #ccc;">Dano: <strong style="font-size: 1.5rem; color: #ffffff;">${danoFinal}</strong></div>
+                <div style="font-size: 0.85rem; color: #888;">${rollsDano.join(' + ')} + ${modForca} + ${sec.total}</div>
+            </div>
+        `,
+        background: '#111', color: '#fff', position: 'bottom-end', backdrop: false,
+        showConfirmButton: false, showCloseButton: true, width: '400px', padding: '10px',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+
+    await registrarRolagemHistorico(`${nomeAtaque} (${p.nome})`, `Teste: ${d20} = ${resultadoAtaque} | Dano: ${danoFinal}`);
+}
+
+window.salvarVidaParceiroDireto = async function(parceiroString, campo, novoValor, elementoOrigem) {
+    let p = JSON.parse(decodeURIComponent(parceiroString));
+    p[campo] = parseInt(novoValor) || 0;
+    
+    if (!elementoOrigem && window.event) {
+        elementoOrigem = window.event.target;
+    }
+
+    let card = elementoOrigem ? elementoOrigem.closest('.parceiro-card') : null;
+
+    if (card) {
+        let pMax = parseInt(p.pv) || parseInt(p.pvMax) || 1;
+        
+        let inputVida = card.querySelector('.valores-centro .input-status');
+        let inputTemp = card.querySelector('.box-temp-vida .input-status');
+        
+        let pAtual = campo === 'pvAtual' ? p.pvAtual : (parseInt(inputVida.value) || 0);
+        let pTemp = campo === 'pvTemp' ? p.pvTemp : (parseInt(inputTemp.value) || 0);
+        
+        p.pvAtual = pAtual;
+        p.pvTemp = pTemp;
+
+        if (inputVida) inputVida.value = pAtual;
+        if (inputTemp) inputTemp.value = pTemp;
+
+        let pctVida = Math.max(0, Math.min(100, (pAtual / pMax) * 100));
+        let barraVida = card.querySelector('.barra-vida');
+        if (barraVida) {
+            barraVida.style.background = `linear-gradient(90deg, #890000 ${pctVida}%, #1a1a1a ${pctVida}%)`;
+        }
+
+        let boxTemp = card.querySelector('.box-temp-vida');
+        if (boxTemp) {
+            if (pTemp > 0) boxTemp.classList.add('preenchido');
+            else boxTemp.classList.remove('preenchido');
+        }
+
+        let novaString = encodeURIComponent(JSON.stringify(p));
+        let elementosInterativos = card.querySelectorAll('[onclick*="ajustarPvAmigoDireto"], [onchange*="salvarVidaParceiroDireto"]');
+        
+        elementosInterativos.forEach(el => {
+            if(el.hasAttribute('onclick')) {
+                let oldOnclick = el.getAttribute('onclick');
+                el.setAttribute('onclick', oldOnclick.replace(/'[^']*'/, `'${novaString}'`));
+            }
+            if(el.hasAttribute('onchange')) {
+                let oldOnchange = el.getAttribute('onchange');
+                el.setAttribute('onchange', oldOnchange.replace(/'[^']*'/, `'${novaString}'`));
+            }
+        });
+    }
+
+    try {
+        const persoId = window.persoIdGlobal || document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+        await fetch(`/api/personagem/${persoId}/salvar-parceiro`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(p)
+        });
+        
+    } catch (error) {
+        console.error("Erro ao salvar vida do parceiro:", error);
+    }
+};
+
+window.ajustarPvAmigoDireto = function(parceiroString, delta, btn) {
+    let card = btn.closest('.parceiro-card');
+    let inputVida = card.querySelector('.valores-centro .input-status');
+    let atual = parseInt(inputVida.value) || 0;
+    
+    let novoValor = atual + delta;
+    
+    salvarVidaParceiroDireto(parceiroString, 'pvAtual', novoValor, btn);
+};
+
+function abrirModalPericiasParceiro(parceiroJSON) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    let html = '<div style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">';
+    
+    Object.keys(periciaParaAtributo).forEach(perNome => {
+        let info = (p.pericias && p.pericias[perNome]) ? p.pericias[perNome] : { treinada: false, outros: 0 };
+        let attr = info.atributo || periciaParaAtributo[perNome];
+        let valorAttr = parseInt(p.atributos ? p.atributos[attr] : 0) || 0;
+        let nivel = parseInt(p.nivelSalvo) || 1;
+        let bonusTreino = info.treinada ? (nivel >= 15 ? 6 : (nivel >= 7 ? 4 : 2)) : 0;
+        let outros = parseInt(info.outros) || 0;
+        let total = Math.floor(nivel/2) + valorAttr + bonusTreino + outros;
+
+        html += `
+            <div style="display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; padding: 10px; border-radius: 6px; border: 1px solid #333;">
+                <div style="text-align: left;">
+                    <div style="color: ${info.treinada ? '#890000' : '#fff'}; font-weight: bold; font-size: 0.9rem;">
+                        ${perNome} <span style="color: #aaa; font-weight: normal;">(Total: ${total})</span>
+                    </div>
+                    <div style="font-size: 0.65rem; color: #777; margin-top:2px;">Atributo: ${valorAttr} | Nível/2: ${Math.floor(nivel/2)} | Treino: ${bonusTreino} | Bônus: ${outros}</div>
+                </div>
+                <div style="display:flex; gap: 5px;">
+                    <button class="btn-editar-item" style="padding: 5px 8px; color: white;" onclick="editarPericiaParceiro('${encodeURIComponent(JSON.stringify(p))}', '${perNome}')"><i class="fa-solid fa-pen"></i></button>
+                    <button class="btn-principal-add" style="padding: 5px 8px; margin:0;" onclick="rolarPericiaParceiro('${p.nome}', '${perNome}', ${total})"><i class="fa-solid fa-dice-d20"></i></button>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+
+    Swal.fire({
+        title: `Perícias (${p.nome})`, html: html,
+        background: '#111', 
+        color: '#fff', 
+        width: '500px', 
+        showConfirmButton: false, 
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true, 
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+    });
+}
+
+function editarPericiaParceiro(parceiroJSON, perNome) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    let info = (p.pericias && p.pericias[perNome]) ? p.pericias[perNome] : { treinada: false, outros: 0 };
+    
+    Swal.fire({
+        title: `Editar ${perNome}`,
+        html: `
+            <div style="text-align: left; display:flex; flex-direction:column; gap:15px;">
+                <label style="color: #fff; display:flex; align-items:center; gap:10px;"><input type="checkbox" id="per-treinada" ${info.treinada ? 'checked' : ''} style="accent-color: #890000;"> Perícia Treinada?</label>                
+                <div style="grid-column: span 2;">
+                    <label style="${labelStyle}">Bônus</label>
+                    <input type="number" id="per-outros" value="${info.outros || 0}" style="${inputStyle}">
+                </div>
+            </div>
+        `,
+        background: '#111', 
+        color: '#fff', 
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true, 
+        confirmButtonColor: '#890000', 
+        cancelButtonColor: '#333', 
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            if (!p.pericias) p.pericias = {};
+            p.pericias[perNome] = {
+                atributo: periciaParaAtributo[perNome],
+                treinada: document.getElementById('per-treinada').checked,
+                outros: parseInt(document.getElementById('per-outros').value) || 0
+            };
+            salvarParceiroBanco(p);
+        }
+    });
+}
+
+function abrirModalAtaquesParceiro(parceiroJSON) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    let ataques = p.ataques || {};
+    let html = '<div style="display: flex; flex-direction: column; gap: 10px; max-height:400px; overflow-y:auto;">';
+    
+    if(Object.keys(ataques).length === 0) {
+        html += '<p style="color:#aaa; font-style:italic;">Nenhum ataque cadastrado.</p>';
+    } else {
+        Object.keys(ataques).forEach(atkNome => {
+            let atk = ataques[atkNome];
+            let stringParc = encodeURIComponent(JSON.stringify(p));
+            html += `
+                <div style="display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; padding: 10px; border-radius: 6px; border: 1px solid #333;">
+                    <div style="text-align: left; flex: 1;">
+                        <div style="color: #fff; font-weight: bold; font-size: 0.95rem;">${atkNome.toUpperCase()}</div>
+                        <div style="font-size: 0.75rem; color: #aaa;">Dano: ${atk.dano} ${atk.danoSecundario ? '+ '+atk.danoSecundario : ''} | Crítico: ${atk.margemAmeaca}/x${atk.multiplicador}</div>
+                        <div style="font-size: 0.65rem; color: #888;">${atk.proposito} • ${atk.alcance} (${atk.tipoDano})</div>
+                        <div style="display: flex; gap: 5px; margin-top: 5px;">
+                            <button class="btn-editar-item" style="padding: 5px 8px;" onclick="abrirFormularioAtaqueParceiro('${stringParc}', '${atkNome}')">Editar</button>
+                            <button class="btn-excluir-item" style="padding: 5px 8px;" onclick="excluirAtaqueParceiro('${stringParc}', '${atkNome}')">Excluir</button>
+                        </div>
+                    </div>
+                    <div style="display: ; gap: 5px;">
+                        <button class="btn-principal-add" style="padding: 5px 8px; margin:0;" onclick="rolarAtaqueParceiro('${stringParc}', '${atkNome}')"><i class="fa-solid fa-dice-d20"></i></button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+    html += '</div>';
+
+    Swal.fire({
+        title: `Ataques (${p.nome})`, html: html,
+        background: '#111', 
+        color: '#fff', 
+        width: '600px',
+        showCancelButton: true, 
+        cancelButtonText: 'Fechar', 
+        cancelButtonColor: '#333',
+        confirmButtonText: 'Novo Ataque', 
+        confirmButtonColor: '#890000',
+        customClass: { popup: 'popup-borda-vermelha' },
+    }).then((res) => {
+        if (res.isConfirmed) abrirFormularioAtaqueParceiro(encodeURIComponent(JSON.stringify(p)), null);
+    });
+}
+
+function abrirFormularioAtaqueParceiro(parceiroJSON, atkNomeEdit) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    let atk = (atkNomeEdit && p.ataques) ? p.ataques[atkNomeEdit] : {};
+    
+    let optionsPropósito = mapOptions(tiposPropósitos, p.proposito);
+    let optionsAlcance = mapOptions(tiposAlcances, p.alcance);
+
+    Swal.fire({
+        title: atkNomeEdit ? 'Editar Ataque' : 'Novo Ataque',
+        html: `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
+                <div style="grid-column: span 2;">
+                    <label style="${labelStyle}">Nome</label>
+                    <input id="atk-nome" value="${atk.nome || ''}" style="${inputStyle}" placeholder="Ex: Garras">
+                </div>    
+                <div>
+                    <label style="${labelStyle}">Dano (Multiplicável)</label>
+                    <input id="atk-dano" value="${atk.dano || ''}" style="${inputStyle}" placeholder="Ex: 1d12">
+                </div>  
+                <div>
+                    <label style="${labelStyle}">Dano Secundário (Não Multiplicável)</label>
+                    <input id="atk-danoSec" value="${atk.danoSecundario || ''}" style="${inputStyle}" placeholder="Ex: 1d4">
+                </div>  
+                <div>
+                    <label style="${labelStyle}">Margem de Ameaça</label>
+                    <input id="atk-margem" value="${atk.margemAmeaca || 20}" style="${inputStyle}" placeholder="Ex: 20">
+                </div>  
+                <div>
+                    <label style="${labelStyle}">Multiplicador</label>
+                    <input id="atk-mult" value="${atk.multiplicador || 2}" style="${inputStyle}" placeholder="Ex: 2">
+                </div>  
+                
+                <div>
+                    <label style="${labelStyle}">Propósito</label>
+                    <select id="atk-proposito" style="${inputStyle}">${optionsPropósito}</select>
+                </div>  
+                
+                <div>
+                    <label style="${labelStyle}">Alcance</label>
+                    <select id="atk-alcance" style="${inputStyle}">${optionsAlcance}</select>
+                </div>  
+                
+                <div>
+                    <label style="${labelStyle}">Tipo de Dano</label>
+                    <input id="atk-tipo" value="${atk.tipoDano || ''}" style="${inputStyle}" placeholder="Ex: Corte">
+                </div>  
+                <div>
+                    <label style="${labelStyle}">Bônus no Teste</label>
+                    <input id="atk-bonus" value="${atk.bonus || 0}" style="${inputStyle}" placeholder="Ex: 2">
+                </div>  
+            </div>
+        `,
+        background: '#111', 
+        color: '#fff', 
+        width: '800px',
+        showCancelButton: true, 
+        confirmButtonColor: '#890000', 
+        cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            let nome = document.getElementById('atk-nome').value.trim();
+            if (!nome) return Swal.showValidationMessage('O nome do ataque é obrigatório');
+            
+            if (!p.ataques) p.ataques = {};
+            if (atkNomeEdit && atkNomeEdit !== nome) delete p.ataques[atkNomeEdit]; 
+            
+            p.ataques[nome] = {
+                nome: nome,
+                dano: document.getElementById('atk-dano').value,
+                danoSecundario: document.getElementById('atk-danoSec').value,
+                margemAmeaca: parseInt(document.getElementById('atk-margem').value) || 20,
+                multiplicador: parseInt(document.getElementById('atk-mult').value) || 2,
+                proposito: document.getElementById('atk-proposito').value,
+                alcance: document.getElementById('atk-alcance').value,
+                tipoDano: document.getElementById('atk-tipo').value,
+                bonus: parseInt(document.getElementById('atk-bonus').value) || 0,
+            };
+            salvarParceiroBanco(p);
+        }
+    });
+}
+
+function excluirAtaqueParceiro(parceiroJSON, atkNome) {
+    let p = JSON.parse(decodeURIComponent(parceiroJSON));
+    Swal.fire({
+        title: 'Excluir Ataque?', 
+        text: `Deletar ${atkNome}?`, 
+        icon: 'warning',
+        showCancelButton: true, 
+        confirmButtonColor: '#890000', 
+        cancelButtonColor: '#333', 
+        background: '#111', 
+        color: '#fff',
+        customClass: { popup: 'popup-borda-vermelha' },
+    }).then((res) => {
+        if (res.isConfirmed) {
+            delete p.ataques[atkNome];
+            salvarParceiroBanco(p);
+        }
+    });
+}
+
+window.validarPericiasAmigo = function(chk) {
+    let checkeds = document.querySelectorAll('.chk-amigo-pericia:checked');
+    if (checkeds.length > 3) {
+        chk.checked = false;
+    }
+};
+
+let quillParceiro;
+
+function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
+    let p = parceiroJSON ? JSON.parse(decodeURIComponent(parceiroJSON)) : { tipo: 'Adepto', nivel: 'Iniciante' };
+    let isEditando = !!idAtual;
+
+    let optionsNiveis = mapOptions(nivelParceiro, p.nivel);
+    let optionsTipos = mapOptions(tipoParceiro, p.tipo);
+    let optionsMontarias = mapOptions(tipoMontaria, p.montaria);
+    let optionsCapangas = mapOptions(tipoCapanga, p.capanga);
+    let optionsTipoAmigo = mapOptions(tiposMelhorAmigo, p.tipoAmigo || 'Animal');
+    let optionsTamanhoAmigo = mapOptions(tamanhosMelhorAmigo, p.tamanho || 'Pequeno');
+    let optionsTipoNivel = mapOptions(tiposNivelPersonagem, p.tipoCalculoNivel || 'Nível do Treinador ou classe principal');
+
+    let periciasHTML = LISTA_PERICIAS.map(per => 
+        `<label style="color:#fff; font-size:12px; display:flex; gap:5px;"><input type="checkbox" class="chk-amigo-pericia" value="${per}" onchange="validarPericiasAmigo(this)" style="accent-color: #890000;"> ${per}</label>`
+    ).join('');
+
+    let swalHtml = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; font-size: 0.85rem;">
+            
+            <div style="grid-column: span 2;">
+                <label style="color: #aaa; text-transform: uppercase;">Nome</label>
+                <input id="parc-nome" value="${p.nome || idAtual || ''}" style="${inputStyle}" placeholder="Ex: Nilbog, o Goblin Inventor">
+            </div>
+
+            <div ${isEditando ? 'style="grid-column: span 2;"' : ''}>
+                <label style="${labelStyle}">Nível</label>
+                <select id="parc-nivel" style="${inputStyle}">
+                    ${optionsNiveis}
+                </select>
+            </div>
+
+            ${!isEditando ? `
+            <div>
+                <label style="${labelStyle}">Tipo de Parceiro</label>
+                <select id="parc-tipo" style="${inputStyle}">${optionsTipos}</select>
+            </div>
+            <div id="div-montaria" style="display: none; grid-column: span 2;">
+                <label style="${labelStyle}">Animal da Montaria</label>
+                <select id="parc-montaria" style="${inputStyle}">${optionsMontarias}</select>
+            </div>
+            <div id="div-capanga" style="display: none; grid-column: span 2;">
+                <label style="${labelStyle}">Tipo dos Capangas</label>
+                <select id="parc-capanga" style="${inputStyle}">${optionsCapangas}</select>
+            </div>
+            
+            <div style="display: flex; align-items: flex-end; padding-bottom: 5px; grid-column: span 2;">
+                <label style="${labelStyle} display: flex; align-items: center; gap: 8px; cursor: pointer; color: #ff4d4d; font-weight: bold;">
+                    <input type="checkbox" id="parc-is-amigo" ${p.melhorAmigo ? 'checked' : ''} style="transform: scale(1.3); accent-color: #890000;">
+                    É Melhor Amigo?
+                </label>
+            </div>
+
+            <div id="div-amigo-criacao" style="display: none; grid-column: span 2; padding-top: 15px;">
+                <h4 style="color: #aaa; margin:0 0 15px 0; font-size: 0.9rem; text-transform: uppercase;">Ficha do Melhor Amigo</h4>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div>
+                        <label style="${labelStyle}">Tipo do Melhor Amigo</label>
+                        <select id="amigo-tipo" style="${inputStyle}">${optionsTipoAmigo}</select>
+                    </div>
+                    <div>
+                        <label style="${labelStyle}">Tamanho</label>
+                        <select id="amigo-tamanho-criacao" style="${inputStyle}">${optionsTamanhoAmigo}</select>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label style="${labelStyle}">Nível para Cálculo</label>
+                        <select id="amigo-tipo-nivel-criacao" style="${inputStyle}">${optionsTipoNivel}</select>
+                    </div>
+                </div>
+
+                <label style="${labelStyle}">Perícias Treinadas (Máx 3): <span id="lbl-animal-bonus" style="color:#ff4d4d; font-size: 11px; display:none; text-transform:none;"><br>Bônus de Animal: Percepção e +Sobrevivência</span></label>
+                <div style="height: 120px; overflow-y: auto; background: #222; border: 1px solid #444; padding: 10px; border-radius: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top:5px;">
+                    ${periciasHTML}
+                </div>
+            </div>
+            ` : ''}
+
+            ${isEditando ? `
+            <div id="div-amigo-edicao" style="display: ${p.melhorAmigo ? 'block' : 'none'}; grid-column: span 2; padding-top: 15px;">
+                <h4 style="color: #aaa; margin:0 0 15px 0; font-size: 0.9rem; text-transform: uppercase;">Ficha do Melhor Amigo</h4>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div>
+                        <label style="${labelStyle}">Tamanho</label>
+                        <select id="amigo-tamanho-edicao" style="${inputStyle}">${optionsTamanhoAmigo}</select>
+                    </div>
+                    <div>
+                        <label style="${labelStyle}">Nível para Cálculo</label>
+                        <select id="amigo-tipo-nivel-edicao" style="${inputStyle}">${optionsTipoNivel}</select>
+                    </div>
+                    <div>
+                        <label style="${labelStyle}">Nível Efetivo</label>
+                        <input type="number" id="amigo-nivel-num" style="${inputStyle}" value="${p.nivelSalvo || 1}">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="${labelStyle}">Deslocamento</label>
+                        <input type="text" id="amigo-desl" style="${inputStyle}" value="${p.deslocamento || '12m'}">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <div style="flex: 1;"><label style="${labelStyle}">FOR</label><input type="number" id="amigo-for" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.força ?? 1}"></div>
+                    <div style="flex: 1;"><label style="${labelStyle}">DES</label><input type="number" id="amigo-des" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.destreza ?? 1}"></div>
+                    <div style="flex: 1;"><label style="${labelStyle}">CON</label><input type="number" id="amigo-con" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.constituição ?? 1}"></div>
+                    <div style="flex: 1;"><label style="${labelStyle}">INT</label><input type="number" id="amigo-int" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.inteligência ?? -4}"></div>
+                    <div style="flex: 1;"><label style="${labelStyle}">SAB</label><input type="number" id="amigo-sab" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.sabedoria ?? 1}"></div>
+                    <div style="flex: 1;"><label style="${labelStyle}">CAR</label><input type="number" id="amigo-car" class="amigo-attr" style="${inputStyle}" value="${p.atributos?.carisma ?? 0}"></div>
+                </div>
+            </div>
+
+            <div style="grid-column: span 2;">
+                <label style="${labelStyle}">Descrição</label>
+                <div class="info-rich-group">
+                    <div id="parc-desc" style="color: #fff; min-height: 80px;"></div>
+                </div>
+            </div>
+            ` : ''}
+        </div>
+    `;
+
+    Swal.fire({
+        title: isEditando ? 'Editar Parceiro' : 'Novo Parceiro',
+        width: '800px',
+        html: swalHtml,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCloseButton: true,
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            if (isEditando) {
+                quillParceiro = new Quill('#parc-desc', {
+                    theme: 'snow',
+                    modules: { toolbar: [['bold', 'italic', 'underline', 'strike'], [{ 'list': 'bullet' }], ['clean']] }
+                });
+                quillParceiro.root.innerHTML = p.descricao || '';
+
+                if (p.melhorAmigo) {
+                    const amigoFor = document.getElementById('amigo-for');
+                    const amigoDes = document.getElementById('amigo-des');
+                    const amigoCon = document.getElementById('amigo-con');
+                    const amigoNivelNum = document.getElementById('amigo-nivel-num');
+
+                    function calcularHpDef() {
+                        let nEfetivo = parseInt(amigoNivelNum.value) || 1;
+                        let c = parseInt(amigoCon.value) || 0;
+                        let d = parseInt(amigoDes.value) || 0;
+                        let carDonoEl = document.getElementById('span-attr-carisma');
+                        let carismaPersonagem = carDonoEl ? (parseInt(carDonoEl.innerText) || 0) : 0;
+
+                        amigoPv.value = (16 + c) + ((4 + c) * (nEfetivo - 1));
+                        amigoDef.value = 10 + d + carismaPersonagem + Math.floor(nEfetivo / 2);
+                    }
+
+                    document.querySelectorAll('.amigo-attr').forEach(el => el.addEventListener('input', calcularHpDef));
+                    amigoNivelNum.addEventListener('input', calcularHpDef);
+                }
+            } else {
+                const tipoSelect = document.getElementById('parc-tipo');
+                const montariaDiv = document.getElementById('div-montaria');
+                const capangaDiv = document.getElementById('div-capanga');
+                const checkAmigo = document.getElementById('parc-is-amigo');
+                const divAmigoCriacao = document.getElementById('div-amigo-criacao');
+                const amigoTipoSelect = document.getElementById('amigo-tipo');
+                const lblAnimalBonus = document.getElementById('lbl-animal-bonus');
+
+                function atualizarVisibilidadeCriacao() {
+                    let t = tipoSelect.value;
+                    montariaDiv.style.display = t === 'Montaria' ? 'block' : 'none';
+                    capangaDiv.style.display = t === 'Capanga' ? 'block' : 'none';
+                    divAmigoCriacao.style.display = checkAmigo.checked ? 'block' : 'none';
+                    lblAnimalBonus.style.display = amigoTipoSelect.value === 'Animal' ? 'inline' : 'none';
+                }
+
+                tipoSelect.addEventListener('change', atualizarVisibilidadeCriacao);
+                checkAmigo.addEventListener('change', atualizarVisibilidadeCriacao);
+                amigoTipoSelect.addEventListener('change', atualizarVisibilidadeCriacao);
+                atualizarVisibilidadeCriacao();
+            }
+        },
+        preConfirm: () => {
+            const nome = document.getElementById('parc-nome').value.trim();
+            if (!nome) return Swal.showValidationMessage('O nome é obrigatório.');
+
+            const isAmigo = isEditando ? p.melhorAmigo : document.getElementById('parc-is-amigo').checked;
+            const tipoSelecionado = isEditando ? p.tipo : document.getElementById('parc-tipo').value;
+
+            let descricaoFinal = "";
+            if (!isEditando) {
+                if (tipoSelecionado === 'Montaria') {
+                    descricaoFinal = descMontaria[document.getElementById('parc-montaria').value] || "";
+                } else if (tipoSelecionado === 'Capanga') {
+                    descricaoFinal = descCapanga[document.getElementById('parc-capanga').value] || "";
+                } else if (tipoSelecionado === 'Outros') {
+                    descricaoFinal = "";
+                } else {
+                    descricaoFinal = descParceiro[tipoSelecionado] || "";
+                }
+            } else {
+                descricaoFinal = quillParceiro.root.innerHTML;
+            }
+
+            let deslocamentoFinal = (isEditando && isAmigo) ? document.getElementById('amigo-desl').value.trim() : (p.deslocamento || '12m');
+            if (deslocamentoFinal && !deslocamentoFinal.toLowerCase().endsWith('m')) {
+                deslocamentoFinal += "m";
+            }
+
+            let payload = {
+                id: idAtual || nome,
+                nome: nome,
+                nivel: document.getElementById('parc-nivel').value,
+                deslocamento: deslocamentoFinal,
+                tipo: tipoSelecionado,
+                melhorAmigo: isAmigo,
+                descricao: descricaoFinal
+            };
+
+            if (!isEditando) {
+                if (tipoSelecionado === 'Montaria') payload.montaria = document.getElementById('parc-montaria').value;
+                if (tipoSelecionado === 'Capanga') payload.capanga = document.getElementById('parc-capanga').value;
+            } else {
+                if (p.montaria) payload.montaria = p.montaria;
+                if (p.capanga) payload.capanga = p.capanga;
+            }
+
+            if (isAmigo) {
+                let periciasParaSalvar = {};
+                let tipoAmigoSel = isEditando ? p.tipoAmigo : document.getElementById('amigo-tipo').value;
+
+                if (isEditando && p.pericias) {
+                    periciasParaSalvar = p.pericias;
+                } else {
+                    let marcadas = Array.from(document.querySelectorAll('.chk-amigo-pericia:checked')).map(el => el.value);
+                    if (tipoAmigoSel === 'Animal') {
+                        if (!marcadas.includes("PERCEPÇÃO")) marcadas.push("PERCEPÇÃO");
+                        if (!marcadas.includes("SOBREVIVÊNCIA")) marcadas.push("SOBREVIVÊNCIA");
+                    }
+                    marcadas.forEach(nomePer => {
+                        periciasParaSalvar[nomePer] = {
+                            atributo: periciaParaAtributo[nomePer] || 'força',
+                            outros: 0,
+                            treinada: true
+                        };
+                    });
+                }
+
+                let attrs = {};
+                if (isEditando) {
+                    attrs = {
+                        "força": parseInt(document.getElementById('amigo-for').value) || 0,
+                        "destreza": parseInt(document.getElementById('amigo-des').value) || 0,
+                        "constituição": parseInt(document.getElementById('amigo-con').value) || 0,
+                        "inteligência": parseInt(document.getElementById('amigo-int').value) || 0,
+                        "sabedoria": parseInt(document.getElementById('amigo-sab').value) || 0,
+                        "carisma": parseInt(document.getElementById('amigo-car').value) || 0,
+                    };
+                } else {
+                    let f = 1, d = 1, c = 1, i = -4, s = 1, car = 0;
+                    if (tipoAmigoSel === 'Animal') { f+=1; d+=1; s+=1; }
+                    else if (tipoAmigoSel === 'Construto') { c+=2; }
+                    else if (tipoAmigoSel === 'Espírito') { s+=1; car+=1; }
+                    else if (tipoAmigoSel === 'Monstro') { f+=1; d+=1; }
+                    else if (tipoAmigoSel === 'Morto-Vivo') { c+=2; }
+                    attrs = { "força": f, "destreza": d, "constituição": c, "inteligência": i, "sabedoria": s, "carisma": car };
+                }
+
+                let tipoCalculoNivel = isEditando ? document.getElementById('amigo-tipo-nivel-edicao').value : document.getElementById('amigo-tipo-nivel-criacao').value;
+                let nEfetivo = 1;
+                
+                if (isEditando) {
+                    nEfetivo = parseInt(document.getElementById('amigo-nivel-num').value) || 1;
+                } else {
+                    nEfetivo = parseInt(document.getElementById('texto-nivel-estatico')?.innerText) || 1;
+                }
+
+                let elPv = document.getElementById('amigo-pv');
+                let novoPvMax = (isEditando && elPv) ? (parseInt(elPv.value) || 16) : (16 + attrs.constituição + ((4 + attrs.constituição) * (nEfetivo - 1)));
+                let pvAtualSalvar = novoPvMax;
+
+                let carDonoEl = document.getElementById('span-attr-carisma');
+                let carismaPersonagem = carDonoEl ? (parseInt(carDonoEl.innerText) || 0) : 0;
+
+                let defCalc = 10 + attrs.destreza + carismaPersonagem + Math.floor(nEfetivo / 2);
+
+                let tamanho = isEditando ? document.getElementById('amigo-tamanho-edicao').value : document.getElementById('amigo-tamanho-criacao').value;
+
+                Object.assign(payload, {
+                    tipoCalculoNivel: tipoCalculoNivel,
+                    tipoAmigo: tipoAmigoSel,
+                    tamanho: tamanho,
+                    defesa: defCalc,
+                    pvMax: novoPvMax,
+                    pvAtual: pvAtualSalvar,
+                    nivelSalvo: nEfetivo,
+                    carismaPersonagem: carismaPersonagem,
+                    atributos: attrs,
+                    pericias: periciasParaSalvar,
+                    ataques: p.ataques || {}
+                });
+            }
+
+            return payload;
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            salvarParceiroBanco(result.value);
+        }
+    });
+}
+
+function renderizarParceiros(parceirosMap) {
+    const container = document.getElementById('lista-parceiros-container');
+    if (!container) return;
+
+    container.innerHTML = ''; 
+
+    if (!parceirosMap || Object.keys(parceirosMap).length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 20px; color: #888; font-style: italic;">Nenhum parceiro criado.</div>`;
+        return;
+    }
+
+    const parceirosOrdenados = Object.values(parceirosMap).sort((a, b) => {
+        if (a.melhorAmigo && !b.melhorAmigo) return -1;
+        if (!a.melhorAmigo && b.melhorAmigo) return 1;
+        return 0;
+    });
+
+    let gridHTML = `<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 10px;">`;
+
+    parceirosOrdenados.forEach(p => {
+        const idParceiro = p.id || p.nome;
+        const parceiroString = encodeURIComponent(JSON.stringify(p));
+        
+        let tipoParaExibir = '';
+        if (p.melhorAmigo) tipoParaExibir = `Melhor Amigo ${p.tipo || ''}`;
+        else if (p.tipo === 'Montaria') tipoParaExibir = p.montaria || 'Montaria';
+        else if (p.tipo === 'Capanga') tipoParaExibir = p.capanga || 'Capanga';
+        else tipoParaExibir = p.tipo || '';
+
+        gridHTML += `
+            <div class="parceiro-card" data-nome="${p.nome.toLowerCase()}" style="
+                width: ${p.melhorAmigo ? '100%' : '190px'};
+                background-color: #890000;
+                border-radius: 10px;
+                border: 1px solid rgba(255,255,255,0.24);
+                padding: 10px;
+                color: #fff;
+                box-shadow: 0px 2px 4px rgba(0,0,0,0.26);
+                display: flex;
+                flex-direction: column;
+                position: relative;
+                cursor: pointer;
+            " onclick="abrirModalParceiro('${idParceiro}', '${parceiroString}')">
+                
+                <div style="text-align: center;">
+                    <span style="color: rgba(255,255,255,0.7); font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase;">
+                        ${tipoParaExibir} ${p.nivel || ''}
+                    </span>
+                    <h3 style="margin: 0 0 10px 0; font-size: 16px; font-weight: bold; text-transform: uppercase;">
+                        ${p.nome}
+                    </h3>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.5); margin: 5px 0 10px 0;">
+                
+                <div style="flex-grow: 1; text-align: center; font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;">
+                    ${p.descricao || ''}
+                </div>
+
+                <button onclick="event.stopPropagation(); excluirParceiro('${idParceiro}')" style="
+                    position: absolute;
+                    bottom: 5px;
+                    right: 5px;
+                    background: none;
+                    border: none;
+                    color: rgba(255,255,255,0.7);
+                    cursor: pointer;
+                ">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        `;
+    });
+
+    gridHTML += `</div>`;
+    container.innerHTML = gridHTML;
+}
+
+function salvarParceiroBanco(parceiroData) {
+
+    fetch(`/api/personagem/${window.persoIdGlobal}/salvar-parceiro`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parceiroData)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.sucesso) {
+            Swal.fire({
+                icon: 'success',
+                title: 'Parceiro Salvo!',
+                background: '#111', color: '#fff',
+                customClass: { popup: 'popup-borda-vermelha' },
+                timer: 1500, showConfirmButton: false
+            }).then(() => recarregarAbaDinamicamente('aba-parceiros'));
+        } else {
+            Swal.fire('Erro', data.erro || 'Não foi possível salvar o parceiro.', 'error');
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        Swal.fire('Erro', 'Ocorreu um problema ao conectar com o servidor.', 'error');
+    });
+}
+
+function excluirParceiro(idParceiro) {
+    Swal.fire({
+        title: 'Tem certeza?',
+        text: "Você não poderá reverter isso!",
+        icon: 'warning',
+        background: '#111', color: '#fff',
+        showCancelButton: true,
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' },
+        confirmButtonText: 'Sim, excluir!'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(`/api/personagem/${window.persoIdGlobal}/excluir-parceiro`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idParceiro: idParceiro })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.sucesso) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Excluído!',
+                        background: '#111', color: '#fff',
+                        showConfirmButton: false, timer: 1500,
+                        customClass: { popup: 'popup-borda-vermelha' }
+                    }).then(() => recarregarAbaDinamicamente('aba-parceiros'));
+                } else {
+                    Swal.fire('Erro', data.erro || 'Não foi possível excluir.', 'error');
+                }
+            })
+            .catch(err => console.error(err));
+        }
+    });
+}

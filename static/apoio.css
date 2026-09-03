@@ -1,0 +1,222 @@
+.apoio-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 30px 20px;
+    color: #e0e0e0;
+}
+
+.apoio-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.apoio-header h1 {
+    color: #ffffff;
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+.apoio-header p {
+    color: #aaaaaa;
+    font-size: 1.1rem;
+}
+
+.planos-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 30px;
+}
+
+.plano-card {
+    background-color: #1a1a1a;
+    border: 1px solid #333333;
+    border-radius: 12px;
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.plano-card:hover {
+    transform: translateY(-6px);
+    border-color: #890000;
+}
+
+.plano-imagem-container {
+    background-color: #ffffff;
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #333333;
+}
+
+.plano-imagem-container img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.plano-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.plano-nome {
+    font-size: 1.5rem;
+    margin: 0 0 10px 0;
+    color: #ffffff;
+}
+
+.plano-preco {
+    margin-bottom: 15px;
+    color: #ffffff;
+}
+
+.plano-preco .moeda {
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.plano-preco .valor {
+    font-size: 2.2rem;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.plano-preco .frequencia {
+    font-size: 0.9rem;
+    color: #aaaaaa;
+}
+
+.plano-descricao {
+    font-style: italic;
+    color: #bbbbbb;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.plano-beneficios h3 {
+    font-size: 1rem;
+    color: #ffffff;
+    margin-bottom: 10px;
+}
+
+.plano-beneficios ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.plano-beneficios li {
+    font-size: 0.9rem;
+    color: #cccccc;
+    padding: 6px 0;
+    border-bottom: 1px solid #222222;
+    display: flex;
+    align-items: center;
+}
+
+.plano-beneficios li::before {
+    content: "✓";
+    color: #890000;
+    font-weight: bold;
+    margin-right: 8px;
+}
+
+.plano-footer {
+    padding: 20px;
+    margin-top: auto;
+    background-color: #141414;
+    border-top: 1px solid #222222;
+    justify-content: center;
+}
+
+.btn-assinar {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background-color: #890000;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 1rem;
+    padding: 12px 0;
+    border-radius: 6px;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    border-color: transparent
+}
+
+.btn-assinar:hover {
+    background-color: #a80000;
+}
+
+h1 {
+    margin-top: 0px;
+}
+
+.plano-card.plano-ativo {
+    border-color: #890000;
+    box-shadow: 0 0 15px rgba(137, 0, 0, 0.4);
+}
+
+.btn-apoiado {
+    background-color: #2a2a2a;
+    color: #888888;
+    cursor: default;
+}
+
+.btn-apoiado:hover {
+    background-color: #2a2a2a;
+}
+
+.btn-cancelar {
+    display: block;             
+    margin: 10px auto 0 auto;
+    background-color: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    border: none;
+    padding: 10px 15px;
+    transition: background-color 0.2s ease;
+}
+.btn-cancelar:hover {
+    background-color: #8900005b;
+    border-radius: 6px;
+}
+
+.popup-borda-vermelha {
+    border: 2px solid #890000 !important;
+    border-radius: 10px !important;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-track {
+    background: #111;       
+    border-radius: 4px;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-thumb {
+    background: #890000;    
+    border-radius: 4px;
+    border: 1px solid #111;
+}
+
+.popup-borda-vermelha ::-webkit-scrollbar-thumb:hover {
+    background: #ff4d4d;   
+    cursor: pointer;
+}

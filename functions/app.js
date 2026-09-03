@@ -9,6 +9,12 @@ const { FieldValue } = require('@google-cloud/firestore');
 const Busboy = require('busboy');
 const sharp = require('sharp');
 const uuid = require('uuid-v4');
+const PLANOS = require("./apoiador/planos");
+const { PreApproval } = require("mercadopago");
+const mercadopagoClient = require("./apoiador/mercadopago");
+const crypto = require('crypto');
+
+const { aplicarBeneficiosApoiador } = require("./apoiador/beneficios");
 
 const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
 
@@ -31,7 +37,6 @@ if (!admin.apps.length) {
         }
     }
 }
-const serviceAccount = require("./atormentado-77fc9-firebase-adminsdk-fbsvc-f9096305f6.json");
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
 db.settings({ ignoreUndefinedProperties: true });
@@ -158,6 +163,269 @@ app.get('/sitemap.xml', (req, res) => {
     
     res.header('Content-Type', 'application/xml');
     res.send(xml);
+});
+
+const MP_WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+
+function validarAssinaturaWebhook(req) {
+    if (process.env.MP_SKIP_SIGNATURE_CHECK === 'true') {
+        console.warn('[Webhook] Validação de assinatura DESATIVADA (modo teste local)');
+        return true;
+    }
+
+    const xSignature = req.headers['x-signature'];
+    const xRequestId = req.headers['x-request-id'];
+
+    if (!xSignature || !xRequestId || !MP_WEBHOOK_SECRET) {
+        console.warn('[Webhook] Headers de assinatura ausentes ou secret não configurado.');
+        return false;
+    }
+
+    const partes = xSignature.split(',').reduce((acc, parte) => {
+        const [chave, valor] = parte.split('=');
+        if (chave && valor) acc[chave.trim()] = valor.trim();
+        return acc;
+    }, {});
+
+    const ts = partes.ts;
+    const hashRecebido = partes.v1;
+
+    if (!ts || !hashRecebido) return false;
+
+    const dataId = req.query['data.id'] || req.query.id;
+    const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
+
+    const hashCalculado = crypto
+        .createHmac('sha256', MP_WEBHOOK_SECRET)
+        .update(manifest)
+        .digest('hex');
+
+    return crypto.timingSafeEqual(
+        Buffer.from(hashCalculado),
+        Buffer.from(hashRecebido)
+    );
+}
+
+app.post("/api/apoio/webhook", async (req, res) => {
+    try {
+        if (!validarAssinaturaWebhook(req)) {
+            console.warn('[Webhook] Assinatura inválida — notificação ignorada.');
+            return res.sendStatus(200);
+        }
+
+        const notifId = req.query['data.id'] || req.body?.data?.id;
+        const tipoEvento = req.query.type || req.body?.type;
+        if (!notifId) return res.sendStatus(200);
+
+        const chaveIdempotencia = `${tipoEvento}_${notifId}`;
+        const eventoRef = db.collection('webhook_eventos_processados').doc(chaveIdempotencia);
+        const eventoDoc = await eventoRef.get();
+
+        if (eventoDoc.exists) {
+            console.log(`[Webhook] Notificação ${chaveIdempotencia} já processada anteriormente — ignorando.`);
+            return res.sendStatus(200);
+        }
+
+        const preApproval = new PreApproval(mercadopagoClient);
+        let assinaturaId = notifId;
+
+        if (tipoEvento === 'subscription_authorized_payment') {
+            const { Payment } = require("mercadopago");
+            const payment = new Payment(mercadopagoClient);
+            const dadosPagamento = await payment.get({ id: notifId });
+            assinaturaId = dadosPagamento.metadata?.preapproval_id || dadosPagamento.point_of_interaction?.transaction_data?.subscription_id;
+
+            if (!assinaturaId) {
+                console.error(`[Webhook] Não foi possível extrair preapproval_id do pagamento ${notifId}`);
+                return res.sendStatus(200);
+            }
+        }
+
+        const assinatura = await preApproval.get({ id: assinaturaId });
+
+        const status = assinatura.status;
+        const nomePlanoMP = assinatura.reason;
+
+        let tier = 0;
+        if (nomePlanoMP.includes("Apóstolo")) tier = 2;
+        else if (nomePlanoMP.includes("Lorde")) tier = 3;
+        else if (nomePlanoMP.includes("Atormentado")) tier = 1;
+
+        if (tier === 0) return res.sendStatus(200);
+
+        let userDoc = null;
+        const uid = assinatura.external_reference;
+
+        if (uid) {
+            const docRef = db.collection("usuarios").doc(uid);
+            const doc = await docRef.get();
+            if (doc.exists) userDoc = doc;
+        }
+
+        if (!userDoc && assinatura.payer_email) {
+            const usersSnapshot = await db.collection("usuarios").where("email", "==", assinatura.payer_email).limit(1).get();
+            if (!usersSnapshot.empty) userDoc = usersSnapshot.docs[0];
+        }
+
+        if (!userDoc) {
+            console.error(`[Webhook] Usuário não encontrado. UID: ${uid || 'N/A'}, e-mail: ${assinatura.payer_email || 'N/A'}`);
+
+            try {
+                await preApproval.update({ id: assinaturaId, status: "cancelled" });
+                console.log(`Assinatura ${assinaturaId} cancelada automaticamente — usuário não identificado.`);
+            } catch (erroCancelamento) {
+                console.error("Erro ao tentar cancelar a assinatura no Mercado Pago:", erroCancelamento.message);
+            }
+
+            return res.sendStatus(200);
+        }
+
+        if (status === "authorized") {
+            await userDoc.ref.update({
+                "apoiador.ativo": true,
+                "apoiador.tier": String(tier),
+                "apoiador.status": status,
+                "apoiador.assinaturaId": assinatura.id,
+                "apoiador.atualizadoEm": FieldValue.serverTimestamp()
+            });
+            await aplicarBeneficiosApoiador(db, userDoc.id, tier);
+            console.log(`✅ Benefícios liberados para UID: ${userDoc.id} (Tier ${tier})`);
+        } else if (status === "cancelled" || status === "paused") {
+            await userDoc.ref.update({
+                "apoiador.ativo": false,
+                "apoiador.status": status,
+                "apoiador.atualizadoEm": FieldValue.serverTimestamp()
+            });
+            console.log(`Assinatura inativa para UID: ${userDoc.id}`);
+        }
+
+        await eventoRef.set({
+            usuario: userDoc.id,
+            processadoEm: FieldValue.serverTimestamp(),
+            tipo: tipoEvento
+        });
+
+        return res.sendStatus(200);
+    } catch (error) {
+        console.error("========== ERRO NO WEBHOOK ==========", error.message);
+        return res.sendStatus(200);
+    }
+});
+
+app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
+    try {
+        const { planoId } = req.params;
+        const plano = PLANOS[planoId];
+
+        if (!plano) {
+            return res.status(404).send("Plano não encontrado.");
+        }
+
+        const uid = req.session.user;
+        const preApproval = new PreApproval(mercadopagoClient);
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dadosUsuario = userDoc.exists ? userDoc.data() : {};
+        const apoiadorAtual = dadosUsuario.apoiador || {};
+
+        if (apoiadorAtual.ativo === true && apoiadorAtual.assinaturaId) {
+            try {
+                await preApproval.update({
+                    id: apoiadorAtual.assinaturaId,
+                    body: { status: "cancelled" }
+                });
+                console.log(`[Troca de plano] Assinatura antiga ${apoiadorAtual.assinaturaId} cancelada para UID ${uid}`);
+            } catch (erroCancelamento) {
+                console.error("Erro ao cancelar assinatura antiga:", erroCancelamento.message);
+                return res.status(500).send("Não foi possível processar a troca de plano. Tente novamente ou entre em contato com o suporte.");
+            }
+        }
+
+        const emailUsuario = req.session.email;
+
+        const auto_recurring_payload = {
+            frequency: 1,
+            frequency_type: "months",
+            transaction_amount: plano.valor,
+            currency_id: "BRL"
+        };
+
+        if (planoId === 'apoiadorCore_mensal') {
+            auto_recurring_payload.free_trial = {
+                frequency: 30,
+                frequency_type: "days"
+            };
+        }
+
+        const assinatura = await preApproval.create({
+            body: {
+                reason: plano.nome,
+                external_reference: uid,
+                payer_email: emailUsuario,
+                auto_recurring: auto_recurring_payload,
+                back_url: "https://atormentado.com/apoio",
+                status: "pending"
+            }
+        });
+
+        return res.redirect(assinatura.init_point);
+    } catch (error) {
+        console.error("Erro ao criar assinatura:", error.message);
+        res.status(500).send("Erro ao iniciar a assinatura. Tente novamente.");
+    }
+});
+
+app.get("/apoio", loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dadosUsuario = userDoc.exists ? userDoc.data() : {};
+        const apoiador = dadosUsuario.apoiador || {};
+
+        const podeVerPlanoCore = 
+            apoiador.ativo === true && 
+            String(apoiador.tier) === "3" && 
+            !apoiador.assinaturaId;
+
+        res.render("apoio", { 
+            planos: PLANOS,
+            user: req.session.user,
+            apoiadorAtivo: apoiador.ativo === true,
+            tierAtual: apoiador.ativo ? String(apoiador.tier) : null,
+            podeVerPlanoCore: podeVerPlanoCore,
+            temAssinaturaId: !!apoiador.assinaturaId
+        });
+    } catch (error) {
+        console.error("Erro ao carregar a página de apoio:", error);
+        res.status(500).send("Erro ao carregar a página.");
+    }
+});
+
+app.post('/apoio/cancelar', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dadosUsuario = userDoc.exists ? userDoc.data() : {};
+        const apoiadorAtual = dadosUsuario.apoiador || {};
+
+        if (!apoiadorAtual.ativo || !apoiadorAtual.assinaturaId) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Você não possui uma assinatura ativa.' });
+        }
+
+        const preApproval = new PreApproval(mercadopagoClient);
+        await preApproval.update({
+            id: apoiadorAtual.assinaturaId,
+            body: { status: "cancelled" }
+        });
+
+        console.log(`[Cancelamento manual] Assinatura ${apoiadorAtual.assinaturaId} cancelada por UID ${uid}`);
+
+        return res.json({ status: 'sucesso', mensagem: 'Assinatura cancelada com sucesso.' });
+    } catch (error) {
+        console.error("Erro ao cancelar assinatura:", error.message);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro ao cancelar assinatura. Tente novamente.' });
+    }
 });
 
 app.get('/', async (req, res) => {
@@ -1648,6 +1916,50 @@ app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async
     } catch (error) {
         console.error("Erro ao excluir equipamento:", error);
         res.status(500).json({ erro: "Erro ao excluir equipamento." });
+    }
+});
+
+app.post('/api/personagem/:id/salvar-parceiro', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const parceiro = req.body;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
+
+        await db.collection('personagens').doc(persoId).update({
+            [`parceiros.${parceiro.id}`]: parceiro
+        });
+
+        res.status(200).json({ sucesso: true });
+    } catch (error) {
+        console.error("Erro ao salvar parceiro:", error);
+        res.status(500).json({ erro: "Erro ao salvar o parceiro no banco de dados." });
+    }
+});
+
+app.post('/api/personagem/:id/excluir-parceiro', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const { idParceiro } = req.body;
+        const uid = req.session.user;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ erro: "Você não tem permissão para editar este personagem." });
+        }
+
+        await db.collection('personagens').doc(persoId).update({
+            [`parceiros.${idParceiro}`]: FieldValue.delete()
+        });
+
+        res.status(200).json({ sucesso: true });
+    } catch (error) {
+        console.error("Erro ao excluir parceiro:", error);
+        res.status(500).json({ erro: "Erro ao excluir o parceiro do banco de dados." });
     }
 });
 

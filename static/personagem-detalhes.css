@@ -1429,3 +1429,22 @@
     color: #ff4d4d !important;
     font-weight: bold;
 }
+
+.input-vida-parceiro {
+    width: 60px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: #fff;
+    background: transparent;
+    border: none;
+    text-align: center;
+    outline: none;
+    font-family: inherit;
+}
+.input-vida-parceiro::-webkit-outer-spin-button,
+.input-vida-parceiro::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+}
+.input-vida-parceiro[type=number] {
+    -moz-appearance: textfield;
+}

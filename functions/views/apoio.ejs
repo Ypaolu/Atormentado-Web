@@ -1,0 +1,132 @@
+<%- include('partials/cabecalho') %>
+<link rel="stylesheet" href="/apoio.css">
+
+<div class="apoio-wrapper">
+    <div class="apoio-header">
+        <h1>Apoie o Atormentado</h1>
+        <p>Seu apoio ajuda a manter a plataforma e nos permite continuar evoluindo o Atormentado!</p>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SEÇÃO 1: PLANO CORE (DESTAQUE NO TOPO) -->
+    <!-- ========================================== -->
+    <% if (planos['apoiadorCore_mensal'] && podeVerPlanoCore) { %>
+        <div class="plano-destaque-container" style="display: flex; justify-content: center; margin-bottom: 50px; width: 100%;">
+            <% 
+                const planoCore = planos['apoiadorCore_mensal'];
+                // O botão só bloqueia se o usuário TIVER assinaturaId. Caso contrário, ele fica ativo para assinar!
+                const eCoreApoiado = apoiadorAtivo && tierAtual === String(planoCore.tier) && temAssinaturaId; 
+            %>
+            
+            <div class="plano-card<%= eCoreApoiado ? ' plano-ativo' : '' %>" style="border-color: #890000; box-shadow: 0 0 20px rgba(137, 0, 0, 0.4);">
+                <div class="plano-imagem-container">
+                    <img src="/assets/molduraT<%= planoCore.tier %>FundoBranco.png" alt="<%= planoCore.nome %>" data-fallback="/assets/molduras/molduraVermelha.png">
+                </div>
+
+                <div class="plano-body">
+                    <h2 class="plano-nome"><%= planoCore.nome %></h2>
+                    
+                    <div class="plano-preco">
+                        <span class="moeda">R$</span> 
+                        <span class="valor"><%= planoCore.valor.toFixed(2).replace(".", ",") %></span>
+                        <span class="frequencia">/ mês</span>
+                    </div>
+                
+                    <div class="plano-beneficios">
+                        <h3>O que está incluído:</h3>
+                        <ul>
+                            <% if (planoCore.beneficios && planoCore.beneficios.length > 0) { %>
+                                <% planoCore.beneficios.forEach(bene => { %>
+                                    <li><%= bene %></li>
+                                <% }) %>
+                            <% } %>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="plano-footer">
+                    <% if (eCoreApoiado) { %>
+                        <button type="button" class="btn-assinar btn-apoiado" disabled>✓ Apoiado</button>
+                        <% if (temAssinaturaId) { %>
+                            <button id="btnCancelarAssinatura" class="btn-cancelar">Cancelar assinatura</button>
+                        <% } %>
+                    <% } else { %>
+                        <!-- O botão "Assinar" fica ativo aqui para a migração! -->
+                        <form action="/apoio/assinar/apoiadorCore_mensal" method="POST">
+                            <button type="submit" class="btn-assinar">Assinar</button>
+                        </form>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    <% } %>
+
+
+    <!-- ========================================== -->
+    <!-- SEÇÃO 2: OUTROS PLANOS (GRADE INFERIOR) -->
+    <!-- ========================================== -->
+    <div class="planos-container">
+        <% Object.entries(planos).forEach(([id, plano]) => { %>
+            
+            <% 
+                // Ignora o Core aqui embaixo, pois ele já foi renderizado em cima
+                if (id === 'apoiadorCore_mensal') return; 
+            %>
+
+            <% 
+                // A mesma regra inteligente aplicada aos outros planos:
+                const eEsteAPlano = apoiadorAtivo && tierAtual === String(plano.tier) && temAssinaturaId; 
+            %>
+            <div class="plano-card<%= eEsteAPlano ? ' plano-ativo' : '' %>">
+                <div class="plano-imagem-container">
+                    <!-- Usamos plano.tier para a imagem não errar o número, independente da ordem -->
+                    <img src="/assets/molduraT<%= plano.tier %>FundoBranco.png" alt="<%= plano.nome %>" data-fallback="/assets/molduras/molduraVermelha.png">
+                </div>
+
+                <div class="plano-body">
+                    <h2 class="plano-nome"><%= plano.nome %></h2>
+                    
+                    <div class="plano-preco">
+                        <span class="moeda">R$</span> 
+                        <span class="valor"><%= plano.valor.toFixed(2).replace(".", ",") %></span>
+                        <span class="frequencia">/ mês</span>
+                    </div>
+                
+                    <div class="plano-beneficios">
+                        <h3>O que está incluído:</h3>
+                        <ul>
+                            <% if (plano.beneficios && plano.beneficios.length > 0) { %>
+                                <% plano.beneficios.forEach(bene => { %>
+                                    <li><%= bene %></li>
+                                <% }) %>
+                            <% } else { %>
+                                <li>Moldura exclusiva no perfil</li>
+                                <li>Cargo no Discord oficial</li>
+                                <li>Acesso a canais exclusivos</li>
+                            <% } %>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="plano-footer">
+                    <% if (eEsteAPlano) { %>
+                        <button type="button" class="btn-assinar btn-apoiado" disabled>✓ Apoiado</button>
+                        
+                        <% if (temAssinaturaId) { %>
+                            <button id="btnCancelarAssinatura" class="btn-cancelar">Cancelar assinatura</button>
+                        <% } %>
+                    <% } else { %>
+                        <form action="/apoio/assinar/<%= id %>" method="POST">
+                            <button type="submit" class="btn-assinar">Assinar</button>
+                        </form>
+                    <% } %>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/apoio.js"></script>
+
+<%- include('partials/rodape') %>

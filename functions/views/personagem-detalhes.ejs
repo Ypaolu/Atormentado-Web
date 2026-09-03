@@ -700,13 +700,7 @@
                     let extrasEquipados = listaExtras.filter(item => item.equipado === true || String(item.equipado).toLowerCase() === 'true' || item.equipado === undefined).map(x => ({...x, isExtra: true}));
 
                     let ataquesCompletos = [...armasEquipadas, ...escudosEquipados, ...extrasEquipados];
-
-                    if (ataquesCompletos.length === 0) {
                 %>
-                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">
-                        Nenhum ataque disponível. Equipe armas/escudos ou crie ataques.
-                    </span>
-                <% } else { %>
                     <div class="rolador-input-group">
                         <input type="text" id="input-dado-custom" placeholder="Rolar dados personalizados: Ex: 1d20+5 ou 3d20k1" onkeypress="if(event.key === 'Enter') rolarDadoCustom('<%= personagem.id_doc %>', '<%= personagem.nome %>', 'Rolagem Personalizada')">
                         <button class="btn-rolar-dado" onclick="rolarDadoCustom('<%= personagem.id_doc %>', '<%= personagem.nome %>', 'Rolagem Personalizada')">
@@ -724,6 +718,12 @@
                         </button>
                         <% } %>
                     </div>
+
+                    <% if (ataquesCompletos.length === 0) { %>
+                        <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px; display: block;">
+                            Nenhum ataque disponível. Equipe armas/escudos ou crie ataques.
+                        </span>
+                    <% } else { %>
 
                     <div id="lista-ataques-container" style="display: flex; flex-direction: column; width: 100%; gap: 10px;">
                         <% ataquesCompletos.forEach((atk, index) => { 
@@ -1346,8 +1346,155 @@
                 <% } %>
             </div>
 
-            <div id="aba-parceiros" class="tab-content-dir">
-               
+            <div id="aba-parceiros" class="tab-content-dir" style="display: none;">
+                <% 
+                    let parceirosObj = personagem.parceiros || {};
+                    let listaParceiros = Array.isArray(parceirosObj) ? parceirosObj : Object.values(parceirosObj);
+
+                    // Ordena: Melhor amigo primeiro, depois alfabético
+                    listaParceiros.sort((a, b) => {
+                        if (a.melhorAmigo && !b.melhorAmigo) return -1;
+                        if (!a.melhorAmigo && b.melhorAmigo) return 1;
+                        let nomeA = a.nome || '';
+                        let nomeB = b.nome || '';
+                        return nomeA.localeCompare(nomeB, 'pt-BR');
+                    });
+                %>
+                
+                <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                    <div class="hb-search-bar" style="flex: 1;">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="buscaParceiros" placeholder="Pesquisar parceiro..." onkeyup="filtrarParceiros()">
+                    </div>
+                    <% if (podeEditar) { %>
+                    <div class="add-buttons-wrapper">
+                        <button onclick="abrirModalParceiro()" class="btn-principal-add">Criar</button>
+                    </div>
+                    <% } %>
+                </div>
+
+                <% if (listaParceiros.length === 0) { %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 10px; display: block;">Nenhum parceiro cadastrado.</span>
+                <% } else { %>
+                    <div id="lista-parceiros-container" style="display: flex; flex-direction: column; width: 100%;">
+                        <% listaParceiros.forEach((parceiro) => { 
+                            let nome = parceiro.nome || 'Desconhecido';
+                            let tipoDisplay = parceiro.melhorAmigo 
+                                ? `Melhor Amigo ${parceiro.tipoAmigo || 'Animal'}` 
+                                : (parceiro.tipo === 'Montaria' ? parceiro.montaria 
+                                : (parceiro.tipo === 'Capanga' ? parceiro.capanga : parceiro.tipo));
+                            let nivel = parceiro.nivel || 'Iniciante';
+                            let stringParceiro = encodeURIComponent(JSON.stringify(parceiro));
+                            
+                            let pAtual = parseInt(parceiro.pvAtual) || 0;
+                            let pMax = parseInt(parceiro.pv) || parseInt(parceiro.pvMax) || 1;
+                            let pTemp = parseInt(parceiro.pvTemp) || 0;
+                            let pctVida = Math.max(0, Math.min(100, (pAtual / pMax) * 100));
+                            let corBarra = '#890000'; // Vermelho padrão
+                        %>
+                            <div class="habilidade-card parceiro-card" style="margin-bottom: 10px;" data-nome="<%= nome.toLowerCase() %>">
+                                
+                                <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+                                    
+                                    <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+                                        <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+                                        <span style="color: #890000; font-size: 0.75rem; font-weight: bold; text-transform: uppercase;">
+                                            <%= tipoDisplay %> - <%= nivel %>
+                                        </span>
+                                        <% if (parceiro.melhorAmigo) { %>
+                                        <span style="color: #ccc; font-size: 0.70rem;">
+                                            DEF: <%= parceiro.defesa || 10 %> | DESL: <%= parceiro.deslocamento || '12m' %>
+                                        </span>
+                                        <% } %>
+                                    </div>
+                                    
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s; flex-shrink: 0;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
+                                </div>
+
+                                <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
+                                    
+                                    <% if (parceiro.melhorAmigo) { %>
+                                        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                                            <% ['força', 'destreza', 'constituição', 'inteligência', 'sabedoria', 'carisma'].forEach(attr => { 
+                                                let valor = parceiro.atributos ? (parceiro.atributos[attr] || 0) : 0;
+                                            %>
+                                                <div style="text-align: center; cursor: pointer;" onclick="rolarAtributoParceiro('<%= nome %>', '<%= attr %>', <%= valor %>)">
+                                                    <div style="font-size: 0.65rem; color: #aaa; text-transform: uppercase; font-weight: bold; margin-bottom: 3px;"><%= attr.substring(0,3) %></div>
+                                                    <div style="background: rgba(0,0,0,0.3); border: 1px solid #890000; border-radius: 6px; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; color: #fff;">
+                                                        <%= valor >= 0 ? '+' + valor : valor %>
+                                                    </div>
+                                                </div>
+                                            <% }); %>
+                                        </div>
+
+                                        <div class="card-barras" style="width: 100%; max-width: none; margin: 15px 0;">
+                                            <div class="container-barra-completa" style="width: 100%;">
+                                                <div class="label-acima">
+                                                    <span>Pontos de Vida</span>
+                                                </div>
+                                                <div class="linha-barra-temp">
+                                                    <div class="barra-status barra-vida" style="background: linear-gradient(90deg, <%= corBarra %> <%= pctVida %>%, #1a1a1a <%= pctVida %>%);">
+                                                        
+                                                        <% if (typeof podeEditar !== 'undefined' && podeEditar) { %>
+                                                            <div class="controles-esq">
+                                                                <button type="button" class="btn-barra" onclick="ajustarPvAmigoDireto('<%= stringParceiro %>', -5, this)"><i class="fa-solid fa-angles-left"></i></button>
+                                                                <button type="button" class="btn-barra" onclick="ajustarPvAmigoDireto('<%= stringParceiro %>', -1, this)"><i class="fa-solid fa-angle-left"></i></button>
+                                                            </div>
+                                                        <% } %>
+                                                        
+                                                        <div class="valores-centro">
+                                                            <input type="number" class="input-status" value="<%= pAtual %>" onchange="salvarVidaParceiroDireto('<%= stringParceiro %>', 'pvAtual', this.value)" <%= (typeof podeEditar !== 'undefined' && !podeEditar) ? 'readonly' : '' %>>
+                                                            <span class="separador-valores">/</span>
+                                                            <span class="barra-valor-max"><%= pMax %></span>
+                                                        </div>
+                                                        
+                                                        <% if (typeof podeEditar !== 'undefined' && podeEditar) { %>
+                                                        <div class="controles-dir">
+                                                            <button type="button" class="btn-barra" onclick="ajustarPvAmigoDireto('<%= stringParceiro %>', 1, this)"><i class="fa-solid fa-angle-right"></i></button>
+                                                            <button type="button" class="btn-barra" onclick="ajustarPvAmigoDireto('<%= stringParceiro %>', 5, this)"><i class="fa-solid fa-angles-right"></i></button>
+                                                        </div>
+                                                        <% } %>
+                                                        
+                                                    </div>
+                                                    
+                                                    <div class="box-temp-vida <%= pTemp > 0 ? 'preenchido' : '' %>" title="Vida Temporária">
+                                                        <input type="number" class="input-status" value="<%= pTemp %>" style="width: 100%; text-align: center; background: transparent; border: none; outline: none; color: white; font-weight: bold; font-size: 1.15rem;" onchange="salvarVidaParceiroDireto('<%= stringParceiro %>', 'pvTemp', this.value)" <%= (typeof podeEditar !== 'undefined' && !podeEditar) ? 'readonly' : '' %>>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 15px;">
+                                            <button class="btn-principal-add" style="background: #222; border: 1px solid #444; color: #fff; padding: 6px 15px;" onclick="abrirModalPericiasParceiro('<%= stringParceiro %>')">
+                                                <i class="fa-solid fa-list-ul"></i> PERÍCIAS
+                                            </button>
+                                            <button class="btn-principal-add" style="background: #222; border: 1px solid #444; color: #fff; padding: 6px 15px;" onclick="abrirModalAtaquesParceiro('<%= stringParceiro %>')">
+                                                <i class="fa-solid fa-hand-fist"></i> ATAQUES
+                                            </button>
+                                        </div>
+                                    <% } %>
+                                    
+                                    <div class="texto-desc-hab" style="margin-bottom: 15px; text-align: <%= parceiro.melhorAmigo ? 'center' : 'left' %>; font-style: <%= parceiro.melhorAmigo ? 'italic' : 'normal' %>;">
+                                        <%- parceiro.descricao || 'Sem descrição.' %>
+                                    </div>
+                                    
+                                    <% if (podeEditar) { %>
+                                    <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 20px;">
+                                        <button class="btn-editar-item" onclick="abrirModalParceiro('<%= parceiro.id || nome.replace(/'/g, "\\'") %>', '<%= stringParceiro %>')">
+                                            Editar
+                                        </button>
+                                        <button class="btn-excluir-item" onclick="excluirParceiro('<%= parceiro.id || nome.replace(/'/g, "\\'") %>')">
+                                            Excluir
+                                        </button>
+                                    </div>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } %>
             </div>
 
             <div id="aba-infos" class="tab-content-dir">
@@ -1379,10 +1526,6 @@
                 </div>
             </div>
 
-            <div id="aba-ataques" class="tab-content-dir"></div>
-            <div id="aba-magias" class="tab-content-dir"></div>
-            <div id="aba-inventario" class="tab-content-dir"></div>
-            <div id="aba-parceiros" class="tab-content-dir"></div>
         </div>
 
         <div id="homebrews-render-data" style="display: none;">
@@ -1548,6 +1691,9 @@
     window.visibilidadeAtual = '<%= personagem.visibilidade || 'privado' %>';
     window.permissaoEdicaoAtual = '<%= personagem.permissaoEdicao || 'somente_eu' %>';
     window.persoIdGlobal = '<%= personagem.id %>';
+
+    window.parceirosData = <%- JSON.stringify(personagem.parceiros || {}) %>;
+
     window.melhoriasDisponiveis = <%- JSON.stringify(melhoriasDisponiveis) %>;
     window.encantamentosDisponiveis = <%- JSON.stringify(encantamentosDisponiveis) %>;
 
