@@ -2189,6 +2189,40 @@ async function atualizarTibares(input) {
     }
 }
 
+async function atualizarTibaresCobre(input) {
+    const persoId = window.location.pathname.split('/').pop();
+    const valorTibaresCobre = parseInt(input.value) || 0; 
+    
+    input.value = valorTibaresCobre; 
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ "inventario.tibaresCobre": valorTibaresCobre }) 
+        });
+    } catch (error) {
+        console.error("Erro ao salvar tibares de cobre:", error);
+    }
+}
+
+async function atualizarTibaresOuro(input) {
+    const persoId = window.location.pathname.split('/').pop();
+    const valorTibaresOuro = parseInt(input.value) || 0; 
+    
+    input.value = valorTibaresOuro; 
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ "inventario.tibaresOuro": valorTibaresOuro }) 
+        });
+    } catch (error) {
+        console.error("Erro ao salvar tibares de ouro:", error);
+    }
+}
+
 function filtrarEquipamentos() {
     let input = document.getElementById('buscaItens').value.toLowerCase().trim();
     

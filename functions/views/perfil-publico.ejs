@@ -7,8 +7,8 @@
 <section class="perfil-section">
     <div class="perfil-card">
         
-        <div class="header-botoes-perfil" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 20px;">
-            <a href="javascript:history.back()" class="btn-voltar-topo" title="Voltar" style="position: static; margin: 0;">
+        <div class="header-botoes-perfil">
+            <a href="javascript:history.back()" class="btn-voltar-topo btn-voltar-estatico" title="Voltar">
                 <i class="fa-solid fa-arrow-left"></i>
             </a>
 
@@ -16,14 +16,20 @@
                 const perfilLikes = perfil.likes || [];
                 const userLikedPerfil = typeof userAtual !== 'undefined' && perfilLikes.includes(userAtual);
             %>
-            <div class="botoes-comunidade" style="display: flex; gap: 10px;">
+            <div class="botoes-comunidade">
+                <% if (userAtual === donoUid) { %>
+                    <button type="button" class="btn-like-perfil btn-like-compacto btn-like-disabled" title="Você não pode curtir seu próprio perfil" disabled>
+                        <i class="fa-solid fa-heart"></i>
+                        <span class="like-count"><%= perfilLikes.length %></span>
+                    </button>
+                <% } else { %>
                 <button type="button" class="btn-like-perfil" 
-                onclick="toggleLikePerfil('<%= hashIdDestino %>', '<%= donoUid %>', this)"
-                title="Curtir Perfil" style="margin: 0; width: auto; padding: 6px 12px;">
-                
-                <i class="<%= userLikedPerfil ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
-                <span class="like-count"><%= perfilLikes.length %></span>
+                    onclick="toggleLikePerfil('<%= hashIdDestino %>', '<%= donoUid %>', this)"
+                    title="Curtir Perfil" class="btn-like-perfil btn-like-compacto">
+                    <i class="<%= userLikedPerfil ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                    <span class="like-count"><%= perfilLikes.length %></span>
                 </button>
+                <% } %>
                 <% if (userAtual !== donoUid) { %>
                 <button type="button" class="btn-add-friend"
                     onclick="" title="Em Desenvolvimento" style="margin: 0; width: auto; padding: 6px 12px;">
@@ -54,13 +60,19 @@
                                 <%= perfil.texto_apoio %>
                             </div>
                         <% } %>
-                        
-                        <% if (perfil.titulos && perfil.titulos.length > 0) { %>
-                        <div class="lista-titulos-flex">
-                            <% perfil.titulos.forEach(function(titulo) { %>
-                                <span class="badge-titulo-item"><%= titulo %></span>
-                            <% }); %>
-                        </div>
+
+                        <% if (perfil.tituloAtivo) { %>
+                            <div class="titulo-principal-destaque" style="--cor-titulo: <%= perfil.tituloCor %>;">
+                                <%= perfil.tituloAtivo %>
+                            </div>
+                        <% } %>
+
+                        <% if (perfil.titulosPublicos && perfil.titulosPublicos.length > 0) { %>
+                            <div class="lista-titulos-flex">
+                                <% perfil.titulosPublicos.forEach(function(titulo) { %>
+                                    <span class="badge-titulo-item"><%= titulo %></span>
+                                <% }); %>
+                            </div>
                         <% } %>
                     </div>
                 <% } %>
@@ -76,11 +88,11 @@
         </div> 
 
         <% if (perfil.moldurasPublicas && perfil.moldurasPublicas.length > 0) { %>
-            <div class="info-group destaque-group" style="margin-top: 25px; text-align: center;">
+            <div class="info-group destaque-group info-group-molduras">
                 <label>MOLDURAS FAVORITAS</label>
-                <div class="slots-destaque" style="display: flex; justify-content: center; gap: 15px; margin-top: 10px; flex-wrap: wrap;">
+                <div class="slots-destaque slots-destaque-publico">
                     <% perfil.moldurasPublicas.forEach(function(m) { %>
-                        <div class="slot-moldura preenchido" style="cursor: default;">
+                        <div class="slot-moldura preenchido slot-moldura-estatico">
                             <img src="/<%= m %>" class="moldura-destaque-img">
                         </div>
                     <% }); %>

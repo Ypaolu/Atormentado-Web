@@ -1,4 +1,5 @@
 const { FieldValue } = require("firebase-admin/firestore");
+const axios = require("axios");
 
 async function aplicarBeneficiosTier1(db, uid) {
     const userRef = db.collection("usuarios").doc(uid);
@@ -85,9 +86,37 @@ async function aplicarBeneficiosApoiador(db, uid, tier) {
     };
 }
 
+async function aplicarCargoDiscord(discordId, tier) {
+    if (!discordId) return;
+
+    const cargoPorTier = {
+        '1': process.env.DISCORD_CARGO_TIER1_ID,
+        '2': process.env.DISCORD_CARGO_TIER2_ID,
+        '3': process.env.DISCORD_CARGO_TIER3_ID
+    };
+
+    const cargoId = cargoPorTier[String(tier)];
+    if (!cargoId) {
+        console.warn(`[Discord] Nenhum cargo configurado para tier ${tier}`);
+        return;
+    }
+
+    try {
+        await axios.put(
+            `https://discord.com/api/guilds/${process.env.DISCORD_GUILD_ID}/members/${discordId}/roles/${cargoId}`,
+            {},
+            { headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}` } }
+        );
+        console.log(`[Discord] Cargo aplicado: ${discordId} → tier ${tier}`);
+    } catch (error) {
+        console.error('[Discord] Erro ao aplicar cargo:', error.response?.data || error.message);
+    }
+}
+
 module.exports = {
     aplicarBeneficiosTier1,
     aplicarBeneficiosTier2,
     aplicarBeneficiosTier3,
-    aplicarBeneficiosApoiador
+    aplicarBeneficiosApoiador,
+    aplicarCargoDiscord
 };

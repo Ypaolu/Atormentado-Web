@@ -14,7 +14,7 @@ const { PreApproval } = require("mercadopago");
 const mercadopagoClient = require("./apoiador/mercadopago");
 const crypto = require('crypto');
 
-const { aplicarBeneficiosApoiador } = require("./apoiador/beneficios");
+const { aplicarBeneficiosApoiador, aplicarCargoDiscord } = require("./apoiador/beneficios");
 
 const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
 
@@ -288,13 +288,19 @@ app.post("/api/apoio/webhook", async (req, res) => {
         }
 
         if (status === "authorized") {
-            await userDoc.ref.update({
+            const dadosAtualizacao = {
                 "apoiador.ativo": true,
                 "apoiador.tier": String(tier),
                 "apoiador.status": status,
                 "apoiador.assinaturaId": assinatura.id,
                 "apoiador.atualizadoEm": FieldValue.serverTimestamp()
-            });
+            };
+
+            if (assinatura.auto_recurring?.free_trial) {
+                dadosAtualizacao["trialCoreUsado"] = true;
+            }
+
+            await userDoc.ref.update(dadosAtualizacao);
             await aplicarBeneficiosApoiador(db, userDoc.id, tier);
             console.log(`✅ Benefícios liberados para UID: ${userDoc.id} (Tier ${tier})`);
         } else if (status === "cancelled" || status === "paused") {
@@ -335,6 +341,10 @@ app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
         const dadosUsuario = userDoc.exists ? userDoc.data() : {};
         const apoiadorAtual = dadosUsuario.apoiador || {};
 
+        if (planoId === 'apoiadorCore_mensal' && dadosUsuario.planoCore !== true) {
+            return res.status(403).send("Este plano não está disponível para sua conta.");
+        }
+
         if (apoiadorAtual.ativo === true && apoiadorAtual.assinaturaId) {
             try {
                 await preApproval.update({
@@ -357,7 +367,9 @@ app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
             currency_id: "BRL"
         };
 
-        if (planoId === 'apoiadorCore_mensal') {
+        const jaUsouTrial = dadosUsuario.trialCoreUsado === true;
+
+        if (planoId === 'apoiadorCore_mensal' && !jaUsouTrial) {
             auto_recurring_payload.free_trial = {
                 frequency: 30,
                 frequency_type: "days"
@@ -389,17 +401,12 @@ app.get("/apoio", loginObrigatorio, async (req, res) => {
         const dadosUsuario = userDoc.exists ? userDoc.data() : {};
         const apoiador = dadosUsuario.apoiador || {};
 
-        const podeVerPlanoCore = 
-            apoiador.ativo === true && 
-            String(apoiador.tier) === "3" && 
-            !apoiador.assinaturaId;
-
         res.render("apoio", { 
             planos: PLANOS,
             user: req.session.user,
             apoiadorAtivo: apoiador.ativo === true,
             tierAtual: apoiador.ativo ? String(apoiador.tier) : null,
-            podeVerPlanoCore: podeVerPlanoCore,
+            podeVerPlanoCore: dadosUsuario.planoCore === true,
             temAssinaturaId: !!apoiador.assinaturaId
         });
     } catch (error) {
@@ -432,6 +439,83 @@ app.post('/apoio/cancelar', loginObrigatorio, async (req, res) => {
     } catch (error) {
         console.error("Erro ao cancelar assinatura:", error.message);
         res.status(500).json({ status: 'erro', mensagem: 'Erro ao cancelar assinatura. Tente novamente.' });
+    }
+});
+
+app.get('/discord/conectar', loginObrigatorio, (req, res) => {
+    const params = new URLSearchParams({
+        client_id: process.env.DISCORD_CLIENT_ID,
+        redirect_uri: 'https://atormentado.com/discord/callback',
+        response_type: 'code',
+        scope: 'identify guilds.join'
+    });
+    res.redirect(`https://discord.com/oauth2/authorize?${params}`);
+});
+
+app.get('/discord/callback', loginObrigatorio, async (req, res) => {
+    const { code } = req.query;
+    const uid = req.session.user;
+
+    if (!code) {
+        console.error('[Discord] Callback sem code — usuário provavelmente cancelou a autorização.');
+        return res.redirect('/conta?erroDiscord=true');
+    }
+
+    try {
+        const tokenResponse = await axios.post('https://discord.com/api/oauth2/token',
+            new URLSearchParams({
+                client_id: process.env.DISCORD_CLIENT_ID,
+                client_secret: process.env.DISCORD_CLIENT_SECRET,
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: 'https://atormentado.com/discord/callback'
+            }),
+            { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+        );
+
+        const { access_token } = tokenResponse.data;
+
+        const userResponse = await axios.get('https://discord.com/api/users/@me', {
+            headers: { Authorization: `Bearer ${access_token}` }
+        });
+
+        const discordId = userResponse.data.id;
+
+        await db.collection('usuarios').doc(uid).update({
+            discordId: discordId,
+            insignias: FieldValue.arrayUnion('discord')
+        });
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dadosUsuario = userDoc.data();
+        const apoiador = dadosUsuario.apoiador || {};
+
+        if (apoiador.ativo === true) {
+            await aplicarCargoDiscord(discordId, apoiador.tier);
+        }
+
+        res.redirect('/conta?discordConectado=true');
+    } catch (error) {
+        console.error('[Discord] Erro ao conectar:', error.response?.data || error.message);
+        res.redirect('/conta?erroDiscord=true');
+    }
+});
+
+app.post('/discord/desconectar', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+
+        await db.collection('usuarios').doc(uid).update({
+            discordId: FieldValue.delete(),
+            discordUsername: FieldValue.delete(),
+            insignias: FieldValue.arrayRemove('discord')
+        });
+
+        console.log(`[Discord] Desconectado — UID: ${uid}`);
+        return res.json({ status: 'sucesso' });
+    } catch (error) {
+        console.error('[Discord] Erro ao desconectar:', error.message);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro ao desconectar Discord. Tente novamente.' });
     }
 });
 
@@ -619,7 +703,6 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
         const tierNum = parseInt(apoiador.tier) || 0;
 
         const listaTitulos = dados.titulos || [];
-        const tituloAtivo = dados.tituloAtivo || (listaTitulos.length > 0 ? listaTitulos[0] : "Sem Título");
 
         const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
         let travaImagens = true;
@@ -644,7 +727,11 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             moldura_atual: dados.moldura || 'assets/molduras/molduraVermelha.png',
             publico: dados.publico || false,
             mensagem: dados.mensagem || '',
+            tituloAtivo: dados.tituloAtivo || null,
+            tituloCor: dados.tituloCor || '#890000',
+            titulosPublicos: dados.titulosPublicos || [],
             moldurasPublicas: dados.moldurasPublicas || [],
+            discordConectado: !!dados.discordId,
             likes: dados.likes || [],
             cores: todasMolduras.filter(m => 
                 !m.includes('molduraT') && 
@@ -764,6 +851,8 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     const novoUsername = formBruto.username;
     const novaMensagem = req.body.mensagem;
     const novaMoldura = formBruto.moldura_selecionada;
+    const tituloAtivoForm = formBruto.tituloAtivo || '';
+    const tituloCorForm = formBruto.tituloCor || '#890000';
     try {
         const usernameQuery = await db.collection('usuarios').where('username', '==', novoUsername).get();
         let nomeEmUso = false;
@@ -794,21 +883,63 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
             `);
         }
 
+        const userDocAtual = await db.collection('usuarios').doc(uid).get();
+        const dadosAtuais = userDocAtual.exists ? userDocAtual.data() : {};
+        const titulosUsuario = (userDocAtual.exists && userDocAtual.data().titulos) || [];
+
+        if (tituloAtivoForm && !titulosUsuario.includes(tituloAtivoForm)) {
+            return res.status(400).send("Título selecionado é inválido.");
+        }
+
+        const corValida = /^#[0-9A-Fa-f]{6}$/.test(tituloCorForm) ? tituloCorForm : '#890000';
+
+        let titulosPublicosForm = garantirArray(formBruto['titulosPublicos'] || formBruto['titulosPublicos[]']);
+        titulosPublicosForm = titulosPublicosForm.filter(t => t && t.trim() !== '');
+        const titulosPublicosUnicos = [...new Set(titulosPublicosForm)];
+
+        const apoiadorAtualDados = dadosAtuais.apoiador || {};
+        const tierAtualNum = parseInt(apoiadorAtualDados.tier) || 0;
+        const ehApoiadorTier1Mais = (apoiadorAtualDados.ativo === true && tierAtualNum >= 1) || (dadosAtuais.email === 'golinho412@gmail.com');
+        const maxTitulosPublicos = ehApoiadorTier1Mais ? 8 : 4;
+
+        if (titulosPublicosUnicos.length > maxTitulosPublicos) {
+            return res.status(400).send("Número de títulos selecionados excede o limite permitido.");
+        }
+
+        for (const t of titulosPublicosUnicos) {
+            if (!titulosUsuario.includes(t)) {
+                return res.status(400).send("Título selecionado é inválido.");
+            }
+            if (t === tituloAtivoForm) {
+                return res.status(400).send("Um título selecionado não pode ser igual ao título principal.");
+            }
+        }
+
         const isPublico = formBruto.perfil_publico === 'true';
         let moldurasPub = req.body.moldurasPublicas || [];
         if (!Array.isArray(moldurasPub)) moldurasPub = [moldurasPub];
         moldurasPub = moldurasPub.filter(m => m !== '');
 
         const batch = db.batch();
-
         const userRef = db.collection('usuarios').doc(uid);
-        batch.update(userRef, {
+
+        const dadosAtualizacao = {
             username: novoUsername,
             moldura: novaMoldura,
             publico: isPublico,
             mensagem: novaMensagem,
-            moldurasPublicas: moldurasPub
-        });
+            moldurasPublicas: moldurasPub,
+            titulosPublicos: titulosPublicosUnicos,
+            tituloCor: corValida
+        };
+
+        if (tituloAtivoForm) {
+            dadosAtualizacao.tituloAtivo = tituloAtivoForm;
+        } else {
+            dadosAtualizacao.tituloAtivo = FieldValue.delete();
+        }
+
+        batch.update(userRef, dadosAtualizacao);
 
         const mestreQuery = await db.collection('campanhas').where('mestre.id', '==', uid).get();
         mestreQuery.forEach(doc => {
@@ -836,7 +967,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/logout', (req, res) => {
+app.get('/logout', loginObrigatorio, (req, res) => {
   req.session = null;
   res.redirect('/');
 });
@@ -846,7 +977,7 @@ let cacheComunidade = {
     ultimaAtualizacao: 0
 };
 
-app.get('/comunidade', async (req, res) => {
+app.get('/comunidade', loginObrigatorio, async (req, res) => {
     try {
         const agora = Date.now();
         const TEMPO_CACHE_HORAS = 4;
@@ -862,8 +993,8 @@ app.get('/comunidade', async (req, res) => {
 
         const [snapshotAtivos, snapshotAntigos, snapshotBetaTesters, snapshotUsuarios] = await Promise.all([
             db.collection('usuarios').where('apoiador.ativo', '==', true).where('email', '!=', 'golinho412@gmail.com').get(),
-            db.collection('usuarios').where('apoiador.ativo', '==', false).where('titulos', 'array-contains', 'Herói do Catarse').get(),
-            db.collection('usuarios').where('titulos', 'array-contains', 'Beta Tester').get(),
+            db.collection('usuarios').where('apoiador.ativo', '==', false).where('titulos', 'array-contains-any', ['Herói do Catarse', 'Herói da Tempestade']).where('email', '!=', 'golinho412@gmail.com').get(),
+            db.collection('usuarios').where('titulos', 'array-contains', 'Beta Tester').where('email', '!=', 'golinho412@gmail.com').get(),
             db.collection('usuarios').get()
         ]);
 
@@ -882,7 +1013,8 @@ app.get('/comunidade', async (req, res) => {
                     username: userData.username,
                     foto: userData.foto || null,
                     moldura: userData.moldura || 'assets/molduras/molduraVermelha.png',
-                    titulos: userData.titulos || [],
+                    tituloAtivo: userData.tituloAtivo || null,
+                    tituloCor: userData.tituloCor || '#890000',
                     publico: userData.publico || false,
                     apoiador: userData.apoiador || {},
                     isCriador: userData.email === 'golinho412@gmail.com' 
@@ -934,7 +1066,7 @@ app.get('/comunidade', async (req, res) => {
     }
 });
 
-app.get('/api/busca-usuarios', (req, res) => {
+app.get('/api/busca-usuarios', loginObrigatorio, (req, res) => {
     const q = req.query.q || '';
     if (!q || !cacheComunidade.dados || !cacheComunidade.dados.todosUsuarios) {
         return res.json([]);
@@ -970,7 +1102,10 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
                 nome: dados.username || "Jogador",
                 moldura: dados.moldura || 'assets/molduras/molduraVermelha.png',
                 titulos: dados.titulos || [],
+                tituloAtivo: dados.tituloAtivo || null,
+                tituloCor: dados.tituloCor || '#890000',
                 tier_original: tierNum,
+                titulosPublicos: dados.titulosPublicos || [],
                 mensagem: dados.mensagem,
                 moldurasPublicas: dados.moldurasPublicas || [],
                 likes: dados.likes || [],
@@ -1022,6 +1157,10 @@ app.post('/api/perfil/:hashId/like', loginObrigatorio, async (req, res) => {
         const meuId = req.session.user;
         const targetId = Buffer.from(req.params.hashId, 'base64url').toString('utf-8'); 
 
+        if (targetId === meuId) {
+            return res.status(400).json({ erro: "Você não pode curtir seu próprio perfil." });
+        }
+
         const userRef = db.collection('usuarios').doc(targetId);
         const doc = await userRef.get();
         if (!doc.exists) return res.status(404).json({ erro: "Usuário não encontrado" });
@@ -1070,7 +1209,7 @@ app.post('/api/homebrew/:autorHash/:categoria/:hbId/like', loginObrigatorio, asy
     }
 });
 
-app.post('/copiar-homebrew', acessoBetaObrigatorio, async (req, res) => {
+app.post('/copiar-homebrew', loginObrigatorio, async (req, res) => {
     const uid = req.session.user;
     const hb = req.body;
     const categoria = hb.categoria_hb;
@@ -1106,7 +1245,7 @@ app.post('/copiar-homebrew', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/homebrews', acessoBetaObrigatorio, async (req, res) => {
+app.get('/homebrews', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const doc = await db.collection('usuarios').doc(uid).get();
@@ -1135,7 +1274,7 @@ app.get('/homebrews', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/editar_criar_homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
+app.get('/editar_criar_homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
     const campanhaId = req.query.campanha;
     
@@ -1193,7 +1332,7 @@ app.get('/editar_criar_homebrew/:categoria/:id_doc', acessoBetaObrigatorio, asyn
     });
 });
 
-app.post('/deletar-homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
+app.post('/deletar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     const { categoria, id_doc } = req.params;
     const uid = req.session.user;
     
@@ -1216,7 +1355,7 @@ app.post('/deletar-homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (r
     }
 });
 
-app.post('/salvar-homebrew/:categoria/:id_doc', acessoBetaObrigatorio, async (req, res) => {
+app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, res) => {
     try {
         const { melhoriasDisponiveis } = require('./utils.js');
         const { encantamentosDisponiveis } = require('./utils.js');
@@ -1683,7 +1822,7 @@ app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) 
     }
 });
 
-app.post('/api/personagem/:id/limpar-historico', async (req, res) => {
+app.post('/api/personagem/:id/limpar-historico', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -1970,7 +2109,7 @@ app.post('/api/personagem/:id/excluir-parceiro', acessoBetaObrigatorio, async (r
     }
 });
 
-app.delete('/api/personagem/:id/excluir', async (req, res) => {
+app.delete('/api/personagem/:id/excluir', acessoBetaObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -2053,7 +2192,7 @@ app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (r
             'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
             'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 
             'magia.atributoChaveInfo.modificador', 'carga.cargaExtra', 'carga.cargaMaxima',
-            'inventario.tibares', 'visibilidade', 'permissaoEdicao'
+            'inventario.tibares', 'inventario.tibaresCobre', 'inventario.tibaresOuro', 'visibilidade', 'permissaoEdicao'
         ];
         const updates = {};
 
@@ -2178,7 +2317,7 @@ app.post('/api/personagem/:id/excluir-ataque-extra', acessoBetaObrigatorio, asyn
     }
 });
 
-app.post('/api/campanha/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/rolagem', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const pacoteRolagem = req.body;
@@ -2194,7 +2333,7 @@ app.post('/api/campanha/:id/rolagem', acessoBetaObrigatorio, async (req, res) =>
     }
 });
 
-app.get('/campanhas', acessoBetaObrigatorio, async (req, res) => {
+app.get('/campanhas', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
 
@@ -2248,7 +2387,7 @@ app.get('/campanhas', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/campanha/:id', acessoBetaObrigatorio, async (req, res) => {
+app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const uid = req.session.user;
@@ -2296,7 +2435,7 @@ app.get('/campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/api/campanha/:id/remover_personagem/:persId', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/remover_personagem/:persId', loginObrigatorio, async (req, res) => {
     try {
         const persId = req.params.persId;
         await db.collection('personagens').doc(persId).update({
@@ -2309,7 +2448,7 @@ app.post('/api/campanha/:id/remover_personagem/:persId', acessoBetaObrigatorio, 
     }
 });
 
-app.post('/api/campanha/:id/remover_jogador/:jogId', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/remover_jogador/:jogId', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const jogId = req.params.jogId;
@@ -2329,7 +2468,7 @@ app.post('/api/campanha/:id/remover_jogador/:jogId', acessoBetaObrigatorio, asyn
     }
 });
 
-app.post('/api/campanha/:id/entrar', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/campanha/:id/entrar', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         
@@ -2404,7 +2543,7 @@ app.post('/api/campanha/:id/entrar', acessoBetaObrigatorio, async (req, res) => 
     }
 });
 
-app.get('/editar_criar_campanha/:id_doc', acessoBetaObrigatorio, async (req, res) => {
+app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => {
     const { id_doc } = req.params;
     const uid = req.session.user;
 
@@ -2465,7 +2604,7 @@ app.get('/editar_criar_campanha/:id_doc', acessoBetaObrigatorio, async (req, res
     }
 });
 
-app.get('/escudo_mestre/:id', acessoBetaObrigatorio, async (req, res) => {
+app.get('/escudo_mestre/:id', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const uid = req.session.user;
@@ -2513,7 +2652,7 @@ app.get('/escudo_mestre/:id', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/escudo_mestre/:id/rolar', acessoBetaObrigatorio, async (req, res) => {
+app.post('/escudo_mestre/:id/rolar', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         const novaRolagem = req.body; 
@@ -2527,7 +2666,7 @@ app.post('/escudo_mestre/:id/rolar', acessoBetaObrigatorio, async (req, res) => 
     }
 });
 
-app.post('/escudo_mestre/:id/resetar_historico', acessoBetaObrigatorio, async (req, res) => {
+app.post('/escudo_mestre/:id/resetar_historico', loginObrigatorio, async (req, res) => {
     try {
         const campId = req.params.id;
         await db.collection('campanhas').doc(campId).update({
@@ -2539,7 +2678,7 @@ app.post('/escudo_mestre/:id/resetar_historico', acessoBetaObrigatorio, async (r
     }
 });
 
-app.post('/salvar_campanha', acessoBetaObrigatorio, async (req, res) => {
+app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
     try {
         const { id_doc, nome, descricao, fotoUrlExistente } = req.body;
         const uid = req.session.user;
@@ -2620,7 +2759,7 @@ app.post('/salvar_campanha', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/excluir-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
+app.post('/excluir-campanha/:id', loginObrigatorio, async (req, res) => {
     try {
         const idCamp = req.params.id;
         const uid = req.session.user;
@@ -2657,7 +2796,7 @@ app.post('/excluir-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.post('/sair-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
+app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
     try {
         const idCamp = req.params.id;
         const uid = req.session.user;
@@ -2685,7 +2824,7 @@ app.post('/sair-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/homebrews-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
+app.get('/homebrews-campanha/:id', loginObrigatorio, async (req, res) => {
     try {
         const idCampanha = req.params.id;        
         const doc = await db.collection('campanhas').doc(idCampanha).get();
@@ -2711,7 +2850,7 @@ app.get('/homebrews-campanha/:id', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/api/minhas-homebrews', acessoBetaObrigatorio, async (req, res) => {
+app.get('/api/minhas-homebrews', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const doc = await db.collection('usuarios').doc(uid).get();
@@ -2730,7 +2869,7 @@ app.get('/api/minhas-homebrews', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
-app.get('/api/minhas-campanhas-mestre', acessoBetaObrigatorio, async (req, res) => {
+app.get('/api/minhas-campanhas-mestre', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const snapshot = await db.collection('campanhas').where('mestre.id', '==', uid).get();
@@ -2744,7 +2883,7 @@ app.get('/api/minhas-campanhas-mestre', acessoBetaObrigatorio, async (req, res) 
     }
 });
 
-app.get('/api/homebrews-campanha/:id/json', acessoBetaObrigatorio, async (req, res) => {
+app.get('/api/homebrews-campanha/:id/json', loginObrigatorio, async (req, res) => {
     try {
         const idCampanha = req.params.id;
         const doc = await db.collection('campanhas').doc(idCampanha).get();
@@ -2763,7 +2902,7 @@ app.get('/api/homebrews-campanha/:id/json', acessoBetaObrigatorio, async (req, r
     }
 });
 
-app.post('/api/transferir-homebrew', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/transferir-homebrew', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const { hbId, categoria, destino, campDestino, campOrigem } = req.body;

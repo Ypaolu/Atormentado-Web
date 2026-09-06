@@ -342,3 +342,18 @@
         justify-content: center;
     }
 }
+
+.titulo-principal-destaque {
+    color: var(--cor-titulo);
+    border-color: var(--cor-titulo);
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border: 1px solid;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.4);
+    margin-bottom: 6px;
+    margin-top: 6px;
+    letter-spacing: 1px;
+}

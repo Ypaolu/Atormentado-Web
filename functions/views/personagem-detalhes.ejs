@@ -72,7 +72,7 @@
                     <% } %>
                 </div>
                 <div id="container-historico-personagem" class="historico-body">
-                    </div>
+                </div>
             </div>
         </div>
         <div class="left-column">
@@ -1103,6 +1103,9 @@
             <div id="aba-inventario" class="tab-content-dir">
                 <% 
                     let tib = (personagem.inventario && personagem.inventario.tibares) ? personagem.inventario.tibares : 0;
+                    let tibC = (personagem.inventario && personagem.inventario.tibaresCobre) ? personagem.inventario.tibaresCobre : 0;
+                    let tibO = (personagem.inventario && personagem.inventario.tibaresOuro) ? personagem.inventario.tibaresOuro : 0;
+
                     let carga = personagem.carga || {};
                     let invOrig = personagem.inventario.itens || {};
                     
@@ -1172,13 +1175,26 @@
                 </script>
 
                 <div class="inventario-top">
-                    <div class="tibares-block">
-                        <label>Tibares</label>
-                        <div class="input-tibares-wrapper">
-                            <span>T$</span>
-                            <input type="number" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)" <%= !podeEditar ? 'readonly' : '' %>>
+                    <div class="carga-block">
+                        <label>TIBARES</label>
+                        <div class="carga-inputs">
+                            <div>
+                                <input type="number" id="in-tibares" value="<%= tib %>" onchange="atualizarTibares(this)" <%= !podeEditar ? 'readonly' : '' %>>
+                                <label class="sub-label">T$</label>
+                            </div>
+                            <div>
+                                <input type="number" id="in-tibares" value="<%= tibC %>" onchange="atualizarTibaresCobre(this)" <%= !podeEditar ? 'readonly' : '' %>>
+                                <label class="sub-label">TC</label>
+                            </div>
+                            <div>
+                                <input type="number" id="in-tibares" value="<%= tibO %>" onchange="atualizarTibaresOuro(this)" <%= !podeEditar ? 'readonly' : '' %>>
+                                <label class="sub-label">TO</label>
+                            </div>
                         </div>
                     </div>
+                </div>
+
+                <div class="inventario-top">
                     <div class="carga-block">
                         <label>CARGA</label>
                         <div class="carga-inputs">

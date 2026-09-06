@@ -447,11 +447,10 @@ async function filtrarUsuarios() {
                         }
                     }
 
-                    let tagsTitulos = '';
-                    if (user.titulos && user.titulos.length > 0) {
-                        user.titulos.forEach(t => {
-                            tagsTitulos += `<span class="titulo-badge">${t}</span>`;
-                        });
+                    let tituloHtml = '';
+                    if (user.tituloAtivo) {
+                        let cor = user.tituloCor || '#890000';
+                        tituloHtml = `<div class="titulo-principal-destaque" style="--cor-titulo: ${cor};">${user.tituloAtivo}</div>`;
                     }
                     
                     let fotoHtml = user.foto 
@@ -472,7 +471,7 @@ async function filtrarUsuarios() {
                                 <h3 class="nome-usuario">${user.username}</h3>
                             ${tagFecha}
                             <div class="titulos-lista">
-                                ${tagsTitulos}
+                                ${tituloHtml}
                             </div>
                         </div>
                     `;
@@ -494,7 +493,7 @@ function alertaPrecisaAcesso() {
         title: '<span style="font-family: \'Cinzel\', serif; color: #fff;">ACESSO RESTRITO</span>',
         html: `
             <div style="color: #eee; text-align: center; padding: 10px;">
-                <p>Para copiar homebrews, você precisa estar logado e ser um <b>Beta Tester</b> ou <b>Apoiador do Catarse (Tier 3)</b>.</p>
+                <p>Para copiar homebrews, você precisa estar logado!</b></p>
             </div>
         `,
         background: '#111',

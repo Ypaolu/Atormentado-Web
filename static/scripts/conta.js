@@ -66,10 +66,13 @@ function mudarAba(evt, nomeAba) {
 }
 
 window.onclick = function(event) {
-    let modal = document.getElementById('modal-molduras');
-    if (event.target == modal) {
-        fecharModal();
-    }
+    let modalMolduras = document.getElementById('modal-molduras');
+    let modalTitulo = document.getElementById('modal-titulo-principal');
+    let modalTituloSlot = document.getElementById('modal-titulos-slot');
+
+    if (event.target == modalMolduras) fecharModal();
+    if (event.target == modalTitulo) fecharModalTitulo();
+    if (event.target == modalTituloSlot) fecharModalTituloSlot();
 }
 
 function triggerFileUpload(event) {
@@ -260,3 +263,184 @@ window.toggleLikePerfil = async function(hashId, donoId, btnElement) {
         console.error("Erro ao dar like no perfil:", error);
     }
 };
+
+const btnDiscordDesconectar = document.getElementById('btn-discord-desconectar');
+
+if (btnDiscordDesconectar) {
+    btnDiscordDesconectar.addEventListener('click', async () => {
+        const confirmar = await Swal.fire({
+            icon: 'warning',
+            title: 'Desconectar Discord?',
+            text: 'Você perderá a insígnia do Discord!',
+            showCancelButton: true,
+            confirmButtonText: 'Desconectar',
+            cancelButtonText: 'Cancelar',
+            customClass: { popup: 'popup-borda-vermelha' },
+            background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000'
+        });
+
+        if (!confirmar.isConfirmed) return;
+
+        try {
+            const response = await fetch('/discord/desconectar', { method: 'POST' });
+            const data = await response.json();
+
+            if (data.status === 'sucesso') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Discord desconectado',
+                    background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000',
+                    customClass: { popup: 'popup-borda-vermelha' },
+                    timer: 1500, timerProgressBar: true
+                }).then(() => window.location.reload());
+            } else {
+                throw new Error(data.mensagem || 'Erro desconhecido.');
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Erro ao desconectar',
+                text: error.message,
+                background: '#1e1e1e', color: '#fff', confirmButtonColor: '#890000'
+            });
+        }
+    });
+}
+
+function abrirModalTitulo() {
+    document.getElementById('modal-titulo-principal').style.display = 'flex';
+}
+function fecharModalTitulo() {
+    document.getElementById('modal-titulo-principal').style.display = 'none';
+}
+
+const btnEscolherTitulo = document.getElementById('btn-escolher-titulo');
+if (btnEscolherTitulo) {
+    btnEscolherTitulo.addEventListener('click', abrirModalTitulo);
+}
+
+function atualizarPreviewTitulo(titulo, cor) {
+    const area = document.getElementById('titulo-principal-area');
+    if (!area) return;
+
+    if (titulo) {
+        area.innerHTML = `<button type="button" id="btn-escolher-titulo" class="titulo-principal-destaque titulo-principal-clicavel" style="--cor-titulo: ${cor};" title="Clique para trocar o título principal">${titulo}</button>`;
+    } else {
+        area.innerHTML = `<button type="button" id="btn-escolher-titulo" class="btn-titulo-principal-select" title="Escolher título principal">Título Principal</button>`;
+    }
+
+    document.getElementById('btn-escolher-titulo').addEventListener('click', abrirModalTitulo);
+}
+
+document.querySelectorAll('input[name="titulo-radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        const titulo = radio.value;
+        document.getElementById('input-titulo-ativo').value = titulo;
+        const cor = document.getElementById('input-cor-titulo').value;
+        atualizarPreviewTitulo(titulo, cor);
+    });
+});
+
+const inputCorTitulo = document.getElementById('input-cor-titulo');
+if (inputCorTitulo) {
+    inputCorTitulo.addEventListener('input', () => {
+        const cor = inputCorTitulo.value;
+        document.getElementById('input-titulo-cor').value = cor;
+        const tituloAtual = document.getElementById('input-titulo-ativo').value;
+        if (tituloAtual) atualizarPreviewTitulo(tituloAtual, cor);
+    });
+}
+
+let alvoTituloSlot = null;
+
+function getTitulosSelecionadosSlots() {
+    return Array.from(document.querySelectorAll('input[name="titulosPublicos[]"]')).map(el => el.value).filter(v => v);
+}
+
+function selecionarTituloSlotDireto(index, titulo) {
+    const input = document.getElementById('input-titulo-slot-' + index);
+    const textoEl = document.getElementById('slot-titulo-texto-' + index);
+    const slot = document.getElementById('slot-titulo-container-' + index);
+    const icone = document.getElementById('icon-titulo-' + index);
+    const btnRemover = document.getElementById('btn-remover-titulo-' + index);
+
+    input.value = titulo;
+    textoEl.textContent = titulo;
+
+    if (titulo) {
+        slot.classList.remove('vazio');
+        slot.classList.add('preenchido');
+        icone.style.display = 'none';
+        btnRemover.style.display = 'block';
+    } else {
+        slot.classList.remove('preenchido');
+        slot.classList.add('vazio');
+        icone.style.display = 'block';
+        btnRemover.style.display = 'none';
+    }
+}
+
+function abrirModalTituloSlot(index) {
+    alvoTituloSlot = index;
+    const container = document.getElementById('slots-titulos-secundarios');
+    const todosTitulos = JSON.parse(container.dataset.titulosDisponiveis || '[]');
+    const tituloAtivo = container.dataset.tituloAtivo || '';
+    const selecionados = getTitulosSelecionadosSlots();
+    const valorAtualSlot = document.getElementById('input-titulo-slot-' + index).value;
+
+    const disponiveis = todosTitulos.filter(t =>
+        t !== tituloAtivo && (!selecionados.includes(t) || t === valorAtualSlot)
+    );
+
+    const lista = document.getElementById('lista-titulos-slot-opcoes');
+    lista.innerHTML = '';
+
+    const optNenhum = document.createElement('label');
+    optNenhum.className = 'titulo-opcao';
+    optNenhum.innerHTML = `<input type="radio" name="titulo-slot-radio" value="" ${!valorAtualSlot ? 'checked' : ''}><span>Nenhum</span>`;
+    lista.appendChild(optNenhum);
+
+    disponiveis.forEach(t => {
+        const opt = document.createElement('label');
+        opt.className = 'titulo-opcao';
+        opt.innerHTML = `<input type="radio" name="titulo-slot-radio" value="${t}" ${valorAtualSlot === t ? 'checked' : ''}><span>${t}</span>`;
+        lista.appendChild(opt);
+    });
+
+    lista.querySelectorAll('input[name="titulo-slot-radio"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            selecionarTituloSlotDireto(alvoTituloSlot, radio.value);
+            fecharModalTituloSlot();
+        });
+    });
+
+    document.getElementById('modal-titulos-slot').style.display = 'flex';
+}
+
+function fecharModalTituloSlot() {
+    document.getElementById('modal-titulos-slot').style.display = 'none';
+}
+
+function removerTituloSlot(event, index) {
+    event.stopPropagation();
+    selecionarTituloSlotDireto(index, '');
+}
+
+document.querySelectorAll('input[name="titulo-radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        const titulo = radio.value;
+        document.getElementById('input-titulo-ativo').value = titulo;
+        const cor = document.getElementById('input-cor-titulo').value;
+        atualizarPreviewTitulo(titulo, cor);
+
+        const container = document.getElementById('slots-titulos-secundarios');
+        if (container) {
+            container.dataset.tituloAtivo = titulo;
+            document.querySelectorAll('input[name="titulosPublicos[]"]').forEach((inp, idx) => {
+                if (titulo && inp.value === titulo) {
+                    selecionarTituloSlotDireto(idx, '');
+                }
+            });
+        }
+    });
+});

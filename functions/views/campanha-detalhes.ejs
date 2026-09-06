@@ -113,10 +113,10 @@
                             <% if (u.publico) { %></a><% } %>
 
                             <div class="titulos-lista">
-                                <% if (u.titulos && u.titulos.length > 0) { %>
-                                    <% u.titulos.forEach(function(titulo) { %>
-                                        <span class="titulo-badge"><%= titulo %></span>
-                                    <% }); %>
+                                <% if (u.tituloAtivo) { %>
+                                    <div class="titulo-principal-destaque" style="--cor-titulo: <%= u.tituloCor %>;">
+                                        <%= u.tituloAtivo %>
+                                    </div>
                                 <% } %>
                             </div>
                             <% if (textoApoio) { %>
@@ -163,10 +163,10 @@
                     <% if (u.publico) { %></a><% } %>
 
                     <div class="titulos-lista">
-                        <% if (u.titulos && u.titulos.length > 0) { %>
-                            <% u.titulos.forEach(function(titulo) { %>
-                                <span class="titulo-badge"><%= titulo %></span>
-                            <% }); %>
+                        <% if (u.tituloAtivo) { %>
+                            <div class="titulo-principal-destaque" style="--cor-titulo: <%= u.tituloCor %>;">
+                                <%= u.tituloAtivo %>
+                            </div>
                         <% } %>
                     </div>
                     

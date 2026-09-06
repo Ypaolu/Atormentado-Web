@@ -65,10 +65,10 @@
                     </a>
                 <% } %>
                 <div class="titulos-lista">
-                    <% if (user.titulos && user.titulos.length > 0) { %>
-                        <% user.titulos.forEach(function(titulo) { %>
-                            <span class="titulo-badge"><%= titulo %></span>
-                        <% }); %>
+                    <% if (user.tituloAtivo) { %>
+                        <div class="titulo-principal-destaque" style="--cor-titulo: <%= user.tituloCor %>;">
+                            <%= user.tituloAtivo %>
+                        </div>
                     <% } %>
                 </div>
             </div>
@@ -102,11 +102,11 @@
                     <% } %>
 
                     <div class="titulos-lista">
-                        <% if (user.titulos && user.titulos.length > 0) { %>
-                            <% user.titulos.forEach(function(titulo) { %>
-                                <span class="titulo-badge"><%= titulo %></span>
-                            <% }); %>
-                        <% } %>
+                        <% if (user.tituloAtivo) { %>
+                        <div class="titulo-principal-destaque" style="--cor-titulo: <%= user.tituloCor %>;">
+                            <%= user.tituloAtivo %>
+                        </div>
+                    <% } %>
                     </div>
                 </div>
             <% }); %>
@@ -139,10 +139,10 @@
                     <% } %>
 
                     <div class="titulos-lista">
-                        <% if (user.titulos && user.titulos.length > 0) { %>
-                            <% user.titulos.forEach(function(titulo) { %>
-                                <span class="titulo-badge"><%= titulo %></span>
-                            <% }); %>
+                        <% if (user.tituloAtivo) { %>
+                            <div class="titulo-principal-destaque" style="--cor-titulo: <%= user.tituloCor %>;">
+                                <%= user.tituloAtivo %>
+                            </div>
                         <% } %>
                     </div>
                 </div>
