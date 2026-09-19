@@ -3465,6 +3465,70 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
     }
 };
 
+async function copiarPersonagem(idDocPersonagem, nomePersonagem) {
+    const confirmacao = await Swal.fire({
+        title: 'Copiar Personagem?',
+        text: `Deseja criar uma cópia de "${nomePersonagem}" para a sua conta?`,
+        icon: 'question',
+        showCancelButton: true,
+        background: '#111',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        color: '#fff',
+        confirmButtonText: 'Sim, copiar!',
+        cancelButtonText: 'Cancelar',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+
+    if (confirmacao.isConfirmed) {
+        try {
+            const response = await fetch(`/api/personagem/${idDocPersonagem}/duplicar`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                await Swal.fire({
+                    title: 'Copiado!',
+                    text: result.message,
+                    icon: 'success',
+                    background: '#111',
+                    color: '#fff',
+                    confirmButtonColor: '#890000',
+                    customClass: { popup: 'popup-borda-vermelha' }
+                });
+
+                if (result.novoId) {
+                    window.location.href = `/personagem/${result.novoId}`;
+                } else {
+                    window.location.href = '/personagens';
+                }
+            } else {
+                Swal.fire({
+                    title: 'Erro',
+                    text: result.message,
+                    icon: 'error',
+                    background: '#111',
+                    color: '#fff',
+                    customClass: { popup: 'popup-borda-vermelha' }
+                });
+            }
+        } catch (error) {
+            console.error('Erro ao duplicar personagem:', error);
+            Swal.fire({
+                title: 'Erro',
+                text: 'Falha ao conectar com o servidor.',
+                icon: 'error',
+                background: '#111',
+                color: '#fff',
+                customClass: { popup: 'popup-borda-vermelha' }
+            });
+        }
+    }
+}
+
 // Parceiros
 
 const nivelParceiro = ['Iniciante', 'Veterano', 'Mestre'];

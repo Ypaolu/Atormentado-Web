@@ -48,13 +48,19 @@
         <div class="top-buttons-container" style="position: relative;">
             <div class="top-buttons">
                 <% if (podeEditar) { %>
+                    <button class="p-config-btn" onclick="copiarPersonagem('<%= personagem.id_doc %>', '<%= personagem.nome %>')">
+                        <i class="fa-solid fa-copy" title="Copiar Personagem"></i>
+                    </button>
+                <% } %>
+
+                <% if (podeEditar) { %>
                     <button class="p-config-btn" onclick="abrirConfiguracoesPersonagem(window.persoIdGlobal, window.visibilidadeAtual, window.permissaoEdicaoAtual)">
                         <i class="fa-solid fa-gear" title="Configurações do Personagem"></i>
                     </button>
                 <% } %>
 
                 <button class="p-config-btn" onclick="copiarLinkPersonagem()">
-                    <i class="fa-solid fa-share-from-square" title="Compartilhar Personagem"></i>
+                    <i class="fa-solid fa-share-from-square" title="Copiar Personagem"></i>
                 </button>
                 
                 <button class="p-config-btn" id="btn-historico-rolagens" onclick="toggleHistoricoPopup()">

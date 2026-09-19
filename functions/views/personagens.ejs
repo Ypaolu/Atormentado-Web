@@ -22,17 +22,21 @@
                 <% if (personagens && personagens.length > 0) { %>
                     <% personagens.forEach(pgm => { %>
                         <div class="card-item">
-                            <div style="position: absolute; top: 10px; right: 10px; z-index: 5;">
+                            <div style="position: absolute; top: 10px; right: 10px; z-index: 10;">
                                 <button class="btn-config" onclick="toggleMenuConfig(event, '<%= pgm.id_doc %>')">
                                     <i class="fa-solid fa-gear"></i>
                                 </button>
                                 
-                                <div id="menu-config-<%= pgm.id_doc %>" class="dropdown-config-menu" style="display: none; position: absolute; top: 100%; right: 0; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; padding: 5px; min-width: 120px; box-shadow: 0 4px 6px rgba(0,0,0,0.5); text-align: left;">
-                                    
-                                    <button onclick="excluirPersonagem('<%= pgm.id_doc %>', '<%= pgm.nome %>')" style="background: transparent; color: #ff4d4d; border: none; padding: 8px 12px; width: 100%; text-align: left; cursor: pointer; font-family: inherit; transition: 0.2s;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">
-                                        <i class="fa-solid fa-trash" style="margin-right: 5px;"></i> Apagar
+                                <div id="menu-config-<%= pgm.id_doc %>" class="dropdown-config-menu">
+                                    <button class="btn-menu-item" onclick="copiarLinkPersonagem('<%= pgm.id_doc %>', '<%= pgm.nome %>')">
+                                        <i class="fa-solid fa-share-from-square" title="Compartilhar Personagem"></i> Compartilhar
                                     </button>
-
+                                    <button class="btn-menu-item" onclick="duplicarPersonagem('<%= pgm.id_doc %>', '<%= pgm.nome %>')">
+                                        <i class="fa-solid fa-copy" title="Duplicar Personagem"></i> Duplicar
+                                    </button>
+                                    <button class="btn-menu-item btn-danger" onclick="excluirPersonagem('<%= pgm.id_doc %>', '<%= pgm.nome %>')">
+                                        <i class="fa-solid fa-trash" title="Excluir Personagem"></i> Apagar
+                                    </button>
                                 </div>
                             </div>
                             <div class="avatar-container">

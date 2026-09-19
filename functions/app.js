@@ -530,8 +530,9 @@ app.get('/', async (req, res) => {
             posicao: "1°" 
         },
         {
-            titulo: "Site liberado para testes!",
-            descricao: "Teste a versão web de Atormentado até 07/06 às 22h!<br><strong>Após essa data, o acesso voltará a ser restrito para apoiadores de tier 3 do Catarse e Beta Testers.</strong>"
+            titulo: "Aniversário do Atormentado 🎉🎆",
+            descricao: "Comemore o aniversário do nosso tão amado projeto! Resgate uma moldura especial e aproveite o Atormentado!",
+            resgate: true
         }
         
     ];
@@ -544,7 +545,8 @@ app.get('/', async (req, res) => {
              if (!cfg.id) {
                 return {
                     titulo: cfg.titulo,
-                    descricao: cfg.descricao
+                    descricao: cfg.descricao,
+                    resgate: cfg.resgate || false
                 };
             }
 
@@ -560,7 +562,8 @@ app.get('/', async (req, res) => {
                     posicao: cfg.posicao,
                     publico: dados.publico === true,
                     descricao: cfg.descricao || "",
-                    hashId: Buffer.from(cfg.id).toString('base64url')
+                    hashId: Buffer.from(cfg.id).toString('base64url'),
+                    resgate: false
                 };
             }
             return null;
@@ -578,7 +581,7 @@ app.get('/', async (req, res) => {
 app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
-        const insignia = 'sangueCarmesin';
+        const insignia = 'aniversario1';
 
         const userRef = db.collection('usuarios').doc(uid);
         const doc = await userRef.get();
@@ -1659,6 +1662,49 @@ app.get('/personagens', acessoBetaObrigatorio, async (req, res) => {
     }
 });
 
+app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const uid = req.session.user;
+
+        const docRef = db.collection('personagens').doc(persoId);
+        const doc = await docRef.get();
+
+        if (!doc.exists) {
+            return res.status(404).json({ success: false, message: 'Personagem não encontrado.' });
+        }
+
+        const dados = doc.data();
+
+        if (dados.usuario !== uid) {
+            return res.status(403).json({ success: false, message: 'Sem permissão para duplicar este personagem.' });
+        }
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+        const tier = parseInt(userData.apoiador?.tier) || 0;
+
+        const totalSnapshot = await db.collection('personagens').where('usuario', '==', uid).get();
+        if (totalSnapshot.size >= 10 && tier < 2) {
+            return res.status(400).json({ success: false, message: 'Você atingiu o limite de 10 personagens.' });
+        }
+
+        const novoPersonagem = {
+            ...dados,
+            nome: `${dados.nome || 'Personagem'} (Cópia)`,
+            criadoEm: FieldValue.serverTimestamp()
+        };
+
+        await db.collection('personagens').add(novoPersonagem);
+
+        return res.json({ success: true, message: 'Personagem duplicado com sucesso!' });
+
+    } catch (error) {
+        console.error('Erro ao duplicar personagem:', error);
+        return res.status(500).json({ success: false, message: 'Erro interno ao duplicar personagem.' });
+    }
+});
+
 function converterHomebrewsParaArray(mapaHomebrews) {
     let lista = [];
     if (!mapaHomebrews) return lista;
@@ -1805,6 +1851,69 @@ async function verificarPermissaoEdicao(persoId, uid) {
 
     return false;
 }
+
+app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const uid = req.session.user;
+
+        const docRef = db.collection('personagens').doc(persoId);
+        const doc = await docRef.get();
+
+        if (!doc.exists) {
+            return res.status(404).json({ success: false, message: 'Personagem não encontrado.' });
+        }
+
+        const dados = doc.data();
+        const isCriador = dados.usuario === uid;
+
+        if (!isCriador) {
+            let isMestre = false;
+            if (dados.campanha && dados.campanha.trim() !== '') {
+                const campanhaDoc = await db.collection('campanhas').doc(dados.campanha).get();
+                if (campanhaDoc.exists) {
+                    isMestre = campanhaDoc.data().mestre?.id === uid;
+                }
+            }
+
+            const permissaoEdicao = dados.permissaoEdicao || 'somente_eu';
+            const podeEditar = (permissaoEdicao === 'mestre' && isMestre) || (permissaoEdicao === 'qualquer_um');
+
+            if (!podeEditar) {
+                return res.status(403).json({ success: false, message: 'Você não tem permissão para duplicar este personagem.' });
+            }
+        }
+
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const userData = userDoc.data() || {};
+        const tier = parseInt(userData.apoiador?.tier) || 0;
+
+        const totalSnapshot = await db.collection('personagens').where('usuario', '==', uid).get();
+        if (totalSnapshot.size >= 10 && tier < 2) {
+            return res.status(400).json({ success: false, message: 'Você atingiu o limite de 10 personagens em sua conta.' });
+        }
+
+        const novoPersonagem = {
+            ...dados,
+            usuario: uid,
+            nome: isCriador ? `${dados.nome || 'Personagem'} (Cópia)` : `${dados.nome || 'Personagem'}`,
+            campanha: "",
+            criadoEm: FieldValue.serverTimestamp()
+        };
+
+        const docCriado = await db.collection('personagens').add(novoPersonagem);
+
+        return res.json({ 
+            success: true, 
+            message: 'Personagem duplicado com sucesso para a sua conta!', 
+            novoId: docCriado.id 
+        });
+
+    } catch (error) {
+        console.error('Erro ao duplicar personagem:', error);
+        return res.status(500).json({ success: false, message: 'Erro interno ao duplicar personagem.' });
+    }
+});
 
 app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
     try {

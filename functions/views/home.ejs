@@ -50,6 +50,11 @@
                             <p class="texto-destaque">
                                 <%- item.descricao %>
                             </p>
+                            <% if (item.resgate) { %>
+                                <button class="btn-resgatar-presente" onclick="resgatarInsignia()">
+                                    <i class="fa-solid fa-gift"></i>
+                                </button>
+                            <% } %>
                         </div>
                     <% } %>
                 </div>
