@@ -739,7 +739,7 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
                 !m.includes('moldura_')
             ),
             orgulho: todasMolduras.filter(m => m.includes('moldura_') && !m.includes('moldura_insignia_')),
-            catarse: ativo ? todasMolduras.filter(m => {
+            apoio: ativo ? todasMolduras.filter(m => {
                 if (!m.includes('molduraT')) return false;
                 const tierM = parseInt(m.split('molduraT')[1][0]);
                 return tierNum >= tierM;
@@ -1719,7 +1719,7 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
             podeEditar = true;
         }
 
-        let usuarioData = { cores: [], catarse: [], orgulho: [], insignias: [] };
+        let usuarioData = { cores: [], apoio: [], orgulho: [], insignias: [] };
         let homebrewsUsuario = [];
         if (uid) {
             const viewerDoc = await db.collection('usuarios').doc(uid).get();
@@ -1752,7 +1752,7 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
                     !m.includes('moldura_')
                 ),
                 orgulho: todasMolduras.filter(m => m.includes('moldura_') && !m.includes('moldura_insignia_')),
-                catarse: ativo ? todasMolduras.filter(m => {
+                apoio: ativo ? todasMolduras.filter(m => {
                     if (!m.includes('molduraT')) return false;
                     const tierM = parseInt(m.split('molduraT')[1][0]);
                     return tierNum >= tierM;
@@ -2240,6 +2240,96 @@ app.post('/personagem/:id/atualizar-multiplos', acessoBetaObrigatorio, async (re
     } catch (error) {
         console.error("Erro ao atualizar múltiplos campos:", error);
         res.status(500).json({ erro: "Erro ao atualizar banco." });
+    }
+});
+
+app.post('/api/personagem/:id/upload-foto', acessoBetaObrigatorio, async (req, res) => {
+    try {
+        const persoId = req.params.id;
+        const uid = req.session.user;
+
+        if (!req.files || !req.files.foto) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Nenhuma imagem foi enviada.' });
+        }
+
+        const file = req.files.foto;
+
+        const temPermissao = await verificarPermissaoEdicao(persoId, uid);
+        if (!temPermissao) {
+            return res.status(403).json({ status: 'erro', mensagem: 'Você não tem permissão para editar este personagem.' });
+        }
+
+        const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+
+        let travaAtiva = true;
+        if (configDoc.exists && configDoc.data().travaImagens !== undefined) {
+            travaAtiva = configDoc.data().travaImagens;
+        }
+
+        const dadosUser = userDoc.exists ? userDoc.data() : {};
+        const apoiador = dadosUser.apoiador || {};
+        const eApoiador = apoiador.ativo === true;
+        const tier = parseInt(apoiador.tier?.toString() || '0', 10);
+
+        if (travaAtiva && (!eApoiador || tier < 1)) {
+            return res.status(403).json({ 
+                status: 'erro',
+                mensagem: 'O upload de fotos para personagens está temporariamente restrito a apoiadores do Catarse (Tier 1+).' 
+            });
+        }
+
+        const processedBuffer = await sharp(file.data)
+            .resize(500, 500, {
+                fit: 'cover',
+                position: 'center'
+            })
+            .jpeg({ quality: 80 })
+            .toBuffer();
+
+        const fileName = `personagens/${persoId}.jpg`;
+        const blob = bucket.file(fileName);
+        const accessToken = uuid();
+
+        const blobStream = blob.createWriteStream({
+            metadata: {
+                contentType: 'image/jpeg',
+                metadata: {
+                    firebaseStorageDownloadTokens: accessToken
+                }
+            },
+            public: true,
+            resumable: false
+        });
+
+        blobStream.on('error', (err) => {
+            console.error('Erro no Storage Stream:', err);
+            return res.status(500).json({ status: 'erro', mensagem: 'Erro ao enviar imagem ao armazenamento.' });
+        });
+
+        blobStream.on('finish', async () => {
+            const encodedPath = encodeURIComponent(fileName);
+            const baseUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${accessToken}`;
+            
+            const urlComCacheBuster = `${baseUrl}&t=${Date.now()}`;
+
+            try {
+                await db.collection('personagens').doc(persoId).update({
+                    fotoUrl: urlComCacheBuster
+                });
+
+                return res.status(200).json({ status: 'sucesso', url: urlComCacheBuster });
+            } catch (firestoreError) {
+                console.error('Erro ao atualizar Firestore pós-upload:', firestoreError);
+                return res.status(500).json({ status: 'erro', mensagem: 'Imagem enviada, mas falha ao salvar no banco.' });
+            }
+        });
+
+        blobStream.end(processedBuffer);
+
+    } catch (error) {
+        console.error("Erro no upload do personagem:", error);
+        return res.status(500).json({ status: 'erro', mensagem: 'Erro interno ao processar a imagem.' });
     }
 });
 

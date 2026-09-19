@@ -311,7 +311,7 @@
                 </div>
 
                 <div class="header-col col-center">
-                    <div class="avatar-wrapper">
+                    <div class="avatar-wrapper" onclick="abrirModal()">
                         <% if (personagem.fotoUrl) { %>
                             <img src="<%= personagem.fotoUrl %>" class="perso-image">
                             <% } else { %>
@@ -1699,6 +1699,62 @@
             %>
         </div>
 
+    </div>
+</div>
+
+<div id="modal-molduras" class="modal-atormentado">
+    <div class="modal-content">
+
+        <div class="container-alterar-foto">
+            <input type="file" id="input-foto-personagem" accept="image/*" style="display: none;" onchange="fazerUploadFoto(event)">
+            
+            <button type="button" class="btn-longo-alterar-foto" onclick="document.getElementById('input-foto-personagem').click()">
+                <i class="fa-solid fa-camera"></i> ALTERAR FOTO
+            </button>
+        </div>
+
+        <div class="modal-tabs">
+            <button class="tab-btn-modal active" onclick="mudarAba(event, 'aba-cores')">CORES</button>
+            <button class="tab-btn-modal" onclick="mudarAba(event, 'aba-apoio')">APOIO</button>
+            <button class="tab-btn-modal" onclick="mudarAba(event, 'aba-orgulho')">ORGULHO</button>
+            <button class="tab-btn-modal" onclick="mudarAba(event, 'aba-insignias')">INSÍGNIAS</button>
+        </div>
+
+        <div class="modal-scroll-area">
+            <div id="aba-cores" class="tab-content-modal active">
+                <div class="molduras-grid">
+                    <% usuario.cores.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+
+            <div id="aba-apoio" class="tab-content-modal">
+                <div class="molduras-grid">
+                    <% usuario.apoio.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+
+            <div id="aba-insignias" class="tab-content-modal">
+                <div class="molduras-grid">
+                    <% usuario.insignias.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+
+            <div id="aba-orgulho" class="tab-content-modal">
+                <div class="molduras-grid">
+                    <% usuario.orgulho.forEach(function(m) { %>
+                        <img src="/<%= m %>" onclick="selecionarMoldura('<%= m %>')" class="moldura-item">
+                    <% }); %>
+                </div>
+            </div>
+        </div>
+        
+        <button type="button" class="btn-fechar-modal" onclick="fecharModal()">FECHAR</button>
     </div>
 </div>
 

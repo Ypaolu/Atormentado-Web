@@ -4460,3 +4460,119 @@ function excluirParceiro(idParceiro) {
         }
     });
 }
+
+function abrirModal() {
+    document.getElementById('modal-molduras').style.display = 'flex';
+}
+
+function fecharModal() {
+    document.getElementById('modal-molduras').style.display = 'none';
+}
+
+async function selecionarMoldura(m) {
+    document.getElementById('moldura-preview').src = '/' + m;
+    document.getElementById('input-moldura').value = m;
+    fecharModal();
+
+    const pathParts = window.location.pathname.split('/');
+    const persoId = pathParts[pathParts.length - 1] || pathParts[pathParts.length - 2];
+
+    try {
+        const response = await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                campos: {
+                    moldura: m
+                }
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'sucesso') {
+            console.log('Moldura atualizada com sucesso!');
+        } else {
+            console.error('Erro ao salvar moldura:', data.erro);
+        }
+    } catch (error) {
+        console.error('Falha na requisição ao atualizar moldura:', error);
+    }
+}
+
+function mudarAba(evt, nomeAba) {
+    let contents = document.getElementsByClassName("tab-content-modal");
+    for (let i = 0; i < contents.length; i++) {
+        contents[i].classList.remove("active");
+    }
+    let tabs = document.getElementsByClassName("tab-btn-modal");
+    for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove("active");
+    }
+    document.getElementById(nomeAba).classList.add("active");
+    evt.currentTarget.classList.add("active");
+}
+
+window.onclick = function(event) {
+    let modalMolduras = document.getElementById('modal-molduras');
+    let modalTitulo = document.getElementById('modal-titulo-principal');
+    let modalTituloSlot = document.getElementById('modal-titulos-slot');
+
+    if (event.target == modalMolduras) fecharModal();
+    if (event.target == modalTitulo) fecharModalTitulo();
+    if (event.target == modalTituloSlot) fecharModalTituloSlot();
+}
+
+async function fazerUploadFoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const pathParts = window.location.pathname.split('/');
+    const persoId = pathParts[pathParts.length - 1] || pathParts[pathParts.length - 2];
+
+    const formData = new FormData();
+    formData.append('foto', file);
+
+    const btn = document.querySelector('.btn-longo-alterar-foto');
+    const textoOriginal = btn.innerHTML;
+
+    try {
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ENVIANDO...';
+        btn.disabled = true;
+
+        const response = await fetch(`/api/personagem/${persoId}/upload-foto`, {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === 'sucesso') {
+            let img = document.querySelector('.perso-image');
+            if (img) {
+                img.src = data.url;
+            } else {
+                const avatarWrapper = document.querySelector('.avatar-wrapper');
+                const iconePlaceholder = avatarWrapper.querySelector('.perso-avatar');
+                if (iconePlaceholder) iconePlaceholder.remove();
+
+                const novaImg = document.createElement('img');
+                novaImg.src = data.url;
+                novaImg.className = 'perso-image';
+                avatarWrapper.insertBefore(novaImg, avatarWrapper.firstChild);
+            }
+            fecharModal();
+        } else {
+            alert(data.mensagem || "Erro ao atualizar a foto do personagem.");
+        }
+    } catch (error) {
+        console.error("Erro na requisição de upload:", error);
+        alert("Ocorreu um erro ao tentar conectar ao servidor.");
+    } finally {
+        event.target.value = '';
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+    }
+}
