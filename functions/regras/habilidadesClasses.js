@@ -5,31 +5,31 @@ const habilidadesClassesRPG = {
     'nvl': '20'
   },
   'Linhagem Dracônica': {
-    'descricao': `Escolha um tipo de dano entre ácido, eletricidade, fogo ou frio.
-• Básica. Você soma seu Carisma em seus pontos de vida iniciais e recebe redução de dano 5 ao tipo escolhido.
-• Aprimorada. Suas magias do tipo escolhido custam –1 PM e causam +1 ponto de dano por dado.
-• Superior. Você passa a somar o dobro do seu Carisma em seus pontos de vida iniciais e se torna imune a dano do tipo escolhido. Além disso, sempre que reduz um ou mais inimigos a 0 PV ou menos com uma magia do tipo escolhido, você recebe uma quantidade de PM temporários igual ao círculo da magia.`,
+    'descricao': `Escolha um tipo de dano entre ácido, eletricidade, fogo ou frio.<br>
+<b>Básica:</b> Você soma seu Carisma em seus pontos de vida iniciais e recebe redução de dano 5 ao tipo escolhido.<br>
+<b>Aprimorada:</b> Suas magias do tipo escolhido custam –1 PM e causam +1 ponto de dano por dado.<br>
+<b>Superior:</b> Você passa a somar o dobro do seu Carisma em seus pontos de vida iniciais e se torna imune a dano do tipo escolhido. Além disso, sempre que reduz um ou mais inimigos a 0 PV ou menos com uma magia do tipo escolhido, você recebe uma quantidade de PM temporários igual ao círculo da magia.<br>`,
     'tag': 'Arcanista',
     'nvl': '1'
   },
   'Linhagem Feérica': {
-    'descricao': `• Básica. Você se torna treinado em Enganação e aprende uma magia de 1° círculo de encantamento ou ilusão, arcana ou divina, a sua escolha.
-• Aprimorada. A CD para resistir a suas magias de encantamento e ilusão aumenta em +2 e suas magias dessas escolas custam –1 PM.
-• Superior. Você recebe +2 em Carisma. Se uma criatura passar no teste de resistência contra uma magia de encantamento ou ilusão lançada por você, você fica alquebrado até o final da cena.`,
+    'descricao': `<b>Básica:</b> Você se torna treinado em Enganação e aprende uma magia de 1° círculo de encantamento ou ilusão, arcana ou divina, a sua escolha.<br>
+<b>Aprimorada:</b> A CD para resistir a suas magias de encantamento e ilusão aumenta em +2 e suas magias dessas escolas custam –1 PM.<br>
+<b>Superior:</b> Você recebe +2 em Carisma. Se uma criatura passar no teste de resistência contra uma magia de encantamento ou ilusão lançada por você, você fica alquebrado até o final da cena.<br>`,
     'tag': 'Arcanista',
     'nvl': '1'
   },
   'Linhagem Rubra': {
-    'descricao': `• Básica. Você recebe um poder da Tormenta. Além disso, pode perder outro atributo em vez de Carisma por poderes da Tormenta.
-• Aprimorada. Escolha uma magia para cada poder da Tormenta que você possui. Essas magias custam –1 PM. Sempre que recebe um novo poder da Tormenta, você pode escolher uma nova magia. Esta herança conta como um poder da Tormenta (exceto para perda de Carisma).
-• Superior. Você recebe +4 PM para cada poder da Tormenta que tiver. Esta herança conta como um poder da Tormenta (exceto para perda de Carisma).`,
+    'descricao': `<b>Básica:</b> Você recebe um poder da Tormenta. Além disso, pode perder outro atributo em vez de Carisma por poderes da Tormenta.<br>
+<b>Aprimorada:</b> Escolha uma magia para cada poder da Tormenta que você possui. Essas magias custam –1 PM. Sempre que recebe um novo poder da Tormenta, você pode escolher uma nova magia. Esta herança conta como um poder da Tormenta (exceto para perda de Carisma).<br>
+<b>Superior:</b> Você recebe +4 PM para cada poder da Tormenta que tiver. Esta herança conta como um poder da Tormenta (exceto para perda de Carisma).<br>`,
     'tag': 'Arcanista',
     'nvl': '1'
   },
   'Linhagem Abençoada': {
-    'descricao': `• Básica. Escolha um deus maior. Uma vez feita, essa escolha não pode ser mudada. Você aprende uma magia divina de 1° círculo e pode aprender magias divinas de 1° círculo como magias de feiticeiro. No 2° nível, você recebe um poder concedido do deus escolhido, aprovado pelo mestre, sem precisar ser devoto dele (mas você ainda pode ser devoto desse ou de outro deus).
-• Aprimorada. Suas magias divinas de círculo igual ou menor que sua Sabedoria custam –1 PM e você pode aprender magias divinas de 2° e 3° círculos como magias de feiticeiro.
-• Superior. Você recebe +1 em Sabedoria e aprende uma magia divina de cada círculo a que tenha acesso, limitado por sua Sabedoria. A cada dia, após descansar, pode trocar essas magias por outras dos mesmos círculos. Por fim, pode aprender magias divinas de 4° e 5° círculos como magias de feiticeiro.`,
+    'descricao': `<b>Básica:</b> Escolha um deus maior. Uma vez feita, essa escolha não pode ser mudada. Você aprende uma magia divina de 1° círculo e pode aprender magias divinas de 1° círculo como magias de feiticeiro. No 2° nível, você recebe um poder concedido do deus escolhido, aprovado pelo mestre, sem precisar ser devoto dele (mas você ainda pode ser devoto desse ou de outro deus).<br>
+<b>Aprimorada:</b> Suas magias divinas de círculo igual ou menor que sua Sabedoria custam –1 PM e você pode aprender magias divinas de 2° e 3° círculos como magias de feiticeiro.<br>
+<b>Superior:</b> Você recebe +1 em Sabedoria e aprende uma magia divina de cada círculo a que tenha acesso, limitado por sua Sabedoria. A cada dia, após descansar, pode trocar essas magias por outras dos mesmos círculos. Por fim, pode aprender magias divinas de 4° e 5° círculos como magias de feiticeiro.<br>`,
     'tag': 'Arcanista',
     'nvl': '1'
   },

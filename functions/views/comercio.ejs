@@ -1,0 +1,32 @@
+<%- include('partials/cabecalho') %>
+<link rel="stylesheet" href="/comercio.css">
+
+<div class="comercio-container">
+    <div class="comercio-header">
+        <h1>Comércio</h1>
+        <div class="rt-display">
+            <img src="/iconeRT.png" alt="Resquícios da Tempestade" class="rt-icone">
+            <span class="rt-valor"><%= valorRT %></span>
+        </div>
+    </div>
+
+    <div class="abas-container">
+        <button class="aba-btn ativa" onclick="abrirAba('Rara')">Rara</button>
+        <button class="aba-btn" onclick="abrirAba('Super Rara')">Super Rara</button>
+        <button class="aba-btn" onclick="abrirAba('Épica')">Épica</button>
+        <button class="aba-btn" onclick="abrirAba('Lendária')">Lendária</button>
+    </div>
+
+    <div id="loja-conteudo" class="loja-conteudo">
+    </div>
+</div>
+
+<script>
+    window.USUARIO_RT = <%= valorRT %>;
+    window.USUARIO_INSIGNIAS = <%- JSON.stringify(insignias || []) %>;
+    window.USUARIO_TITULOS = <%- JSON.stringify(titulos || []) %>;
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/scripts/comercio.js"></script>
+<%- include('partials/rodape') %>

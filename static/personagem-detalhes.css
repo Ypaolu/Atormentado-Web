@@ -1592,3 +1592,60 @@
     background-color: #444444;
     cursor: not-allowed;
 }
+
+.filtro-container {
+    background-color: #1E1E1E;
+    border: 1px solid #890000;
+    border-radius: 10px;
+    padding: 20px;
+    width: 300px;
+    color: white;
+    font-family: sans-serif;
+  }
+
+  .filtro-container h3 {
+    text-align: center;
+    margin-top: 0;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    margin-bottom: 4px;
+    color: #ccc;
+  }
+
+  .form-group select {
+    background-color: #1E1E1E;
+    color: white;
+    border: 1px solid #890000;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .form-group select:focus {
+    border-width: 2px;
+  }
+
+  .btn-aplicar {
+    width: 100%;
+    background-color: transparent;
+    color: #890000;
+    border: none;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 10px;
+    cursor: pointer;
+    text-align: right;
+  }
+
+  .btn-aplicar:hover {
+    color: #b30000;
+  }

@@ -3207,58 +3207,6 @@ document.addEventListener('click', () => {
     document.querySelectorAll('.dropdown-add-menu').forEach(m => m.style.display = 'none');
 });
 
-window.adicionarDoLivro = function() {
-    Swal.fire({
-        title: 'Em desenvolvimento',
-        text: 'A integração direta com os itens do livro oficial está sendo trabalhada!',
-        icon: 'info',
-        background: '#111',
-        color: '#fff',
-        confirmButtonColor: '#890000',
-        customClass: { popup: 'popup-borda-vermelha' }
-    });
-};
-
-window.abrirModalHomebrews = function(tipo, fonte) {
-    if (fonte === 'campanha') {
-        const campId = document.getElementById('hidden-campanha-id')?.value;
-        if (!campId || campId.trim() === '') {
-            Swal.fire({
-                title: 'Aviso',
-                text: 'Esse personagem não está em uma campanha.',
-                icon: 'warning',
-                background: '#111',
-                color: '#fff',
-                confirmButtonColor: '#890000',
-                customClass: { popup: 'popup-borda-vermelha' }
-            });
-            return;
-        }
-    }
-
-    const divId = `hb-${tipo.toLowerCase()}-${fonte}`;
-    const containerOrigem = document.getElementById(divId);
-    
-    const htmlConteudo = containerOrigem 
-        ? containerOrigem.innerHTML 
-        : '<p style="text-align:center; color:#888;">Erro ao carregar lista.</p>';
-
-    const tituloModal = fonte === 'campanha' 
-        ? `Homebrews da Campanha (${tipo}s)` 
-        : `Suas Homebrews (${tipo}s)`;
-
-    Swal.fire({
-        title: tituloModal,
-        html: `<div style="text-align: left; max-height: 65vh; overflow-y: auto; padding-right: 5px;">${htmlConteudo}</div>`,
-        width: '800px',
-        background: '#111',
-        color: '#fff',
-        showConfirmButton: false,
-        showCloseButton: true,
-        customClass: { popup: 'popup-borda-vermelha' }
-    });
-};
-
 window.toggleCardHbModal = function(headerElement) {
     const card = headerElement.closest('.hb-card');
     const content = card.querySelector('.hb-card-content');
@@ -3270,112 +3218,6 @@ window.toggleCardHbModal = function(headerElement) {
     } else {
         content.style.display = 'none';
         icon.style.transform = 'rotate(0deg)';
-    }
-};
-
-window.adicionarHomebrewNaFicha = async function(idHomebrew, fonte) {
-    const lista = fonte === 'usuario' ? window.hbsUsuarioGlobais : window.hbsCampanhaGlobais;
-    
-    const hb = lista.find(item => item.id_doc === idHomebrew);
-
-    if (!hb) {
-        Swal.fire({
-            title: 'Erro',
-            text: 'Não foi possível localizar os dados desta Homebrew.',
-            icon: 'error',
-            background: '#111', color: '#fff'
-        });
-        return;
-    }
-
-    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
-    let atualizacoes = {};
-
-    try {
-        Swal.close();
-
-        if (hb.tipo === 'Magia') {
-            atualizacoes[`magia.${hb.nome}`] = hb; 
-            
-            await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: atualizacoes })
-            });
-            await recarregarAbaDinamicamente('aba-magias');
-        } 
-        else if (hb.tipo === 'Habilidade') {
-            atualizacoes[`habilidades.${hb.nome}`] = {
-                descricao: hb.descricao || '',
-                tag: hb.tag || 'Outros'
-            };
-            
-            await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: atualizacoes })
-            });
-            await recarregarAbaDinamicamente('aba-habilidades');
-        } 
-        else if (hb.tipo === 'Item') {
-            let tipoInventario = hb.categoria || 'Gerais';
-            
-            let categoriaSub = hb.categoria; 
-            if (tipoInventario === 'Armas') categoriaSub = hb.categoriaArma || 'Arma Simples';
-            if (tipoInventario === 'Armaduras') categoriaSub = hb.categoriaArmadura || 'Armadura Leve';
-            if (tipoInventario === 'Gerais') categoriaSub = hb.categoriaGeral || 'Equipamentos de Aventura';
-
-            let payload = {
-                isEdit: false,
-                idAntigo: null,
-                nomeAntigo: '',
-                tipoAntigo: '',
-                novoItem: {
-                    nome: hb.nome,
-                    dados: { 
-                        ...hb, 
-                        tipo: tipoInventario,    
-                        categoria: categoriaSub,
-                        id: Date.now().toString(), 
-                        equipado: false 
-                    }
-                }
-            };
-            
-            await fetch(`/api/personagem/${persoId}/salvar-equipamento`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            
-            await recarregarAbaDinamicamente('aba-inventario');
-            
-            if (['Armas', 'Escudos'].includes(tipoInventario)) {
-                await recarregarAbaDinamicamente('aba-ataques');
-            }
-        }
-
-        Swal.fire({
-            title: 'Adicionado!',
-            text: `${hb.nome} foi enviado para a sua ficha.`,
-            icon: 'success',
-            background: '#111',
-            color: '#fff',
-            confirmButtonColor: '#890000',
-            timer: 2000,
-            showConfirmButton: false,
-            customClass: { popup: 'popup-borda-vermelha' }
-        });
-
-    } catch (error) {
-        console.error("Erro ao adicionar homebrew:", error);
-        Swal.fire({
-            title: 'Erro',
-            text: 'Houve um problema de conexão ao salvar na ficha.',
-            icon: 'error',
-            background: '#111', color: '#fff',
-            customClass: { popup: 'popup-borda-vermelha' }
-        });
     }
 };
 
@@ -4640,3 +4482,1066 @@ async function fazerUploadFoto(event) {
         btn.disabled = false;
     }
 }
+
+function obterDadosLivroOficial(tipo) {
+    const lista = [];
+
+    if (tipo === 'Magia') {
+        if (typeof magiasRPG !== 'undefined') {
+            Object.entries(magiasRPG).forEach(([nome, dados]) => {
+                lista.push({
+                    id_doc: `livro-magia-${nome}`,
+                    nome,
+                    tipo: 'Magia',
+                    origem: 'livro',
+                    ...dados
+                });
+            });
+        }
+    } 
+    else if (tipo === 'Item') {
+        if (typeof itensRPG !== 'undefined') {
+            Object.entries(itensRPG).forEach(([nome, dados]) => {
+                lista.push({
+                    id_doc: `livro-item-${nome}`,
+                    nome,
+                    tipo: 'Item',
+                    origem: 'livro',
+                    ...dados
+                });
+            });
+        }
+    } 
+    else if (tipo === 'Habilidade') {
+        const origensHabilidades = [
+            { fonte: typeof poderesRPG !== 'undefined' ? poderesRPG : {}, tag: 'Poder Geral' },
+            { fonte: typeof poderesClassesRPG !== 'undefined' ? poderesClassesRPG : {}, tag: 'Poder de Classe' },
+            { fonte: typeof habilidadesClassesRPG !== 'undefined' ? habilidadesClassesRPG : {}, tag: 'Habilidade de Classe' },
+            { fonte: typeof poderesRacasRPG !== 'undefined' ? poderesRacasRPG : {}, tag: 'Poder Racial' },
+            { fonte: typeof complicacoesRPG !== 'undefined' ? complicacoesRPG : {}, tag: 'Complicação' }
+        ];
+
+        origensHabilidades.forEach(({ fonte, tag }) => {
+            Object.entries(fonte).forEach(([nome, dados]) => {
+                const descricao = typeof dados === 'string' ? dados : (dados.descricao || '');
+                lista.push({
+                    id_doc: `livro-hab-${nome}`,
+                    nome,
+                    tipo: 'Habilidade',
+                    tag: dados.tag || tag,
+                    descricao,
+                    origem: 'livro',
+                    ...(typeof dados === 'object' ? dados : {})
+                });
+            });
+        });
+    }
+
+    return lista;
+}
+
+window.filtrarItensLivroModal = function() {
+    const termo = document.getElementById('input-filtro-livro').value.toLowerCase();
+    const cards = document.querySelectorAll('#container-livro-modal .hb-card');
+
+    cards.forEach(card => {
+        const texto = card.innerText.toLowerCase();
+        card.style.display = texto.includes(termo) ? 'block' : 'none';
+    });
+};
+
+window.adicionarItemNaFicha = async function(idItem, origem = 'oficial', fonteHomebrew = 'usuario') {
+  let item = null;
+
+  if (origem === 'oficial') {
+    item = (window.livroOficialGlobais || []).find(i => i.id_doc === idItem || i.id === idItem);
+  } else {
+    const lista = fonteHomebrew === 'usuario' ? window.hbsUsuarioGlobais : window.hbsCampanhaGlobais;
+    item = (lista || []).find(i => i.id_doc === idItem || i.id === idItem);
+  }
+
+  if (!item) {
+    Swal.fire({
+      title: 'Erro',
+      text: 'Não foi possível localizar os dados deste elemento.',
+      icon: 'error',
+      background: '#111',
+      color: '#fff',
+      customClass: { popup: 'popup-borda-vermelha' }
+    });
+    return;
+  }
+
+  const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+  let atualizacoes = {};
+
+  try {
+    Swal.close();
+
+    if (item.tipo === 'Magia') {
+      atualizacoes[`magia.${item.nome}`] = item;
+
+      await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campos: atualizacoes })
+      });
+      await recarregarAbaDinamicamente('aba-magias');
+    } 
+    else if (item.tipo === 'Habilidade' || !item.tipo) { 
+      atualizacoes[`habilidades.${item.nome}`] = {
+        descricao: item.descricao || '',
+        tag: item.tag || item.classe || 'Outros'
+      };
+
+      await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campos: atualizacoes })
+      });
+      await recarregarAbaDinamicamente('aba-habilidades');
+    } 
+    else if (item.tipo === 'Item') {
+      let tipoInventario = item.categoria || 'Gerais';
+      let categoriaSub = item.categoria;
+
+      if (tipoInventario === 'Armas') categoriaSub = item.categoriaArma || 'Arma Simples';
+      if (tipoInventario === 'Armaduras') categoriaSub = item.categoriaArmadura || 'Armadura Leve';
+      if (tipoInventario === 'Gerais') categoriaSub = item.categoriaGeral || 'Equipamentos de Aventura';
+
+      let payload = {
+        isEdit: false,
+        idAntigo: null,
+        nomeAntigo: '',
+        tipoAntigo: '',
+        novoItem: {
+          nome: item.nome,
+          dados: {
+            ...item,
+            tipo: tipoInventario,
+            categoria: categoriaSub,
+            id: Date.now().toString(),
+            equipado: false
+          }
+        }
+      };
+
+      await fetch(`/api/personagem/${persoId}/salvar-equipamento`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      await recarregarAbaDinamicamente('aba-inventario');
+
+      if (['Armas', 'Escudos'].includes(tipoInventario)) {
+        await recarregarAbaDinamicamente('aba-ataques');
+      }
+    }
+
+    Swal.fire({
+      title: 'Adicionado!',
+      text: `${item.nome} foi enviado para a sua ficha.`,
+      icon: 'success',
+      background: '#111',
+      color: '#fff',
+      confirmButtonColor: '#890000',
+      timer: 2000,
+      showConfirmButton: false,
+      customClass: { popup: 'popup-borda-vermelha' }
+    });
+
+  } catch (error) {
+    console.error("Erro ao adicionar registro à ficha:", error);
+    Swal.fire({
+      title: 'Erro',
+      text: 'Houve um problema de conexão ao salvar na ficha.',
+      icon: 'error',
+      background: '#111',
+      color: '#fff',
+      customClass: { popup: 'popup-borda-vermelha' }
+    });
+  }
+};
+
+window.abrirModalHomebrews = function(tipo, fonte) {
+  if (fonte === 'campanha') {
+    const campId = document.getElementById('hidden-campanha-id')?.value;
+    if (!campId || campId.trim() === '') {
+      Swal.fire({
+        title: 'Aviso',
+        text: 'Esse personagem não está em uma campanha.',
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        confirmButtonColor: '#890000',
+        customClass: { popup: 'popup-borda-vermelha' }
+      });
+      return;
+    }
+  }
+
+  const divId = `hb-${tipo.toLowerCase()}-${fonte}`;
+  const containerOrigem = document.getElementById(divId);
+
+  const htmlConteudo = containerOrigem 
+    ? containerOrigem.innerHTML 
+    : '<p style="text-align:center; color:#888;">Nenhuma homebrew encontrada.</p>';
+
+  const tituloModal = fonte === 'campanha' 
+    ? `Homebrews da Campanha (${tipo}s)` 
+    : `Suas Homebrews (${tipo}s)`;
+
+  Swal.fire({
+    title: tituloModal,
+    html: `
+      <div id="container-livro-modal" style="text-align: left; max-height: 55vh; overflow-y: auto; padding-right: 5px;">
+        ${htmlConteudo}
+      </div>
+    `,
+    width: '800px',
+    background: '#111',
+    color: '#fff',
+    showConfirmButton: false,
+    showCloseButton: true,
+    customClass: { popup: 'popup-borda-vermelha' },
+    didOpen: () => {}
+  });
+};
+
+function renderizarBadgesLivro(item) {
+    if (item.tipo !== 'Magia') return '';
+
+    let badges = '';
+    if (item.circulo) badges += `<span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;">${item.circulo} Círculo</span>`;
+    if (item.classificacao) badges += `<span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;">${item.classificacao}</span>`;
+    if (item.escola) badges += `<span class="info-badge" style="background:#111; border:1px solid #333; padding:2px 6px; border-radius:3px;">${item.escola}</span>`;
+
+    if (!badges) return '';
+    return `<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">${badges}</div>`;
+}
+
+function renderizarSpecsLivro(item) {
+    let specs = '';
+
+    if (item.tipo === 'Item') {
+        if (item.danoSecundario) {
+            if (item.dano) specs += `<span><strong style="color:#ff4d4d;">Dano:</strong> ${item.dano} <b>+</b> ${item.danoSecundario}</span>`;
+        } else {
+            if (item.dano) specs += `<span><strong style="color:#ff4d4d;">Dano:</strong> ${item.dano}</span>`;
+        }
+        if ((item.categoria === 'Armas' || item.categoria === 'Escudos') && item.multiplicador && item.margemAmeaca) {
+            specs += `<span><strong style="color:#ff4d4d;">Crítico:</strong> ${item.margemAmeaca}/${item.multiplicador}x</span>`;
+        }
+        if (item.alcance) specs += `<span><strong style="color:#ff4d4d;">Alcance:</strong> ${item.alcance}</span>`;
+        if (item.categoriaArma) specs += `<span><strong style="color:#ff4d4d;">Proficiência:</strong> ${item.categoriaArma}</span>`;
+        if (item.empunhadura) specs += `<span><strong style="color:#ff4d4d;">Empunhadura:</strong> ${item.empunhadura}</span>`;
+        if (item.tipoDano) specs += `<span><strong style="color:#ff4d4d;">Tipo do Dano:</strong> ${item.tipoDano}</span>`;
+        if (item.periciaDiferente && item.periciaDiferente !== 'PADRÃO') specs += `<span><strong style="color:#ff4d4d;">Perícia Diferente:</strong> ${item.periciaDiferente}</span>`;
+        if (item.somaAtributo && item.somaAtributo !== 'Não') specs += `<span><strong style="color:#ff4d4d;">Soma:</strong> ${item.somaAtributo}</span>`;
+        if (item.categoria === 'Armaduras' || item.categoria === 'Escudos') {
+            if (item.bonusDefesa !== undefined) specs += `<span><strong style="color:#ff4d4d;">Bônus da Defesa:</strong> ${item.bonusDefesa}</span>`;
+            if (item.penalidadeArmadura !== undefined) specs += `<span><strong style="color:#ff4d4d;">Penalidade de Armadura:</strong> ${item.penalidadeArmadura}</span>`;
+        }
+        if (item.quantidade !== undefined && item.categoria === 'Munições') specs += `<span><strong style="color:#ff4d4d;">Quantidade:</strong> ${item.quantidade}</span>`;
+        if (item.espaco !== undefined) specs += `<span><strong style="color:#ff4d4d;">Espaço:</strong> ${item.espaco}</span>`;
+    }
+
+    if (item.tipo === 'Magia') {
+        if (item.execucao) specs += `<span><strong style="color:#ff4d4d;">Execução:</strong> ${item.execucao}</span>`;
+        if (item.alcance) specs += `<span><strong style="color:#ff4d4d;">Alcance:</strong> ${item.alcance}</span>`;
+        if (item.alvo) specs += `<span><strong style="color:#ff4d4d;">Alvo:</strong> ${item.alvo}</span>`;
+        if (item.area) specs += `<span><strong style="color:#ff4d4d;">Área:</strong> ${item.area} ${item.tamanho || ''}</span>`;
+        if (item.efeito) specs += `<span><strong style="color:#ff4d4d;">Efeito:</strong> ${item.efeito}</span>`;
+        if (item.duracao) specs += `<span><strong style="color:#ff4d4d;">Duração:</strong> ${item.duracao}</span>`;
+        if (item.resistencia) specs += `<span><strong style="color:#ff4d4d;">Resistência:</strong> ${item.resistencia} ${item.resistenciaQntd || ''}</span>`;
+    }
+
+    if (!specs) return '';
+    return `<div class="hb-specs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px 15px; margin-bottom: 15px;">${specs}</div>`;
+}
+
+function renderizarAprimoramentosLivro(item) {
+    if (!item.aprimoramentos || item.aprimoramentos.length === 0) return '';
+
+    let blocos = item.aprimoramentos.map(a => `
+        <div class="hb-sub-item" style="background: #111; padding: 10px; border-radius: 4px; border-left: 3px solid #890000; margin-bottom: 5px;">
+            <strong style="color:#ff4d4d;">• ${a.custo}</strong>
+            <div class="sub-desc" style="margin-top: 5px;">${a.descricao}</div>
+        </div>
+    `).join('');
+
+    return `
+        <div class="hb-section" style="margin-bottom: 15px;">
+            <strong style="display:block; color:#fff; margin-bottom:5px;">Aprimoramentos:</strong>
+            ${blocos}
+        </div>
+    `;
+}
+
+function renderizarSubtituloLivro(item) {
+    if (item.tipo === 'Item' && item.categoria) {
+        return `<span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;">${item.categoria}</span>`;
+    }
+    if (item.tipo === 'Habilidade' && item.tag) {
+        return `<span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;">${item.tag}</span>`;
+    }
+    if (item.tipo === 'Magia') {
+        return `<span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;">${item.tipo} ${item.classificacao || ''} ${item.escola || ''} ${item.circulo || ''}</span>`;
+    }
+    return `<span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;">${item.tipo}</span>`;
+}
+
+const TAGS_PODERES_HAB = ['Combate','Destino','Magia','Concedidos','Tormenta','Grupo','Raça','Peso da Idade','Complicações'];
+
+function normalizarListaLivro(fonte) {
+    if (!fonte) return [];
+    if (Array.isArray(fonte)) {
+        return fonte.map(item => ({ ...item, nome: item.nome }));
+    }
+    return Object.entries(fonte).map(([nome, dados]) => {
+        if (typeof dados === 'string') return { nome, descricao: dados };
+        return { nome, ...dados };
+    });
+}
+
+function obterPoderesRacaLivro(racaAlvo, usandoSubtipo) {
+    return normalizarListaLivro(window.poderesRacasRPG).filter(p => {
+        const tagPoder = p.tag;
+        if (Array.isArray(tagPoder)) return tagPoder.includes(racaAlvo);
+        if (!usandoSubtipo) return tagPoder === racaAlvo || !tagPoder;
+        return tagPoder === racaAlvo;
+    });
+}
+
+function obterPoderesDivindadeLivro(divindade) {
+    const dados = (window.deusesRPG && window.deusesRPG[divindade]) || {};
+    const poderes = dados.poderes || {};
+    return Object.entries(poderes).map(([nome, descricao]) => ({ nome, descricao, tag: divindade }));
+}
+
+function obterComplicacoesLivro(tipo) {
+    return normalizarListaLivro(window.complicacoesRPG).filter(c => {
+        const tagC = c.tag || '';
+        return tipo === 'Comportamental' ? tagC === 'Comportamental' : tagC !== 'Comportamental';
+    });
+}
+
+function obterPoderesGeraisLivro(tag) {
+    return normalizarListaLivro(window.poderesRPG).filter(p => (p.tag || '') === tag);
+}
+
+function obterListaPoderesLivroHab() {
+    const st = window._livroHabState;
+    if (st.tag === 'Raça') {
+        let racaAlvo = st.raca;
+        let usandoSubtipo = false;
+        if (st.raca === 'Duende' && st.tipoDuende === 'Presentes Duende') { racaAlvo = 'Presentes Duende'; usandoSubtipo = true; }
+        else if (st.raca === 'Kallyanach' && st.tipoKally === 'Benção do Deus dos Dragões') { racaAlvo = 'Benção do Deus dos Dragões'; usandoSubtipo = true; }
+        return obterPoderesRacaLivro(racaAlvo, usandoSubtipo);
+    }
+    if (st.tag === 'Concedidos') return obterPoderesDivindadeLivro(st.divindade);
+    if (st.tag === 'Complicações') return obterComplicacoesLivro(st.complicacao);
+    return obterPoderesGeraisLivro(st.tag);
+}
+
+function obterListaClassesLivroHab() {
+    const st = window._livroHabState;
+    const classesRPGObj = window.classesRPG || {};
+
+    const tagAlvo = (st.classe === 'Treinador' && st.tipoTreinador === 'Truques') ? 'Truques' : st.classe;
+
+    let iniciais = [];
+    if (tagAlvo !== 'Truques') {
+        const classeInfo = classesRPGObj[st.classe] || {};
+        if (classeInfo.habilidadesIniciais) {
+            Object.entries(classeInfo.habilidadesIniciais).forEach(([nome, descricao]) => {
+                iniciais.push({ nome, descricao, tag: st.classe, nvl: 1 });
+            });
+        }
+    }
+
+    const habClasseLista = normalizarListaLivro(window.habilidadesClassesRPG)
+        .filter(h => (h.tag || '') === tagAlvo)
+        .map(h => ({ ...h, nome: (h.nome || '').includes('|') ? h.nome.split('|')[0].trim() : h.nome }));
+
+    const todasHabilidades = [...iniciais, ...habClasseLista].sort((a, b) => (parseInt(a.nvl) || 0) - (parseInt(b.nvl) || 0));
+
+    const poderesClasseLista = normalizarListaLivro(window.poderesClassesRPG)
+        .filter(p => (p.tag || '') === tagAlvo || (tagAlvo !== 'Truques' && p.nome === 'Aumento de Atributo'));
+
+    return { habilidades: todasHabilidades, poderes: poderesClasseLista };
+}
+
+function opcoesClassesLivroHab() {
+    const classesRPGObj = window.classesRPG || {};
+    const lista = Object.keys(classesRPGObj)
+        .filter(c => c !== 'Truques'.includes(c));
+    
+    return lista;
+}
+
+function opcoesRacasLivroHab() {
+    return Object.keys(window.racasRPG || {}).filter(r => r !== 'Presentes Duende' && r !== 'Benção do Deus dos Dragões');
+}
+function opcoesDivindadesLivroHab() {
+    return Object.keys(window.deusesRPG || {});
+}
+
+function renderizarControlesLivroHab() {
+    const st = window._livroHabState;
+    let html = `
+        <div style="display:flex; gap:10px; margin-bottom:15px;">
+            <button type="button" onclick="mudarAbaLivroHab('Poderes')" style="flex:1; padding:8px; border-radius:4px; border:1px solid #890000; cursor:pointer; font-weight:bold; background:${st.aba === 'Poderes' ? '#890000' : '#222'}; color:#fff;">Poderes</button>
+            <button type="button" onclick="mudarAbaLivroHab('Classes')" style="flex:1; padding:8px; border-radius:4px; border:1px solid #890000; cursor:pointer; font-weight:bold; background:${st.aba === 'Classes' ? '#890000' : '#222'}; color:#fff;">Classes</button>
+        </div>
+    `;
+
+    if (st.aba === 'Poderes') {
+        html += `
+            <select id="sel-livrohab-tag" style="${swalInputDarkStyle}" onchange="mudarTagLivroHab(this.value)">
+                ${TAGS_PODERES_HAB.map(t => `<option value="${t}" ${st.tag === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+        `;
+        if (st.tag === 'Concedidos') {
+            html += `
+                <select id="sel-livrohab-divindade" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.divindade=this.value; renderizarListaLivroHab();">
+                    ${opcoesDivindadesLivroHab().map(d => `<option value="${d}" ${st.divindade === d ? 'selected' : ''}>${d}</option>`).join('')}
+                </select>
+            `;
+        }
+        if (st.tag === 'Complicações') {
+            html += `
+                <select id="sel-livrohab-complicacao" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.complicacao=this.value; renderizarListaLivroHab();">
+                    <option value="Comportamental" ${st.complicacao === 'Comportamental' ? 'selected' : ''}>Comportamental</option>
+                    <option value="Classes" ${st.complicacao === 'Classes' ? 'selected' : ''}>Classes</option>
+                </select>
+            `;
+        }
+        if (st.tag === 'Raça') {
+            html += `
+                <select id="sel-livrohab-raca" style="${swalInputDarkStyle}; margin-top:8px;" onchange="mudarRacaLivroHab(this.value)">
+                    ${opcoesRacasLivroHab().map(r => `<option value="${r}" ${st.raca === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>
+            `;
+            if (st.raca === 'Duende') {
+                html += `
+                    <select id="sel-livrohab-duende" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.tipoDuende=this.value; renderizarListaLivroHab();">
+                        <option value="Poderes de Duende" ${st.tipoDuende === 'Poderes de Duende' ? 'selected' : ''}>Poderes de Duende</option>
+                        <option value="Presentes Duende" ${st.tipoDuende === 'Presentes Duende' ? 'selected' : ''}>Presentes Duende</option>
+                    </select>
+                `;
+            }
+            if (st.raca === 'Kallyanach') {
+                html += `
+                    <select id="sel-livrohab-kally" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.tipoKally=this.value; renderizarListaLivroHab();">
+                        <option value="Poderes de Kallyanach" ${st.tipoKally === 'Poderes de Kallyanach' ? 'selected' : ''}>Poderes de Kallyanach</option>
+                        <option value="Benção do Deus dos Dragões" ${st.tipoKally === 'Benção do Deus dos Dragões' ? 'selected' : ''}>Benção do Deus dos Dragões</option>
+                    </select>
+                `;
+            }
+        }
+     } else {
+        html += `
+            <select id="sel-livrohab-classe" style="${swalInputDarkStyle}" onchange="mudarClasseLivroHab(this.value)">
+                ${opcoesClassesLivroHab().map(c => `<option value="${c}" ${st.classe === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+        `;
+        if (st.classe === 'Treinador') {
+            html += `
+                <select id="sel-livrohab-treinador" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.tipoTreinador=this.value; renderizarListaLivroHab();">
+                    <option value="Poder de Treinador" ${st.tipoTreinador === 'Poder de Treinador' ? 'selected' : ''}>Poder de Treinador</option>
+                    <option value="Truques" ${st.tipoTreinador === 'Truques' ? 'selected' : ''}>Truques</option>
+                </select>
+            `;
+        }
+    }
+
+    return html;
+}
+
+window.mudarAbaLivroHab = function(aba) {
+    window._livroHabState.aba = aba;
+    document.getElementById('filtros-livrohab').innerHTML = renderizarControlesLivroHab();
+    renderizarListaLivroHab();
+};
+
+window.mudarTagLivroHab = function(tag) {
+    window._livroHabState.tag = tag;
+    document.getElementById('filtros-livrohab').innerHTML = renderizarControlesLivroHab();
+    renderizarListaLivroHab();
+};
+
+window.mudarRacaLivroHab = function(raca) {
+    window._livroHabState.raca = raca;
+    window._livroHabState.tipoDuende = 'Poderes de Duende';
+    window._livroHabState.tipoKally = 'Poderes de Kallyanach';
+    document.getElementById('filtros-livrohab').innerHTML = renderizarControlesLivroHab();
+    renderizarListaLivroHab();
+};
+
+window.mudarClasseLivroHab = function(classe) {
+    window._livroHabState.classe = classe;
+    window._livroHabState.tipoTreinador = 'Poder de Treinador';
+    document.getElementById('filtros-livrohab').innerHTML = renderizarControlesLivroHab();
+    renderizarListaLivroHab();
+};
+
+function renderizarCardLivroHab(item, mostrarNivel = false) {
+    return `
+        <div class="hb-card" data-nome="${item.nome}" style="background-color: #222; border: 1px solid #444; border-radius: 5px; margin-bottom: 10px; padding: 12px; cursor: pointer;">
+            <div class="hb-card-header" onclick="toggleCardHbModal(this)" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="hb-card-title" style="display: flex; flex-direction: column;">
+                    <span class="hb-name" style="font-weight: bold; font-size: 1.1rem; color: #fff;">${item.nome.toUpperCase()}</span>
+                    <span class="hb-subtitle" style="font-size: 0.8rem; color: #890000;">${mostrarNivel ? `Nível ${item.nvl || 1} — ` : ''}${item.tag || ''}</span>
+                </div>
+                <i class="fa-solid fa-chevron-down toggle-icon" style="transition: transform 0.3s; color: #890000;"></i>
+            </div>
+            <div class="hb-card-content" style="display: none; padding-top: 15px; border-top: 1px dashed #444; margin-top: 10px; font-size: 0.9rem; color: #ccc;">
+                ${item.descricao
+                    ? `<div class="descricao-container">
+                           <strong style="color: #fff; display: block; margin-bottom: 5px; border-bottom: 1px solid #333; padding-bottom: 3px;">Descrição</strong>
+                           <div class="hb-description">${item.descricao}</div>
+                       </div>`
+                    : `<p class="empty-message" style="color:#888; font-style:italic;">Sem descrição.</p>`
+                }
+                <button onclick="adicionarItemNaFicha('${item.id_doc}', 'oficial')" type="button"
+                    style="margin-top: 15px; width: 100%; padding: 10px; background-color: #890000; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                    <i class="fa-solid fa-plus"></i> Adicionar à Ficha
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+window.renderizarListaLivroHab = function() {
+    const st = window._livroHabState;
+    const container = document.getElementById('container-livro-modal');
+    if (!container) return;
+
+    if (st.aba === 'Poderes') {
+        const itens = obterListaPoderesLivroHab().map((p, idx) => ({
+            ...p,
+            tipo: 'Habilidade',
+            id_doc: `livro-hab-poder-${idx}-${p.nome}`
+        }));
+        window.livroOficialGlobais = itens;
+        container.innerHTML = itens.length
+            ? itens.map(item => renderizarCardLivroHab(item)).join('')
+            : '<p style="text-align:center; color:#888; font-style:italic;">Nenhuma habilidade encontrada com esse filtro.</p>';
+    } else {
+        const { habilidades, poderes } = obterListaClassesLivroHab();
+        const habsComTipo = habilidades.map((h, idx) => ({ ...h, tipo: 'Habilidade', id_doc: `livro-hab-classehab-${idx}-${h.nome}` }));
+        const poderesComTipo = poderes.map((p, idx) => ({ ...p, tipo: 'Habilidade', id_doc: `livro-hab-classepoder-${idx}-${p.nome}` }));
+        window.livroOficialGlobais = [...habsComTipo, ...poderesComTipo];
+
+        let html = '';
+        if (habsComTipo.length) {
+            html += `<h4 style="color:#fff; margin: 10px 0;">Habilidades</h4>`;
+            html += habsComTipo.map(item => renderizarCardLivroHab(item, true)).join('');
+        }
+        if (poderesComTipo.length) {
+            html += `<h4 style="color:#fff; margin: 15px 0 10px;">Poderes</h4>`;
+            html += poderesComTipo.map(item => renderizarCardLivroHab(item)).join('');
+        }
+        container.innerHTML = html || '<p style="text-align:center; color:#888; font-style:italic;">Nenhuma habilidade encontrada para esta classe.</p>';
+    }
+};
+
+window.abrirModalLivroHabilidades = function() {
+    window._livroHabState = window._livroHabState || {
+        aba: 'Poderes',
+        tag: 'Combate',
+        divindade: null,
+        raca: null,
+        tipoDuende: 'Poderes de Duende',
+        tipoKally: 'Poderes de Kallyanach',
+        complicacao: 'Comportamental',
+        classe: null,
+        tipoTreinador: 'Poder de Treinador'
+    };
+    const st = window._livroHabState;
+    if (!st.divindade) st.divindade = opcoesDivindadesLivroHab()[0];
+    if (!st.raca) st.raca = opcoesRacasLivroHab()[0];
+    if (!st.classe) st.classe = opcoesClassesLivroHab()[0];
+
+    Swal.fire({
+        title: 'Adicionar Habilidades',
+        html: `
+            <div id="filtros-livrohab">${renderizarControlesLivroHab()}</div>
+            <input type="text" id="input-filtro-livro" 
+                   placeholder="Buscar habilidade por nome ou tag" 
+                   onkeyup="filtrarItensLivroModal()" 
+                   class="input-busca-modal"
+                   style="width: 100%; padding: 10px; margin: 15px 0; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;">
+            <div id="container-livro-modal" style="text-align: left; max-height: 45vh; overflow-y: auto; padding-right: 5px;"></div>
+        `,
+        width: '800px',
+        background: '#111',
+        color: '#fff',
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            renderizarListaLivroHab();
+        }
+    });
+};
+
+const CLASSIFICACOES_MAGIA = ['Arcana', 'Divina'];
+const ESCOLAS_MAGIA = ['Abjuração', 'Adivinhação', 'Convocação', 'Encantamento', 'Evocação', 'Ilusão', 'Necromancia', 'Transmutação'];
+const CIRCULOS_MAGIA = ['1°', '2°', '3°', '4°', '5°'];
+
+function obterListaMagiasLivro() {
+    const st = window._livroMagiaState;
+    const todas = normalizarListaLivro(window.magiasRPG);
+
+    return todas.filter(m => {
+        const bateClass = st.classificacao === 'Todas' || m.classificacao === st.classificacao;
+        const bateEscola = st.escola === 'Todas' || m.escola === st.escola;
+        const bateCirculo = st.circulo === 'Todos' || m.circulo === st.circulo;
+        return bateClass && bateEscola && bateCirculo;
+    });
+}
+
+function renderizarControlesLivroMagia() {
+    const st = window._livroMagiaState;
+
+    return `
+        <select id="sel-livromagia-class" style="${swalInputDarkStyle}" onchange="window._livroMagiaState.classificacao=this.value; renderizarListaLivroMagia();">
+            ${CLASSIFICACOES_MAGIA.map(c => `<option value="${c}" ${st.classificacao === c ? 'selected' : ''}>${c}</option>`).join('')}
+            <option value="Todas" ${st.classificacao === 'Todas' ? 'selected' : ''}>Todas</option>
+        </select>
+        <select id="sel-livromagia-escola" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroMagiaState.escola=this.value; renderizarListaLivroMagia();">
+            ${ESCOLAS_MAGIA.map(e => `<option value="${e}" ${st.escola === e ? 'selected' : ''}>${e}</option>`).join('')}
+            <option value="Todas" ${st.escola === 'Todas' ? 'selected' : ''}>Todas</option>
+        </select>
+        <select id="sel-livromagia-circulo" style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroMagiaState.circulo=this.value; renderizarListaLivroMagia();">
+            ${CIRCULOS_MAGIA.map(c => `<option value="${c}" ${st.circulo === c ? 'selected' : ''}>${c}</option>`).join('')}
+            <option value="Todos" ${st.circulo === 'Todos' ? 'selected' : ''}>Todos</option>
+        </select>
+    `;
+}
+
+window.renderizarListaLivroMagia = function() {
+    const container = document.getElementById('container-livro-modal');
+    if (!container) return;
+
+    const itens = obterListaMagiasLivro().map((m, idx) => ({
+        ...m,
+        tipo: 'Magia',
+        id_doc: `livro-magia-${idx}-${m.nome}`
+    }));
+
+    window.livroOficialGlobais = itens;
+
+    container.innerHTML = itens.length
+        ? itens.map(item => `
+            <div class="hb-card" style="background-color: #222; border: 1px solid #444; border-radius: 5px; margin-bottom: 10px; padding: 12px; cursor: pointer;">
+                <div class="hb-card-header" onclick="toggleCardHbModal(this)" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="hb-card-title" style="display: flex; flex-direction: column;">
+                        <span class="hb-name" style="font-weight: bold; font-size: 1.1rem; color: #fff;">${item.nome.toUpperCase()}</span>
+                        ${renderizarSubtituloLivro(item)}
+                    </div>
+                    <i class="fa-solid fa-chevron-down toggle-icon" style="transition: transform 0.3s; color: #890000;"></i>
+                </div>
+                <div class="hb-card-content" style="display: none; padding-top: 15px; border-top: 1px dashed #444; margin-top: 10px; font-size: 0.9rem; color: #ccc;">
+                    ${renderizarBadgesLivro(item)}
+                    ${renderizarSpecsLivro(item)}
+                    ${item.descricao
+                        ? `<div class="descricao-container">
+                               <strong style="color: #fff; display: block; margin-bottom: 5px; border-bottom: 1px solid #333; padding-bottom: 3px;">Descrição</strong>
+                               <div class="hb-description">${item.descricao}</div>
+                           </div>`
+                        : `<p class="empty-message" style="color:#888; font-style:italic;">Sem descrição.</p>`
+                    }
+                    ${renderizarAprimoramentosLivro(item)}
+                    <button onclick="adicionarItemNaFicha('${item.id_doc}', 'oficial')" type="button"
+                        style="margin-top: 15px; width: 100%; padding: 10px; background-color: #890000; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                        <i class="fa-solid fa-plus"></i> Adicionar à Ficha
+                    </button>
+                </div>
+            </div>
+        `).join('')
+        : '<p style="text-align:center; color:#888; font-style:italic;">Nenhuma magia encontrada com esse filtro.</p>';
+};
+
+window.abrirModalLivroMagias = function() {
+    window._livroMagiaState = window._livroMagiaState || {
+        classificacao: 'Arcana',
+        escola: 'Abjuração',
+        circulo: '1°'
+    };
+
+    Swal.fire({
+        title: 'Adicionar Magias',
+        html: `
+            <div id="filtros-livromagia">${renderizarControlesLivroMagia()}</div>
+            <input type="text" id="input-filtro-livro" 
+                   placeholder="Buscar magia por nome..." 
+                   onkeyup="filtrarItensLivroModal()" 
+                   class="input-busca-modal"
+                   style="width: 100%; padding: 10px; margin: 15px 0; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;">
+            <div id="container-livro-modal" style="text-align: left; max-height: 45vh; overflow-y: auto; padding-right: 5px;"></div>
+        `,
+        width: '800px',
+        background: '#111',
+        color: '#fff',
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            renderizarListaLivroMagia();
+        }
+    });
+};
+
+const TIPO_ITEM = [
+    'Armas',
+    'Munições',
+    'Armaduras',
+    'Escudos',
+    'Itens Mágicos',
+    'Gerais'
+];
+
+const PROFICIENCIAS_ARMAS = [
+    'Arma Simples',
+    'Arma Marcial',
+    'Arma Exótica',
+    'Arma de Fogo'
+];
+
+const PROFICIENCIAS_ARMADURAS = [
+    'Armadura Leve',
+    'Armadura Pesada'
+];
+
+const CATEGORIAS_MAGICOS = [
+    'Armas',
+    'Armaduras',
+    'Escudos',
+    'Esotéricos',
+    'Acessórios',
+    'Artefatos',
+    'Litúrgicos'
+];
+
+const CATEGORIA_GERAL = [
+    'Equipamentos de Aventura',
+    'Ferramentas',
+    'Vestuários',
+    'Esotéricos',
+    'Alquímicos',
+    'Aparatos',
+    'Alimentações',
+    'Animais',
+    'Veículos'
+];
+
+const TIPO_ALQUIMICO = [
+    'Preparados',
+    'Catalisadores',
+    'Venenos'
+];
+
+function obterListaItensLivro() {
+    const st = window._livroItemState;
+    const todos = normalizarListaLivro(window.itensRPG);
+
+    return todos.filter(i => {
+        if (i.tipo !== st.tipo) {
+            if (st.tipo !== 'Itens Mágicos') {
+                return false;
+            }
+        }
+
+        if (st.tipo === 'Itens Mágicos') {
+            const tipoMagico = st.magico.toLowerCase();
+
+            const tipoItem = (i.tipo || '').toString().toLowerCase();
+            const categoria = (i.categoria || '').toString().toLowerCase();
+
+            const especifico = i.especifico === true;
+
+            const isArtefato =
+                i.artefato === true ||
+                categoria === 'artefato';
+
+            const isLiturgico =
+                i.liturgico === true ||
+                categoria === 'litúrgico';
+
+            if (tipoMagico === 'artefatos') {
+                return isArtefato;
+            }
+
+            if (tipoMagico === 'litúrgicos') {
+                return isLiturgico;
+            }
+
+            if (
+                tipoMagico === 'armas' ||
+                tipoMagico === 'armaduras' ||
+                tipoMagico === 'escudos'
+            ) {
+                return tipoItem === tipoMagico && especifico;
+            }
+
+            if (tipoMagico === 'esotéricos') {
+                return categoria === 'esotéricos' && especifico;
+            }
+
+            if (tipoMagico === 'acessórios') {
+                return tipoItem === 'acessórios';
+            }
+
+            return false;
+        }
+
+        if (st.tipo === 'Armas') {
+            return i.categoria === st.proficiencia;
+        }
+
+        if (st.tipo === 'Armaduras') {
+            return i.categoria === st.proficiencia;
+        }
+
+        if (st.tipo === 'Gerais') {
+            const categoria = i.categoria;
+
+            if (categoria === 'Alquímicos') {
+                if (st.categoriaGeral !== 'Alquímicos') {
+                    return false;
+                }
+
+                return i.tipoGeral === st.tipoAlquimico;
+            }
+
+            return categoria === st.categoriaGeral;
+        }
+
+        return true;
+    });
+}
+
+function renderizarControlesLivroItem() {
+    const st = window._livroItemState;
+
+    let html = `
+        <select id="sel-livroitem-tipo"
+            style="${swalInputDarkStyle}"
+            onchange="mudarTipoLivroItem(this.value)">
+            ${TIPO_ITEM.map(t => `
+                <option value="${t}" ${st.tipo === t ? 'selected' : ''}>
+                    ${t}
+                </option>
+            `).join('')}
+        </select>
+    `;
+
+    if (st.tipo === 'Armas') {
+        html += `
+            <select id="sel-livroitem-prof"
+                style="${swalInputDarkStyle}; margin-top:8px;"
+                onchange="window._livroItemState.proficiencia=this.value; renderizarListaLivroItem();">
+                ${PROFICIENCIAS_ARMAS.map(p => `
+                    <option value="${p}" ${st.proficiencia === p ? 'selected' : ''}>
+                        ${p}
+                    </option>
+                `).join('')}
+            </select>
+        `;
+    }
+
+    if (st.tipo === 'Armaduras') {
+        html += `
+            <select id="sel-livroitem-prof"
+                style="${swalInputDarkStyle}; margin-top:8px;"
+                onchange="window._livroItemState.proficiencia=this.value; renderizarListaLivroItem();">
+                ${PROFICIENCIAS_ARMADURAS.map(p => `
+                    <option value="${p}" ${st.proficiencia === p ? 'selected' : ''}>
+                        ${p}
+                    </option>
+                `).join('')}
+            </select>
+        `;
+    }
+
+    if (st.tipo === 'Itens Mágicos') {
+        html += `
+            <select id="sel-livroitem-magico"
+                style="${swalInputDarkStyle}; margin-top:8px;"
+                onchange="window._livroItemState.magico=this.value; renderizarListaLivroItem();">
+                ${CATEGORIAS_MAGICOS.map(m => `
+                    <option value="${m}" ${st.magico === m ? 'selected' : ''}>
+                        ${m}
+                    </option>
+                `).join('')}
+            </select>
+        `;
+    }
+
+    if (st.tipo === 'Gerais') {
+        html += `
+            <select id="sel-livroitem-categoriageral"
+                style="${swalInputDarkStyle}; margin-top:8px;"
+                onchange="mudarCategoriaGeralLivroItem(this.value)">
+                ${CATEGORIA_GERAL.map(c => `
+                    <option value="${c}" ${st.categoriaGeral === c ? 'selected' : ''}>
+                        ${c}
+                    </option>
+                `).join('')}
+            </select>
+        `;
+
+        if (st.categoriaGeral === 'Alquímicos') {
+            html += `
+                <select id="sel-livroitem-alquimico"
+                    style="${swalInputDarkStyle}; margin-top:8px;"
+                    onchange="window._livroItemState.tipoAlquimico=this.value; renderizarListaLivroItem();">
+                    ${TIPO_ALQUIMICO.map(t => `
+                        <option value="${t}" ${st.tipoAlquimico === t ? 'selected' : ''}>
+                            ${t}
+                        </option>
+                    `).join('')}
+                </select>
+            `;
+        }
+    }
+
+    return html;
+}
+
+window.mudarTipoLivroItem = function(tipo) {
+    window._livroItemState.tipo = tipo;
+
+    window._livroItemState.proficiencia =
+        tipo === 'Armas'
+            ? PROFICIENCIAS_ARMAS[0]
+            : tipo === 'Armaduras'
+                ? PROFICIENCIAS_ARMADURAS[0]
+                : null;
+
+    window._livroItemState.magico =
+        tipo === 'Itens Mágicos'
+            ? CATEGORIAS_MAGICOS[0]
+            : window._livroItemState.magico;
+
+    window._livroItemState.categoriaGeral =
+        tipo === 'Gerais'
+            ? CATEGORIA_GERAL[0]
+            : null;
+
+    window._livroItemState.tipoAlquimico = TIPO_ALQUIMICO[0];
+
+    document.getElementById('filtros-livroitem').innerHTML =
+        renderizarControlesLivroItem();
+
+    renderizarListaLivroItem();
+};
+
+window.mudarCategoriaGeralLivroItem = function(cat) {
+    window._livroItemState.categoriaGeral = cat;
+    window._livroItemState.tipoAlquimico = TIPO_ALQUIMICO[0];
+    document.getElementById('filtros-livroitem').innerHTML = renderizarControlesLivroItem();
+    renderizarListaLivroItem();
+};
+
+window.renderizarListaLivroItem = function() {
+    const container = document.getElementById('container-livro-modal');
+    if (!container) return;
+
+    const itens = obterListaItensLivro().map((i, idx) => {
+        const tipoPrincipal = i.tipo;
+        return {
+            ...i,
+            categoriaArma: tipoPrincipal === 'Armas' ? i.categoria : undefined,
+            categoriaArmadura: tipoPrincipal === 'Armaduras' ? i.categoria : undefined,
+            categoriaGeral: tipoPrincipal === 'Gerais' ? i.categoria : undefined,
+            categoria: tipoPrincipal,
+            tipo: 'Item',
+            id_doc: `livro-item-${idx}-${i.nome}`
+        };
+    });
+
+    window.livroOficialGlobais = itens;
+
+    container.innerHTML = itens.length
+        ? itens.map(item => `
+            <div class="hb-card" style="background-color: #222; border: 1px solid #444; border-radius: 5px; margin-bottom: 10px; padding: 12px; cursor: pointer;">
+                <div class="hb-card-header" onclick="toggleCardHbModal(this)" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="hb-card-title" style="display: flex; flex-direction: column;">
+                        <span class="hb-name" style="font-weight: bold; font-size: 1.1rem; color: #fff;">${item.nome.toUpperCase()}</span>
+                        ${renderizarSubtituloLivro(item)}
+                    </div>
+                    <i class="fa-solid fa-chevron-down toggle-icon" style="transition: transform 0.3s; color: #890000;"></i>
+                </div>
+                <div class="hb-card-content" style="display: none; padding-top: 15px; border-top: 1px dashed #444; margin-top: 10px; font-size: 0.9rem; color: #ccc;">
+                    ${renderizarSpecsLivro(item)}
+                    ${renderizarAprimoramentosLivro(item)}
+                    ${item.descricao
+                        ? `<div class="descricao-container">
+                               <strong style="color: #fff; display: block; margin-bottom: 5px; border-bottom: 1px solid #333; padding-bottom: 3px;">Descrição</strong>
+                               <div class="hb-description">${item.descricao}</div>
+                           </div>`
+                        : `<p class="empty-message" style="color:#888; font-style:italic;">Sem descrição.</p>`
+                    }
+                    <button onclick="adicionarItemNaFicha('${item.id_doc}', 'oficial')" type="button"
+                        style="margin-top: 15px; width: 100%; padding: 10px; background-color: #890000; color: #fff; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;">
+                        <i class="fa-solid fa-plus"></i> Adicionar à Ficha
+                    </button>
+                </div>
+            </div>
+        `).join('')
+        : '<p style="text-align:center; color:#888; font-style:italic;">Nenhum item encontrado com esse filtro.</p>';
+};
+
+window.abrirModalLivroItens = function() {
+    window._livroItemState = window._livroItemState || {
+        tipo: 'Armas',
+        proficiencia: PROFICIENCIAS_ARMAS[0],
+        categoriaGeral: null,
+        tipoAlquimico: TIPO_ALQUIMICO[0],
+        magico: CATEGORIAS_MAGICOS[0]
+    };
+
+    Swal.fire({
+        title: 'Adicionar Itens',
+        html: `
+            <div id="filtros-livroitem">${renderizarControlesLivroItem()}</div>
+            <input type="text" id="input-filtro-livro" 
+                   placeholder="Buscar item por nome..." 
+                   onkeyup="filtrarItensLivroModal()" 
+                   class="input-busca-modal"
+                   style="width: 100%; padding: 10px; margin: 15px 0; background: #222; color: #fff; border: 1px solid #444; border-radius: 4px;">
+            <div id="container-livro-modal" style="text-align: left; max-height: 45vh; overflow-y: auto; padding-right: 5px;"></div>
+        `,
+        width: '800px',
+        background: '#111',
+        color: '#fff',
+        showConfirmButton: false,
+        showCloseButton: true,
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            renderizarListaLivroItem();
+        }
+    });
+};
+
+window.adicionarDoLivro = async function(tipo) {
+    if (tipo === 'Habilidade') {
+        abrirModalLivroHabilidades();
+        return;
+    }
+
+    if (tipo === 'Magia') {
+        abrirModalLivroMagias();
+        return;
+    }
+
+    if (tipo === 'Item') {
+        abrirModalLivroItens();
+        return;
+    }
+};

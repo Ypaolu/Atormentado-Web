@@ -9,6 +9,7 @@ const { FieldValue } = require('@google-cloud/firestore');
 const Busboy = require('busboy');
 const sharp = require('sharp');
 const uuid = require('uuid-v4');
+
 const PLANOS = require("./apoiador/planos");
 const { PreApproval } = require("mercadopago");
 const mercadopagoClient = require("./apoiador/mercadopago");
@@ -17,6 +18,7 @@ const crypto = require('crypto');
 const { aplicarBeneficiosApoiador, aplicarCargoDiscord } = require("./apoiador/beneficios");
 
 const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
+const dadosLivro = { classesRPG, complicacoesRPG, magiasRPG, itensRPG, origensRPG, poderesRPG, poderesClassesRPG, poderesRacasRPG, racasRPG, deusesRPG, herancasPorRaca, habilidadesClassesRPG } = require('./regras');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -89,7 +91,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 30 * 24 * 60 * 60 * 1000,
-  secure: false,
+  secure: true,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -529,12 +531,13 @@ app.get('/', async (req, res) => {
             titulo: "VENCEDOR DO 1° CONCURSO", 
             posicao: "1°" 
         },
+        /*
         {
             titulo: "Aniversário do Atormentado 🎉🎆",
             descricao: "Comemore o aniversário do nosso tão amado projeto! Resgate uma moldura especial e aproveite o Atormentado!",
             resgate: true
         }
-        
+        */
     ];
 
     let destaques = [];
@@ -1066,6 +1069,25 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
     } catch (e) {
         console.error("Erro na comunidade:", e);
         res.status(500).send("Erro ao carregar comunidade: " + e.message);
+    }
+});
+
+app.get('/comercio', loginObrigatorio, async (req, res) => {
+    const uid = req.session.user;
+    try {
+        const userDoc = await db.collection('usuarios').doc(uid).get();
+        const dados = userDoc.exists ? userDoc.data() : {};
+        const valorRT = dados.resquiciosTempestade?.valorRT || 0;
+        const insignias = dados.insignias || [];
+        const titulos = dados.titulos || [];
+
+        res.render('comercio', { 
+            valorRT, 
+            insignias, 
+            titulos
+        });
+    } catch (error) {
+        console.error("Erro ao carregar comércio:", error);
     }
 });
 
@@ -1719,6 +1741,69 @@ function converterHomebrewsParaArray(mapaHomebrews) {
     return lista;
 }
 
+app.get('/api/livro-oficial/:tipo', (req, res) => {
+    const { tipo } = req.params;
+    const { 
+        magiasRPG, 
+        itensRPG, 
+        poderesRPG, 
+        poderesClassesRPG, 
+        habilidadesClassesRPG, 
+        poderesRacasRPG, 
+        complicacoesRPG 
+    } = require('./regras');
+
+    let resultado = [];
+
+    if (tipo === 'Magia') {
+        if (magiasRPG) {
+            resultado = Object.entries(magiasRPG).map(([nome, dados]) => ({
+                id_doc: `livro-magia-${nome}`,
+                nome,
+                tipo: 'Magia',
+                ...dados
+            }));
+        }
+    } 
+    else if (tipo === 'Item') {
+        if (itensRPG) {
+            resultado = Object.entries(itensRPG).map(([nome, dados]) => ({
+                id_doc: `livro-item-${nome}`,
+                nome,
+                tipo: 'Item',
+                ...dados
+            }));
+        }
+    } 
+    else if (tipo === 'Habilidade') {
+        const fontes = [
+            { dados: poderesRPG, tag: 'Poder Geral' },
+            { dados: poderesClassesRPG, tag: 'Poder de Classe' },
+            { dados: habilidadesClassesRPG, tag: 'Habilidade de Classe' },
+            { dados: poderesRacasRPG, tag: 'Poder Racial' },
+            { dados: complicacoesRPG, tag: 'Complicação' }
+        ];
+
+        fontes.forEach(({ dados, tag }) => {
+            if (dados) {
+                Object.entries(dados).forEach(([nome, info]) => {
+                    const desc = typeof info === 'string' ? info : (info.descricao || '');
+                    resultado.push({
+                        id_doc: `livro-hab-${nome}`,
+                        nome,
+                        tipo: 'Habilidade',
+                        tag: typeof info === 'object' && info.tag ? info.tag : tag,
+                        descricao: desc,
+                        ...(typeof info === 'object' ? info : {})
+                    });
+                });
+            }
+        });
+    }
+
+    res.json(resultado);
+});
+
 app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
 	try{
 		const persoId = req.params.id;
@@ -1822,6 +1907,7 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
             podeEditar,
             acessoNegado,
             motivoBloqueio,
+            dadosLivro,
 		});
 	} catch (e) {
 		console.error(e);

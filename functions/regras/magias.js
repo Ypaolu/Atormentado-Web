@@ -39,7 +39,8 @@ const magiasRPG = {
     'escola': 'Encantamento',
     'alcance': 'Curto (9m)',
     'alvo': '1 criatura',
-    'dano': '2d6',
+    'dano1': '2d6',
+    'dano2': '3d6',
     'duracao': 'Instantânea',
     'execucao': 'Padrão',
     'resistencia': 'Vontade',
@@ -170,7 +171,7 @@ const magiasRPG = {
         {'custo': '+2 PM', 'descricao': 'Muda o alcance para médio, a área para esfera com 3m de raio e o alvo para criaturas escolhidas.'},
         {'custo': '+2 PM', 'descricao': 'Muda o efeito para criar um fio de energia cor de esmeralda que prende o alvo a um ponto no espaço dentro do alcance. O ponto precisa ser fixo, mas não precisa de nenhum apoio ou superfície (pode simplesmente flutuar no ar). O alvo não pode se afastar mais de 3m do ponto, nem fisicamente, nem com movimento planar. O fio possui 20 PV e redução de dano 20 (mas pode ser dissipado por efeitos que libertam criaturas, como o Julgamento Divino: Libertação do paladino).'},
         {'custo': '+4 PM', 'descricao': 'Como acima, mas em vez de um fio, cria uma corrente de energia, com 20 PV e redução de dano 40.'},
-        {'custo': '+4 PM', 'descricao': 'Muda o alvo para área de cubo de 9m, a duração para permanente e adiciona componente material (chave de esmeralda no valor de T\$ 2.000). Em vez do normal, nenhum tipo de movimento planar pode ser feito para entrar ou sair da área.'}
+        {'custo': '+4 PM', 'descricao': 'Muda o alvo para área de cubo de 9m, a duração para permanente e adiciona componente material (chave de esmeralda no valor de T\$ 2.000). Em vez do normal, nenhum tipo de movimento planar pode ser feito para entrar ou sair da área.'},
         {'custo': '+9 PM', 'descricao': 'Muda o alcance para médio, a área para esfera com 3m de raio e o alvo para criaturas escolhidas. Cria um fio de energia (veja acima) que prende todos os alvos ao centro da área.'}
     ],
     'descricao': 'O alvo é envolvido por um campo de força cor de esmeralda que impede qualquer movimento planar. Isso inclui magias de convocação (como Salto Dimensional e Teletransporte), viagens astrais e a habilidade incorpóreo.' 
@@ -186,13 +187,13 @@ const magiasRPG = {
     'aprimoramentos': [
         {'custo': '+5 PM', 'descricao': 'Muda a duração para permanente e adiciona componente material (prataria no valor de T\$ 1.000). Você pode ter um máximo de objetos animados igual à metade do seu nível.'},
     ],
-    'descricao': `Você concede vida a objetos inanimados. Cada objeto se torna um parceiro sob seu controle. O tipo dele é escolhido da lista de tamanho e ele não conta em seu limite de parceiros. Com uma ação de movimento, você pode comandar mentalmente qualquer objeto animado dentro do alcance para que auxilie você ou outra criatura. Outros usos criativos para os objetos ficam a cargo do mestre. Objetos animados são construtos com valores de Força, Destreza e PV de acordo com seu tamanho. Todos os outros atributos são nulos, eles não têm valor de Defesa ou testes de resistência e falham automaticamente em qualquer teste oposto. Diferente de parceiros comuns, um objeto pode ser alvo de ações hostis. Esta magia não afeta itens mágicos, nem objetos que estejam sendo carregados por outra criatura. 
-Estatísticas de objetos animados 
-Minúsculo: For –3, Des 4, 5 PV; Assassino ou Combatente Iniciante. 
-Pequeno: For –2, Des 2, 10 PV; Combatente ou Guardião Iniciante. 
-Médio: For 0, Des 1, 20 PV; Combatente ou Guardião Veterano. 
-Grande: For 2, Des 0, 40 PV; Fortão, Guardião ou Montaria (cavalo) 
-Veterano. Enorme: For 4, Des –2, 80 PV; Fortão, Guardião ou Montaria (cavalo) Mestre.`
+    'descricao': `Você concede vida a objetos inanimados. Cada objeto se torna um parceiro sob seu controle. O tipo dele é escolhido da lista de tamanho e ele não conta em seu limite de parceiros. Com uma ação de movimento, você pode comandar mentalmente qualquer objeto animado dentro do alcance para que auxilie você ou outra criatura. Outros usos criativos para os objetos ficam a cargo do mestre. Objetos animados são construtos com valores de Força, Destreza e PV de acordo com seu tamanho. Todos os outros atributos são nulos, eles não têm valor de Defesa ou testes de resistência e falham automaticamente em qualquer teste oposto. Diferente de parceiros comuns, um objeto pode ser alvo de ações hostis. Esta magia não afeta itens mágicos, nem objetos que estejam sendo carregados por outra criatura.<br>
+Estatísticas de objetos animados<br>
+Minúsculo: For –3, Des 4, 5 PV; Assassino ou Combatente Iniciante.<br>
+Pequeno: For –2, Des 2, 10 PV; Combatente ou Guardião Iniciante.<br>
+Médio: For 0, Des 1, 20 PV; Combatente ou Guardião Veterano.<br> 
+Grande: For 2, Des 0, 40 PV; Fortão, Guardião ou Montaria (cavalo)<br> 
+Veterano. Enorme: For 4, Des –2, 80 PV; Fortão, Guardião ou Montaria (cavalo) Mestre.<br>`
   },
   'Anular a Luz': {
     'classificacao': 'Divina',
@@ -263,6 +264,8 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'escola': 'Transmutação',
     'execucao': 'Padrão',
     'alcance': 'Toque',
+    'dano1': '1d4',
+    'dano2': '2d4',
     'alvo': '1 arma',
     'duracao': 'Cena',
     'aprimoramentos': [
@@ -277,10 +280,11 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'circulo': '1°',
     'escola': 'Convocação',
     'execucao': 'Padrão',
+    'dano1': '2d6',
+    'dano2': '3d6',
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': 'Cena',
-    'dano': '2d6',
     'aprimoramentos': [
         {'custo': '+1 PM', 'descricao': 'Além do normal, a arma o protege. Você recebe +1 na Defesa.'},
         {'custo': '+2 PM', 'descricao': 'Aumenta o bônus na Defesa em +1.'},
@@ -296,6 +300,8 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'circulo': '1°',
     'escola': 'Transmutação',
     'execucao': 'Padrão',
+    'dano1': '1d6',
+    'dano2': '2d6',
     'alcance': 'Toque',
     'alvo': '1 arma empunhada',
     'duracao': 'Cena',
@@ -329,7 +335,8 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': 'Cena',
-    'dano': '2d6',
+    'dano1': '2d6',
+    'dano2': '3d6',
     'aprimoramentos': [
         {'custo': '+2 PM', 'descricao': 'Muda o alcance para toque e o alvo para 1 criatura. Requer 2° círculo.'},
         {'custo': '+2 PM', 'descricao': 'Aumenta o dano em +1d6 (total de dados limitado pelo círculo máximo de magia que você pode lançar). Requer 3° círculo.'},
@@ -361,6 +368,7 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'alcance': 'Pessoal',
     'efeito': 'Arma criada em sua mão',
     'duracao': 'Cena',
+    'dano1': '1d6',
     'aprimoramentos': [
         {'custo': '+2 PM', 'descricao': 'Aumenta o bônus em +1 (bônus máximo limitado pelo círculo máximo de magia que você pode lançar).'},
         {'custo': '+2 PM', 'descricao': 'A arma, ou sua munição, é recoberta de espinhos. Ela causa +1d6 pontos de dano e o alvo do ataque fica sangrando.'},
@@ -378,7 +386,7 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'duracao': 'Cena, até ser descarregada',
     'resistencia':'Vontade, Fortitude',
     'resistenciaQntd': 'Anula, Parcial',
-    'dano': '6d6',
+    'dano1': '6d6',
     'descricao': 'Usando os medos subconscientes do alvo, você cria uma imagem daquilo que ele mais teme. Apenas a própria vítima pode ver o Assassino Fantasmagórico com nitidez; outras criaturas presentes (incluindo o conjurador) enxergam apenas um espectro sombrio. Quando você lança a magia, o espectro surge adjacente a você e a vítima faz um teste de Vontade. Se ela passar, percebe que o espectro é uma ilusão e a magia é dissipada. Se falhar, acredita na existência do espectro, que então flutua 18m por rodada em direção à vítima, sempre no fim do seu turno. Ele é incorpóreo e imune a magias (exceto magias que dissipam outras). Se o espectro terminar seu turno adjacente à vítima, ela deve fazer um teste de Fortitude. Se passar, sofre 6d6 pontos de dano de trevas (este dano não pode reduzir o alvo a menos de 0 PV e não o deixa sangrando). Se falhar, sofre um colapso, ficando imediatamente com –1 PV e sangrando. O espectro persegue o alvo implacavelmente. Ele desaparece se o alvo ficar inconsciente ou se afastar além de alcance longo dele, ou se for dissipado.'
   },
   'Assobio Perigoso': {
@@ -389,10 +397,10 @@ Sono Eterno: o alvo adormece e não pode ser acordado. Componente Material: frut
     'alcance': 'Pessoal',
     'efeito': 'Grupo de criaturas conjuradas',
     'duracao': 'Especial',
-    'descricao': `Esta estranha magia conjura um grupo de criaturas agressivas que imediatamente atacam quem está por perto... Inclusive o conjurador e seus aliados! As criaturas são feitas de energia e representam um encontro, preparado pelo mestre, de ND igual ao nível do conjurador. Elas surgem em alcance curto e agem imediatamente após o turno do conjurador, atacando quem estiver por perto (decida aleatoriamente). As criaturas lutam até a morte ou até 1 minuto, quando então desaparecem, e não deixam corpos nem tesouro. 
+    'descricao': `Esta estranha magia conjura um grupo de criaturas agressivas que imediatamente atacam quem está por perto... Inclusive o conjurador e seus aliados! As criaturas são feitas de energia e representam um encontro, preparado pelo mestre, de ND igual ao nível do conjurador. Elas surgem em alcance curto e agem imediatamente após o turno do conjurador, atacando quem estiver por perto (decida aleatoriamente). As criaturas lutam até a morte ou até 1 minuto, quando então desaparecem, e não deixam corpos nem tesouro.<br>
 Componente Material: miniaturas em metal de criaturas (T\$ 25 por nível do conjurador).`
   },
-  'Augúrio': {
+'Augúrio': {
     'classificacao': 'Divina',
     'circulo': '2°',
     'escola': 'Adivinhação',
@@ -401,10 +409,10 @@ Componente Material: miniaturas em metal de criaturas (T\$ 25 por nível do conj
     'alvo': 'Você',
     'duracao': 'Instantânea',
     'aprimoramentos': [
-        {'custo': '+3 PM', 'descricao': 'Muda a execução para 1 minuto. Em vez do normal, você pode consultar uma divindade, fazendo uma pergunta sobre um evento que acontecerá até um dia no futuro. O mestre rola a chance de falha; com um resultado de 2 a 6, você recebe uma resposta, desde uma simples frase até uma profecia ou enigma. Em geral, este uso sempre oferece pistas, indicando um caminho a tomar para descobrir a resposta que se procura. Numa falha você não recebe resposta alguma. Requer 3° círculo.'},
-        {'custo': '+7 PM', 'descricao': 'Muda a execução para 10 minutos e a duração para 1 minuto. Em vez do normal, você consulta uma divindade, podendo fazer uma pergunta por rodada, desde que ela possa ser respondida com “sim”, “não” ou “não sei” (embora poderosos, os deuses não são oniscientes). O mestre rola a chance de falha para cada pergunta. Em caso de falha, a resposta também é “não sei”. Requer 4° círculo.'},
-        {'custo': '+7 PM', 'descricao': 'O mestre rola 1d12; a magia só falha em um resultado 1.'},
-        {'custo': '+12 PM', 'descricao': 'O mestre rola 1d20; a magia só falha em um resultado 1.'}
+      {'custo': '+3 PM', 'descricao': 'Muda a execução para 1 minuto. Em vez do normal, você pode consultar uma divindade, fazendo uma pergunta sobre um evento que acontecerá até um dia no futuro. O mestre rola a chance de falha; com um resultado de 2 a 6, você recebe uma resposta, desde uma simples frase até uma profecia ou enigma. Em geral, este uso sempre oferece pistas, indicando um caminho a tomar para descobrir a resposta que se procura. Numa falha você não recebe resposta alguma. Requer 3° círculo.'},
+      {'custo': '+7 PM', 'descricao': 'Muda a execução para 10 minutos e a duração para 1 minuto. Em vez do normal, você consulta uma divindade, podendo fazer uma pergunta por rodada, desde que ela possa ser respondida com “sim”, “não” ou “não sei” (embora poderosos, os deuses não são oniscientes). O mestre rola a chance de falha para cada pergunta. Em caso de falha, a resposta também é “não sei”. Requer 4° círculo.'},
+      {'custo': '+7 PM', 'descricao': 'O mestre rola 1d12; a magia só falha em um resultado 1.'},
+      {'custo': '+12 PM', 'descricao': 'O mestre rola 1d20; a magia só falha em um resultado 1.'}
     ],
     'descricao': 'Esta magia diz se uma ação que você tomará em breve — no máximo uma hora no futuro — trará resultados bons ou ruins. O mestre rola 1d6 em segredo; com um resultado de 2 a 6, a magia funciona e você recebe uma das seguintes respostas: “felicidade” (a ação trará bons resultados); “miséria” (a ação trará maus resultados); “felicidade e miséria” (para ambos) ou “nada” (para ações que não trarão resultados bons ou ruins). Com um resultado 1, a magia falha e oferece o resultado “nada”. Não há como saber se esse resultado foi dado porque a magia falhou ou não. Lançar esta magia múltiplas vezes sobre o mesmo assunto gera sempre o primeiro resultado. Por exemplo, se o grupo está prestes a entrar em uma câmara, o augúrio dirá “felicidade” se a câmara contém um tesouro desprotegido, “miséria” se contém um monstro, “felicidade e miséria” se houver um tesouro e um monstro ou “nada” se a câmara estiver vazia.'
   },
@@ -417,10 +425,14 @@ Componente Material: miniaturas em metal de criaturas (T\$ 25 por nível do conj
     'area': 'Esfera',
     'tamanho': '6',
     'duracao': 'Cena',
-    'dano': '2d8',
-    'descricao': '''Uma aura de frio necrótico emana a partir do seu corpo, alimentando-se de sua própria força vital. Quando você lança a magia, e no início de cada um dos seus turnos, você perde 1d6 pontos de vida e cada outra criatura na área perde 2d8 pontos de vida. 
-+1 PM: aumenta a perda de vida para outras criaturas em +1d8 (número de dados de perda de vida máximos limitados pelo círculo máximo de magia que você pode lançar). Requer 3° círculo. 
-+3 PM: adiciona resistência (Fortitude parcial). Além do normal, outras criaturas que percam pontos de vida pela magia devem fazer um teste de Fortitude. Se falharem, não podem recuperar PV por 1 rodada. Requer 3° círculo.'''
+    'dano1': '1d6',
+    'dano2': '2d8',
+    'dano3':'3d8',
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'aumenta a perda de vida para outras criaturas em +1d8 (número de dados de perda de vida máximos limitados pelo círculo máximo de magia que você pode lançar). Requer 3° círculo.'},
+      {'custo': '+3 PM', 'descricao': 'adiciona resistência (Fortitude parcial). Além do normal, outras criaturas que percam pontos de vida pela magia devem fazer um teste de Fortitude. Se falharem, não podem recuperar PV por 1 rodada. Requer 3° círculo.'}
+    ],
+    'descricao': 'Uma aura de frio necrótico emana a partir do seu corpo, alimentando-se de sua própria força vital. Quando você lança a magia, e no início de cada um dos seus turnos, você perde 1d6 pontos de vida e cada outra criatura na área perde 2d8 pontos de vida.'
   },
   'Aura Divina': {
     'classificacao': 'Divina',
@@ -431,10 +443,12 @@ Componente Material: miniaturas em metal de criaturas (T\$ 25 por nível do conj
     'area': 'Esfera',
     'tamanho': '9',
     'duracao': 'Cena',
-    'resistencia':'Vontade',
+    'resistencia': 'Vontade',
     'resistenciaQntd': 'Parcial',
-    'descricao': '''Você se torna um conduíte da energia de sua divindade, emanando uma aura brilhante. Você e aliados devotos da mesma divindade ficam imunes a encantamento e recebem +10 na Defesa e em testes de resistência. Aliados não devotos da mesma divindade recebem +5 na Defesa e em testes de resistência. Além disso, inimigos que entrem na área devem fazer um teste de Vontade; em caso de falha, recebem uma condição a sua escolha entre esmorecido, debilitado ou lento até o fim da cena. O teste deve ser refeito cada vez que a criatura entrar novamente na área. 
-+2 PM: aumenta os bônus na Defesa e em testes de resistência em +1.'''
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'aumenta os bônus na Defesa e em testes de resistência em +1.'}
+    ],
+    'descricao': 'Você se torna um conduíte da energia de sua divindade, emanando uma aura brilhante. Você e aliados devotos da mesma divindade ficam imunes a encantamento e recebem +10 na Defesa e em testes de resistência. Aliados não devotos da mesma divindade recebem +5 na Defesa e em testes de resistência. Além disso, inimigos que entrem na área devem fazer um teste de Vontade; em caso de falha, recebem uma condição a sua escolha entre esmorecido, debilitado ou lento até o fim da cena. O teste deve ser refeito cada vez que a criatura entrar novamente na área.'
   },
   'Aviso': {
     'classificacao': 'Universal',
@@ -444,14 +458,16 @@ Componente Material: miniaturas em metal de criaturas (T\$ 25 por nível do conj
     'alcance': 'Longo (90m)',
     'alvo': '1 criatura',
     'duracao': 'Instantânea',
-    'descricao': '''Envia um aviso telepático para uma criatura, mesmo que não possa vê-la nem tenha linha de efeito. Escolha um: 
-Alerta: o alvo recebe +5 em seu próximo teste de Iniciativa e de Percepção dentro da cena. 
-Mensagem: o alvo recebe uma mensagem sua de até 25 palavras. Vocês devem ter um idioma em comum para o alvo poder entendê-lo. 
-Localização: o alvo sabe onde você está naquele momento. Se você mudar de posição, ele não saberá. 
-+1 PM: aumenta o alcance em um fator de 10 (90m para 900m, 900m para 9km e assim por diante). 
-+1 PM: se escolher mensagem, o alvo pode enviar uma resposta de até 25 palavras para você até o fim de seu próximo turno. 
-+2 PM: se escolher localização, muda a duração para cena. O alvo sabe onde você está mesmo que você mude de posição. 
-+3 PM: aumenta o número de alvos em +1.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'aumenta o alcance em um fator de 10 (90m para 900m, 900m para 9km e assim por diante).'},
+      {'custo': '+1 PM', 'descricao': 'se escolher mensagem, o alvo pode enviar uma resposta de até 25 palavras para você até o fim de seu próximo turno.'},
+      {'custo': '+2 PM', 'descricao': 'se escolher localização, muda a duração para cena. O alvo sabe onde você está mesmo que você mude de posição.'},
+      {'custo': '+3 PM', 'descricao': 'aumenta o número de alvos em +1.'}
+    ],
+    'descricao': `Envia um aviso telepático para uma criatura, mesmo que não possa vê-la nem tenha linha de efeito. Escolha um:<br>
+Alerta: o alvo recebe +5 em seu próximo teste de Iniciativa e de Percepção dentro da cena.<br>
+Mensagem: o alvo recebe uma mensagem sua de até 25 palavras. Vocês devem ter um idioma em comum para o alvo poder entendê-lo.<br> 
+Localização: o alvo sabe onde você está naquele momento. Se você mudar de posição, ele não saberá.<br>`
   },
   'Banimento': {
     'classificacao': 'Divina',
@@ -461,10 +477,12 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'alcance': 'Curto (9m)',
     'alvo': '1 criatura',
     'duracao': 'Instantânea',
-    'resistencia':'Vontade',
+    'resistencia': 'Vontade',
     'resistenciaQntd': 'Parcial',
-    'descricao': '''Você expulsa uma criatura não nativa de Arton. Um alvo nativo de outro mundo (como muitos espíritos), é teletransportado de volta para um lugar aleatório de seu mundo de origem. Já um alvo morto-vivo tem sua conexão com as energias negativas rompidas, sendo reduzido a 0 PV. Se passar na resistência, em vez dos efeitos acima, o alvo fica enjoado por 1d4 rodadas. Se você tiver um ou mais itens que se oponham ao alvo de alguma maneira, a CD do teste de resistência aumenta em +2 por item. Por exemplo, se lançar a magia contra demônios do frio (vulneráveis a água benta e que odeiam luz e calor) enquanto segura um frasco de água benta e uma tocha acesa, a CD aumenta em +4. O mestre decide se determinado item é forte o bastante contra a criatura para isso. 
-+0 PM: muda a resistência para nenhum. Em vez do normal, devolve automaticamente uma criatura conjurada (como por uma magia de convocação) para seu plano de origem.'''
+    'aprimoramentos': [
+      {'custo': '+0 PM', 'descricao': 'muda a resistência para nenhum. Em vez do normal, devolve automaticamente uma criatura conjurada (como por uma magia de convocação) para seu plano de origem.'}
+    ],
+    'descricao': 'Um alvo nativo de outro mundo (como muitos espíritos), é teletransportado de volta para um lugar aleatório de seu mundo de origem. Já um alvo morto-vivo tem sua conexão com as energias negativas rompidas, sendo reduzido a 0 PV. Se passar na resistência, em vez dos efeitos acima, o alvo fica enjoado por 1d4 rodadas. Se você tiver um ou mais itens que se oponham ao alvo de alguma maneira, a CD do teste de resistência aumenta em +2 por item. Por exemplo, se lançar a magia contra demônios do frio (vulneráveis a água benta e que odeiam luz e calor) enquanto segura um frasco de água benta e uma tocha acesa, a CD aumenta em +4. O mestre decide se determinado item é forte o bastante contra a criatura para isso.'
   },
   'Barragem Elemental de Vectorius': {
     'classificacao': 'Arcana',
@@ -474,16 +492,19 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'alcance': 'Longo (90m)',
     'efeito': '4 esferas elementais',
     'duracao': 'Instantânea',
-    'resistencia':'Reflexos',
+    'resistencia': 'Reflexos',
     'resistenciaQntd': 'Parciais',
-    'dano': '6d6',
-    'descricao': '''Criada pelo arquimago Vectorius, esta magia produz quatro esferas, de ácido, eletricidade, fogo e frio, que voam até um ponto a sua escolha. Quando atingem o ponto escolhido, explodem causando 6d6 pontos de dano de seu respectivo tipo numa área com 12m de raio. Um teste de Reflexos reduz o dano à metade. Você pode mirar cada esfera em uma criatura ou ponto diferente. Uma criatura ao alcance da explosão de mais de uma esfera deve fazer um teste de resistência para cada uma. Além disso, as esferas causam os seguintes efeitos em criaturas que falharem em seus testes de resistência: 
-• Ácido: vulnerável até o fim da cena. 
-• Elétrica: atordoado por 1 rodada (apenas uma vez por cena). 
-• Fogo: em chamas. 
-• Frio: lento até o fim da cena. 
-+5 PM: aumenta o dano de cada esfera em +2d6. 
-+5 PM: muda o tipo de dano de todas as esferas para essência (mas elas ainda causam os outros efeitos como se seu tipo de dano não mudasse).'''
+    'dano1': '6d6',
+    'dano2': '8d6',
+    'aprimoramentos': [
+      {'custo': '+5 PM', 'descricao': 'aumenta o dano de cada esfera em +2d6.'},
+      {'custo': '+5 PM', 'descricao': 'muda o tipo de dano de todas as esferas para essência (mas elas ainda causam os outros efeitos como se seu tipo de dano não mudasse).'}
+    ],
+    'descricao': `Esta magia produz quatro esferas, de ácido, eletricidade, fogo e frio, que voam até um ponto a sua escolha. Quando atingem o ponto escolhido, explodem causando 6d6 pontos de dano de seu respectivo tipo numa área com 12m de raio. Um teste de Reflexos reduz o dano à metade. Você pode mirar cada esfera em uma criatura ou ponto diferente. Uma criatura ao alcance da explosão de mais de uma esfera deve fazer um teste de resistência para cada uma. Além disso, as esferas causam os seguintes efeitos em criaturas que falharem em seus testes de resistência:<br>
+• Ácido: vulnerável até o fim da cena.<br> 
+• Elétrica: atordoado por 1 rodada (apenas uma vez por cena).<br> 
+• Fogo: em chamas.<br> 
+• Frio: lento até o fim da cena.<br>`
   },
   'Benção': {
     'classificacao': 'Divina',
@@ -493,9 +514,11 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'alcance': 'Curto (9m)',
     'alvo': 'Aliados',
     'duracao': 'Cena',
-    'descricao': '''Abençoa seus aliados, que recebem +1 em testes de ataque e rolagens de dano. Bênção anula Perdição. 
-+1 PM: muda o alvo para 1 cadáver e a duração para 1 semana. O cadáver não se decompõe nem pode ser transformado em morto-vivo. 
-+2 PM: aumenta os bônus em +1 (bônus máximo limitado pelo círculo máximo de magia que você pode lançar).'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'muda o alvo para 1 cadáver e a duração para 1 semana. O cadáver não se decompõe nem pode ser transformado em morto-vivo.'},
+      {'custo': '+2 PM', 'descricao': 'aumenta os bônus em +1 (bônus máximo limitado pelo círculo máximo de magia que você pode lançar).'}
+    ],
+    'descricao': 'Abençoa seus aliados, que recebem +1 em testes de ataque e rolagens de dano. Bênção anula Perdição.'
   },
   'Bofetada do Deus do Caos': {
     'classificacao': 'Divina',
@@ -507,12 +530,14 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'duracao': 'Instantânea',
     'resistencia': 'Vontade',
     'resistenciaQntd': 'Parcial',
-    'descricao': '''Uma mão mágica surge diante do alvo e o esbofeteia na face, ou em outra parte vulnerável, desaparecendo em seguida. O golpe não causa dano, mas é bastante humilhante. Se o alvo falhar na resistência, fica desprevenido por 1 rodada e vulnerável; se passar, fica apenas vulnerável por 1 rodada. 
-+1 PM: alvos que falhem na resistência ficam vulneráveis pela cena. 
-+2 PM: muda o alvo para 1 criatura. 
-+2 PM: em vez do normal, a mão dá leves tapinhas que acalmam os alvos e anulam uma condição entre abalado, alquebrado, apavorado e frustrado. Requer 2° círculo. 
-+3 PM: alvos que falhem na resistência ficam desprevenidos por 1d4+1 rodadas, em vez de apenas 1. 
-+5 PM (Apenas Devotos do Deus do Caos): afeta todos os alvos válidos a sua escolha dentro do alcance.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'alvos que falhem na resistência ficam vulneráveis pela cena.'},
+      {'custo': '+2 PM', 'descricao': 'muda o alvo para 1 criatura.'},
+      {'custo': '+2 PM', 'descricao': 'em vez do normal, a mão dá leves tapinhas que acalmam os alvos e anulam uma condição entre abalado, alquebrado, apavorado e frustrado. Requer 2° círculo.'},
+      {'custo': '+3 PM', 'descricao': 'alvos que falhem na resistência ficam desprevenidos por 1d4+1 rodadas, em vez de apenas 1.'},
+      {'custo': '+5 PM (Apenas Devotos do Deus do Caos)', 'descricao': 'afeta todos os alvos válidos a sua escolha dentro do alcance.'}
+    ],
+    'descricao': 'Uma mão mágica surge diante do alvo e o esbofeteia na face, ou em outra parte vulnerável, desaparecendo em seguida. O golpe não causa dano, mas é bastante humilhante. Se o alvo falhar na resistência, fica desprevenido por 1 rodada e vulnerável; se passar, fica apenas vulnerável por 1 rodada.'
   },
   'Bola de Fogo': {
     'classificacao': 'Arcana',
@@ -523,13 +548,17 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'area': 'Esfera',
     'tamanho': '6',
     'duracao': 'Instantânea',
-    'resistencia':'Reflexos',
+    'resistencia': 'Reflexos',
     'resistenciaQntd': 'Reduz à Metade',
-    'dano': '6d6',
-    'descricao': '''Esta famosa magia de ataque cria uma poderosa explosão, causando 6d6 pontos de dano de fogo em todas as criaturas e objetos livres na área. 
-+2 PM: aumenta o dano em +2d6. 
-+2 PM: muda a área para efeito de esfera flamejante com tamanho Médio e a duração para cena. Em vez do normal, cria uma esfera flamejante com 1,5m de diâmetro que causa 3d6 pontos de dano a qualquer criatura no mesmo espaço. Você pode gastar uma ação de movimento para fazer a esfera voar 9m em qualquer direção. Ela é imune a dano, mas pode ser apagada com água. Uma criatura só pode sofrer dano da esfera uma vez por rodada. 
-+3 PM: muda a duração para um dia ou até ser descarregada. Em vez do normal, você cria uma pequena pedra flamejante, que pode detonar como uma reação, descarregando a magia. A pedra pode ser usada como uma arma de arremesso com alcance curto. Uma vez detonada, causa o dano da magia numa área de esfera com 6m de raio.'''
+    'dano1': '6d6',
+    'dano2': '3d6',
+    'dano3': '8d6',
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'aumenta o dano em +2d6.'},
+      {'custo': '+2 PM', 'descricao': 'muda a área para efeito de esfera flamejante com tamanho Médio e a duração para cena. Em vez do normal, cria uma esfera flamejante com 1,5m de diâmetro que causa 3d6 pontos de dano a qualquer criatura no mesmo espaço. Você pode gastar uma ação de movimento para fazer a esfera voar 9m em qualquer direção. Ela é imune a dano, mas pode ser apagada com água. Uma criatura só pode sofrer dano da esfera uma vez por rodada.'},
+      {'custo': '+3 PM', 'descricao': 'muda a duração para um dia ou até ser descarregada. Em vez do normal, você cria uma pequena pedra flamejante, que pode detonar como uma reação, descarregando a magia. A pedra pode ser usada como uma arma de arremesso com alcance curto. Uma vez detonada, causa o dano da magia numa área de esfera com 6m de raio.'}
+    ],
+    'descricao': 'Esta famosa magia de ataque cria uma poderosa explosão, causando 6d6 pontos de dano de fogo em todas as criaturas e objetos livres na área.'
   },
   'Buraco Negro': {
     'classificacao': 'Universal',
@@ -539,10 +568,12 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'alcance': 'Longo (90m)',
     'efeito': 'Buraco Negro',
     'duracao': '3 rodadas',
-    'resistencia':'Fortitude',
+    'resistencia': 'Fortitude',
     'resistenciaQntd': 'Parcial',
-    'descricao': '''Esta magia cria um vácuo capaz de sugar tudo nas proximidades. Escolha um espaço desocupado para o buraco negro. No início de cada um de seus três turnos seguintes, todas as criaturas a até alcance longo do buraco negro, incluindo você, devem fazer um teste de Fortitude. Em caso de falha, ficam caídas e são puxadas 30m na direção do buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algum objeto fixo, recebendo +2 em seus testes de resistência. Criaturas e objetos que iniciem seu turno no espaço do buraco negro devem gastar uma ação de movimento e fazer um teste de Fortitude. Se passarem, podem escapar se arrastando (deslocamento de 1,5m) para longe dele. Se falharem, perdem a ação (mas podem gastar outra para tentar nova- mente). Se terminarem seu turno no espaço do buraco negro, são sugadas, desaparecendo para sempre. Não se conhece o destino das coisas sugadas pelo buraco negro. Alguns estudiosos sugerem que são enviadas para outros mundos — provavelmente Sombria, reino da deusa Tenebra. 
-+5 PM: muda o efeito para que você não seja afetado.'''
+    'aprimoramentos': [
+      {'custo': '+5 PM', 'descricao': 'muda o efeito para que você não seja afetado.'}
+    ],
+    'descricao': 'Esta magia cria um vácuo capaz de sugar tudo nas proximidades. Escolha um espaço desocupado para o buraco negro. No início de cada um de seus três turnos seguintes, todas as criaturas a até alcance longo do buraco negro, incluindo você, devem fazer um teste de Fortitude. Em caso de falha, ficam caídas e são puxadas 30m na direção do buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algum objeto fixo, recebendo +2 em seus testes de resistência. Criaturas e objetos que iniciem seu turno no espaço do buraco negro devem gastar uma ação de movimento e fazer um teste de Fortitude. Se passarem, podem escapar se arrastando (deslocamento de 1,5m) para longe dele. Se falharem, perdem a ação (mas podem gastar outra para tentar nova- mente). Se terminarem seu turno no espaço do buraco negro, são sugadas, desaparecendo para sempre. Não se conhece o destino das coisas sugadas pelo buraco negro. Alguns estudiosos sugerem que são enviadas para outros mundos — provavelmente Sombria, reino da deusa Tenebra.'
   },
   'Caminhos da Natureza': {
     'classificacao': 'Divina',
@@ -552,10 +583,12 @@ Localização: o alvo sabe onde você está naquele momento. Se você mudar de p
     'alcance': 'Curto (9m)',
     'alvo': 'Criaturas Escolhidas',
     'duracao': '1 dia',
-    'descricao': '''Você invoca espíritos da natureza, pedindo que eles abram seu caminho. As criaturas afetadas recebem deslocamento +3m e ignoram penalidades por terreno difícil em terrenos naturais. 
-Truque: muda o alcance para pessoal e o alvo para você. Em vez do normal, você recebe +5 em testes de Sobrevivência para se orientar. 
-+1 PM: além do normal, a CD para rastrear os alvos em terreno natural aumenta em +10. 
-+2 PM: aumenta o bônus de deslocamento em +3m.'''
+    'aprimoramentos': [
+      {'custo': 'Truque', 'descricao': 'muda o alcance para pessoal e o alvo para você. Em vez do normal, você recebe +5 em testes de Sobrevivência para se orientar.'},
+      {'custo': '+1 PM', 'descricao': 'além do normal, a CD para rastrear os alvos em terreno natural aumenta em +10.'},
+      {'custo': '+2 PM', 'descricao': 'aumenta o bônus de deslocamento em +3m.'}
+    ],
+    'descricao': 'Você invoca espíritos da natureza, pedindo que eles abram seu caminho. As criaturas afetadas recebem deslocamento +3m e ignoram penalidades por terreno difícil em terrenos naturais.'
   },
   'Campo Antimagia': {
     'classificacao': 'Arcana',
@@ -565,10 +598,10 @@ Truque: muda o alcance para pessoal e o alvo para você. Em vez do normal, você
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': 'Sustentada',
-    'descricao': '''Você é cercado por uma barreira invisível com 3m de raio que o acompanha. Qualquer habilidade mágica ou item mágico que entre na área da barreira é suprimida enquanto estiver lá. 
+    'descricao': `Você é cercado por uma barreira invisível com 3m de raio que o acompanha. Qualquer habilidade mágica ou item mágico que entre na área da barreira é suprimida enquanto estiver lá. 
 Criaturas convocadas que entrem em um Campo Antimagia desaparecem. Elas reaparecem na mesma posição quando a duração do Campo termina — supondo que a duração da magia que as convocou ainda não tenha terminado. 
 Criaturas mágicas ou imbuídas com magia durante sua criação não são diretamente afetadas pelo Campo Antimagia. Entretanto, como qualquer criatura, não poderão usar magias ou habilidades mágicas dentro dele. 
-Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na mesma área não se neutralizam. Artefatos e deuses maiores não são afetados por um Campo Antimagia.'''
+Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na mesma área não se neutralizam. Artefatos e deuses maiores não são afetados por um Campo Antimagia.`
   },
   'Campo de Força': {
     'classificacao': 'Arcana',
@@ -578,12 +611,14 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': 'Cena',
-    'descricao': '''Esta magia cria uma película protetora sobre você. Você recebe 30 pontos de vida temporários. 
-+1 PM: muda a execução para reação e a duração para instantânea. Em vez do normal, você recebe RD 30 contra o próximo dano que sofrer. 
-+3 PM: muda os PV temporários ou a RD para 50. Requer 3° círculo. 
-+7 PM: muda os PV temporários ou a RD para 70. Requer 4° círculo. 
-+7 PM: muda o alcance para curto, o alvo para outra criatura ou objeto solto Enorme ou menor e a duração para sustentada. Em vez do normal, cria uma esfera imóvel e tremeluzente ao redor do alvo. Nenhuma criatura, objeto ou efeito de dano pode passar pela esfera, embora criaturas possam respirar normalmente. Criaturas na área podem fazer um teste de Reflexos para evitar serem aprisionadas e sempre que você se concentrar. Requer 4° círculo. 
-+9 PM: como o aprimoramento acima, mas tudo dentro da esfera fica praticamente sem peso. Uma vez por rodada, você pode gastar uma ação livre para flutuar a esfera e seu conteúdo 9m em uma direção. Requer 4° círculo.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'muda a execução para reação e a duração para instantânea. Em vez do normal, você recebe RD 30 contra o próximo dano que sofrer.'},
+      {'custo': '+3 PM', 'descricao': 'muda os PV temporários ou a RD para 50. Requer 3° círculo.'},
+      {'custo': '+7 PM', 'descricao': 'muda os PV temporários ou a RD para 70. Requer 4° círculo.'},
+      {'custo': '+7 PM', 'descricao': 'muda o alcance para curto, o alvo para outra criatura ou objeto solto Enorme ou menor e a duração para sustentada. Em vez do normal, cria uma esfera imóvel e tremeluzente ao redor do alvo. Nenhuma criatura, objeto ou efeito de dano pode passar pela esfera, embora criaturas possam respirar normalmente. Criaturas na área podem fazer um teste de Reflexos para evitar serem aprisionadas e sempre que você se concentrar. Requer 4° círculo.'},
+      {'custo': '+9 PM', 'descricao': 'como o aprimoramento acima, mas tudo dentro da esfera fica praticamente sem peso. Uma vez por rodada, você pode gastar uma ação livre para flutuar a esfera e seu conteúdo 9m em uma direção. Requer 4° círculo.'}
+    ],
+    'descricao': 'Esta magia cria uma película protetora sobre você. Você recebe 30 pontos de vida temporários.'
   },
   'Camuflagem Ilusória': {
     'classificacao': 'Arcana',
@@ -593,9 +628,11 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'alcance': 'Toque',
     'alvo': '1 criatura',
     'duracao': 'Cena',
-    'descricao': '''O alvo fica com sua imagem nublada, como se vista através de um líquido, recebendo os efeitos de camuflagem leve. 
-+3 PM: muda a duração para sustentada. A imagem do alvo fica mais distorcida, aumentando a chance de falha da camuflagem leve para 50%. 
-+7 PM: muda o alcance para curto e o alvo para criaturas escolhidas. Requer 4° círculo.'''
+    'aprimoramentos': [
+      {'custo': '+3 PM', 'descricao': 'muda a duração para sustentada. A imagem do alvo fica mais distorcida, aumentando a chance de falha da camuflagem leve para 50%.'},
+      {'custo': '+7 PM', 'descricao': 'muda o alcance para curto e o alvo para criaturas escolhidas. Requer 4° círculo.'}
+    ],
+    'descricao': 'O alvo fica com sua imagem nublada, como se vista através de um líquido, recebendo os efeitos de camuflagem leve.'
   },
   'Chuva de Meteoros': {
     'classificacao': 'Arcana',
@@ -606,11 +643,14 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'area': 'Quadrado',
     'tamanho': '18',
     'duracao': 'Instantânea',
-    'resistencia':'Reflexos',
+    'resistencia': 'Reflexos',
     'resistenciaQntd': 'Parcial',
-    'dano': '15d6+15d6',
-    'descricao': '''Meteoros caem dos céus, devastando a área afetada. Criaturas na área sofrem 15d6 pontos de dano de impacto, 15d6 pontos de dano de fogo e ficam caídas e presas sob os escombros (agarradas). Uma criatura que passe no teste de resistência sofre metade do dano total e não fica caída e agarrada. Uma criatura agarrada pode escapar gastando uma ação padrão e passando em um teste de Atletismo. Toda a área afetada fica coberta de escombros, sendo considerada terreno difícil, e imersa numa nuvem de poeira (camuflagem leve). Esta magia só pode ser utilizada a céu aberto. 
-+2 PM: aumenta o número de meteoros que atingem a área, o que aumenta o dano em +2d6 de impacto e +2d6 de fogo.'''
+    'dano1': '15d6+15d6',
+    'dano2': '17d6+17d6',
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'aumenta o número de meteoros que atingem a área, o que aumenta o dano em +2d6 de impacto e +2d6 de fogo.'}
+    ],
+    'descricao': 'Meteoros caem dos céus, devastando a área afetada. Criaturas na área sofrem 15d6 pontos de dano de impacto, 15d6 pontos de dano de fogo e ficam caídas e presas sob os escombros (agarradas). Uma criatura que passe no teste de resistência sofre metade do dano total e não fica caída e agarrada. Uma criatura agarrada pode escapar gastando uma ação padrão e passando em um teste de Atletismo. Toda a área afetada fica coberta de escombros, sendo considerada terreno difícil, e imersa numa nuvem de poeira (camuflagem leve). Esta magia só pode ser utilizada a céu aberto.'
   },
   'Círculo da Justiça': {
     'classificacao': 'Divina',
@@ -623,10 +663,12 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'duracao': '1 dia',
     'resistencia': 'Vontade',
     'resistenciaQntd': 'Parcial',
-    'descricao': '''Também conhecida como Lágrimas de Hyninn, esta magia é usada em tribunais e para proteger áreas sensíveis. Criaturas na área sofrem –10 em testes de Acrobacia, Enganação, Furtividade e Ladinagem e não podem mentir deliberadamente — mas podem tentar evitar perguntas que normalmente responderiam com uma mentira (sendo evasivas ou cometendo omissões, por exemplo). Uma criatura que passe na resistência tem as penalidades reduzidas para –5 e pode mentir. 
-+1 PM: muda a execução para ação padrão, o alcance para pessoal, o alvo para você, a duração para cena e a resistência para nenhuma. Em vez do normal, qualquer criatura ou objeto invisível em alcance curto se torna visível. Isso não dissipa o efeito mágico; se sair do seu alcance, a criatura ou objeto voltam a ficar invisíveis. 
-+3 PM: muda a penalidade nas perícias para –10 (se passar na resistência) e –20 (se falhar). Requer 4° círculo. 
-+7 PM: muda a duração para permanente e adiciona componente material (balança de prata no valor de T\$ 5.000).'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'muda a execução para ação padrão, o alcance para pessoal, o alvo para você, a duração para cena e a resistência para nenhuma. Em vez do normal, qualquer criatura ou objeto invisível em alcance curto se torna visível. Isso não dissipa o efeito mágico; se sair do seu alcance, a criatura ou objeto voltam a ficar invisíveis.'},
+      {'custo': '+3 PM', 'descricao': 'muda a penalidade nas perícias para –10 (se passar na resistência) e –20 (se falhar). Requer 4° círculo.'},
+      {'custo': '+7 PM', 'descricao': 'muda a duração para permanente e adiciona componente material (balança de prata no valor de T$ 5.000).'}
+    ],
+    'descricao': 'Esta magia é usada em tribunais e para proteger áreas sensíveis. Criaturas na área sofrem –10 em testes de Acrobacia, Enganação, Furtividade e Ladinagem e não podem mentir deliberadamente — mas podem tentar evitar perguntas que normalmente responderiam com uma mentira (sendo evasivas ou cometendo omissões, por exemplo). Uma criatura que passe na resistência tem as penalidades reduzidas para –5 e pode mentir.'
   },
   'Círculo da Restauração': {
     'classificacao': 'Divina',
@@ -637,11 +679,14 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'area': 'Esfera',
     'tamanho': '3',
     'duracao': '5 rodadas',
-    'dano': '3d8+3',
-    'descricao': '''Você evoca um círculo de luz que emana uma energia poderosa. Qualquer criatura viva que termine o turno dentro do círculo recupera 3d8+3 PV e 1 PM. Mortos-vivos e criaturas que sofrem dano por luz perdem PV e PM na mesma quantidade. Uma criatura pode recuperar no máximo 5 PM por dia com esta magia. 
-+2 PM: aumenta a regeneração de PV em 1d8+1.'''
+    'dano1': '3d8+3',
+    'dano2': '4d8+4',
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'aumenta a regeneração de PV em 1d8+1.'}
+    ],
+    'descricao': 'Você evoca um círculo de luz que emana uma energia poderosa. Qualquer criatura viva que termine o turno dentro do círculo recupera 3d8+3 PV e 1 PM. Mortos-vivos e criaturas que sofrem dano por luz perdem PV e PM na mesma quantidade. Uma criatura pode recuperar no máximo 5 PM por dia com esta magia.'
   },
-  'Cólera de Azgher': {
+  'Cólera do Deus do Sol': {
     'classificacao': 'Divina',
     'circulo': '4°',
     'escola': 'Evocação',
@@ -652,11 +697,14 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'duracao': 'Instantânea',
     'resistencia': 'Reflexos',
     'resistenciaQntd': 'Parcial',
-    'dano': '10d6',
-    'descricao': '''Você cria um fulgor dourado e intenso. Criaturas na área ficam cegas por 1d4 rodadas e em chamas, e sofrem 10d6 pontos de dano de fogo (mortos-vivos sofrem 10d8 pontos de dano). Uma criatura que passe no teste de resistência não fica cega nem em chamas e sofre metade do dano. 
-+2 PM: aumenta o dano em +2d6 (+2d8 contra mortos-vivos). 
-+2 PM: aumenta a área em +6m de raio. 
-+5 PM: a luz purificadora do Deus-Sol dissipa todas as magias de necromancia ativas na área. Requer 5° círculo.'''
+    'dano1': '10d6',
+    'dano2': '10d8',
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'aumenta o dano em +2d6 (+2d8 contra mortos-vivos).'},
+      {'custo': '+2 PM', 'descricao': 'aumenta a área em +6m de raio.'},
+      {'custo': '+5 PM', 'descricao': 'a luz purificadora do Deus-Sol dissipa todas as magias de necromancia ativas na área. Requer 5° círculo.'}
+    ],
+    'descricao': 'Você cria um fulgor dourado e intenso. Criaturas na área ficam cegas por 1d4 rodadas e em chamas, e sofrem 10d6 pontos de dano de fogo (mortos-vivos sofrem 10d8 pontos de dano). Uma criatura que passe no teste de resistência não fica cega nem em chamas e sofre metade do dano.'
   },
   'Coluna de Chamas': {
     'classificacao': 'Divina',
@@ -669,10 +717,12 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'duracao': 'Instantânea',
     'resistencia': 'Reflexos',
     'resistenciaQntd': 'Reduz a Metade',
-    'dano': '6d6+6d6',
-    'descricao': '''Um pilar de fogo sagrado desce dos céus, causando 6d6 pontos de dano de fogo mais 6d6 pontos de dano de luz nas criaturas e objetos livres na área. 
-+1 PM: aumenta o dano de fogo em +1d6. 
-+1 PM: aumenta o dano de luz em +1d6.'''
+    'dano1': '6d6+6d6',
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'aumenta o dano de fogo em +1d6.'},
+      {'custo': '+1 PM', 'descricao': 'aumenta o dano de luz em +1d6.'}
+    ],
+    'descricao': 'Um pilar de fogo sagrado desce dos céus, causando 6d6 pontos de dano de fogo mais 6d6 pontos de dano de luz nas criaturas e objetos livres na área.'
   },
   'Comando': {
     'classificacao': 'Divina',
@@ -684,14 +734,16 @@ Uma magia que dissipa outras não dissipa um Campo Antimagia, e dois Campos na m
     'duracao': '1 rodada',
     'resistencia': 'Vontade',
     'resistenciaQntd': 'Anula',
-    'descricao': '''Você dá uma ordem irresistível, que o alvo deve ser capaz de ouvir (mas não precisa entender). Se falhar na resistência, ele deve obedecer ao comando em seu próprio turno da melhor maneira possível. Escolha um dos efeitos. 
-Fuja: o alvo gasta seu turno se afastando de você (usando todas as suas ações). 
-Largue: o alvo solta quaisquer itens que esteja segurando e não pode pegá-los novamente até o início de seu próximo turno. Como esta é uma ação livre, ele ainda pode executar outras ações (exceto pegar aquilo que largou). 
-Pare: o alvo fica pasmo (apenas uma vez por cena). 
-Senta: com uma ação livre, o alvo senta no chão (se estava pendurado ou voando, desce até o chão). Ele pode fazer outras ações, mas não se levantar até o início de seu próximo turno. 
-Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas ações). 
-+1 PM: muda o alvo para 1 criatura. 
-+2 PM: aumenta a quantidade de alvos em +1.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'Muda o alvo para 1 criatura.'},
+      {'custo': '+2 PM', 'descricao': 'Aumenta a quantidade de alvos em +1.'}
+    ],
+    'descricao': `Você dá uma ordem irresistível, que o alvo deve ser capaz de ouvir (mas não precisa entender). Se falhar na resistência, ele deve obedecer ao comando em seu próprio turno da melhor maneira possível. Escolha um dos efeitos.<br>
+Fuja: o alvo gasta seu turno se afastando de você (usando todas as suas ações).<br> 
+Largue: o alvo solta quaisquer itens que esteja segurando e não pode pegá-los novamente até o início de seu próximo turno. Como esta é uma ação livre, ele ainda pode executar outras ações (exceto pegar aquilo que largou).<br> 
+Pare: o alvo fica pasmo (apenas uma vez por cena).<br> 
+Senta: com uma ação livre, o alvo senta no chão (se estava pendurado ou voando, desce até o chão). Ele pode fazer outras ações, mas não se levantar até o início de seu próximo turno.<br> 
+Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas ações).`
   },
   'Compreensão': {
     'classificacao': 'Universal',
@@ -703,11 +755,13 @@ Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas aç�
     'duracao': 'Cena',
     'resistencia': 'Vontade',
     'resistenciaQntd': 'Anula',
-    'descricao': '''Essa magia lhe confere compreensão sobrenatural. Você pode tocar um texto e entender as palavras mesmo que não conheça o idioma. Se tocar numa criatura inteligente, pode se comunicar com ela mesmo que não tenham um idioma em comum. Se tocar uma criatura não inteligente, como um animal, pode perceber seus sentimentos. Você também pode gastar uma ação de movimento para ouvir os pensamentos de uma criatura tocada (você “ouve” o que o alvo está pensando), mas um alvo involuntário tem direito a um teste de Vontade para proteger seus pensamentos e evitar este efeito.
-+1 PM: muda o alcance para curto. 
-+2 PM: muda o alcance para curto e o alvo para criaturas escolhidas. Você pode entender todas as criaturas afetadas, mas só pode ouvir os pensamentos de uma por vez. 
-+2 PM: muda o alvo para 1 criatura. Em vez do normal, pode vasculhar os pensamentos do alvo para extrair informações. O alvo tem direito a um teste de Vontade para anular este efeito. O mestre decide se a criatura sabe ou não a informação que você procura. Requer 2° círculo. 
-+5 PM: muda o alcance para pessoal e o alvo para você. Em vez do normal, você pode falar, entender e escrever qualquer idioma. Requer 3° círculo.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'Muda o alcance para curto.'},
+      {'custo': '+2 PM', 'descricao': 'Muda o alcance para curto e o alvo para criaturas escolhidas. Você pode entender todas as criaturas afetadas, mas só pode ouvir os pensamentos de uma por vez.'},
+      {'custo': '+2 PM', 'descricao': 'muda o alvo para 1 criatura. Em vez do normal, pode vasculhar os pensamentos do alvo para extrair informações. O alvo tem direito a um teste de Vontade para anular este efeito. O mestre decide se a criatura sabe ou não a informação que você procura. Requer 2° círculo.'},
+      {'custo': '+5 PM', 'descricao': 'muda o alcance para pessoal e o alvo para você. Em vez do normal, você pode falar, entender e escrever qualquer idioma. Requer 3° círculo.'}
+    ],
+    'descricao': 'Essa magia lhe confere compreensão sobrenatural. Você pode tocar um texto e entender as palavras mesmo que não conheça o idioma. Se tocar numa criatura inteligente, pode se comunicar com ela mesmo que não tenham um idioma em comum. Se tocar uma criatura não inteligente, como um animal, pode perceber seus sentimentos. Você também pode gastar uma ação de movimento para ouvir os pensamentos de uma criatura tocada (você “ouve” o que o alvo está pensando), mas um alvo involuntário tem direito a um teste de Vontade para proteger seus pensamentos e evitar este efeito.'
   },
   'Comunhão com a Natureza': {
     'classificacao': 'Divina',
@@ -717,11 +771,13 @@ Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas aç�
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': '1 dia',
-    'descricao': '''Após uma breve união com a natureza local, você obtém informações e intuições sobre a região em que está, numa distância equivalente a um dia de viagem. Você recebe 6d4 dados de auxílio. Enquanto a magia durar, sempre que for realizar um teste de perícia em áreas naturais, você pode gastar 2d4 (mais 2d4 para cada círculo de magias acima do 3° que puder lançar) e adicionar o resultado rolado como bônus no teste. A magia termina se você ficar sem dados. 
-+1 PM: muda a execução para 1 minuto e a duração para instantânea. Em vez do normal, você descobre 1d4+1 informações sobre os seguintes temas: terreno, animais, vegetais, minerais, cursos d’água e presença de criaturas antinaturais numa região natural em que você esteja. Você pode, por exemplo, descobrir a quantidade de cavernas (terreno), se uma planta rara existe (vegetais) e se há mortos-vivos (criaturas antinaturais) na região. 
-+3 PM: aumenta o número de dados de auxílio em +2. 
-+4 PM: muda o tipo dos dados de auxílio para d6. 
-+8 PM: muda o tipo dos dados de auxílio para d8.'''
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'Muda a execução para 1 minuto e a duração para instantânea. Em vez do normal, você descobre 1d4+1 informações sobre os seguintes temas: terreno, animais, vegetais, minerais, cursos d’água e presença de criaturas antinaturais numa região natural em que você esteja. Você pode, por exemplo, descobrir a quantidade de cavernas (terreno), se uma planta rara existe (vegetais) e se há mortos-vivos (criaturas antinaturais) na região.'},
+      {'custo': '+3 PM', 'descricao': 'Aumenta o número de dados de auxílio em +2.'},
+      {'custo': '+4 PM', 'descricao': 'muda o tipo dos dados de auxílio para d6.'},
+      {'custo': '+8 PM', 'descricao': 'muda o tipo dos dados de auxílio para d8.'}
+    ],
+    'descricao': 'Após uma breve união com a natureza local, você obtém informações e intuições sobre a região em que está, numa distância equivalente a um dia de viagem. Você recebe 6d4 dados de auxílio. Enquanto a magia durar, sempre que for realizar um teste de perícia em áreas naturais, você pode gastar 2d4 (mais 2d4 para cada círculo de magias acima do 3° que puder lançar) e adicionar o resultado rolado como bônus no teste. A magia termina se você ficar sem dados.'
   },
   'Conceder Milagre': {
     'classificacao': 'Divina',
@@ -731,8 +787,10 @@ Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas aç�
     'alcance': 'Toque',
     'alvo': '1 criatura',
     'duracao': 'Permanente até ser descarregada',
-    'descricao': '''Você transfere um pouco de seu poder divino a outra criatura. Escolha uma magia de até 2° círculo que você conheça; o alvo pode lançar essa magia uma vez, sem pagar o custo dela em PM (aprimoramentos podem ser usados, mas o alvo deve gastar seus próprios PM). Você sofre uma penalidade de –3 PM até que o alvo lance a magia. 
-+4 PM: muda o círculo da magia concedida para 3° e a penalidade de PM para 6.'''
+    'aprimoramentos': [
+      {'custo': '+4 PM', 'descricao': 'muda o círculo da magia concedida para 3° e a penalidade de PM para 6.'},
+    ],
+    'descricao': 'Você transfere um pouco de seu poder divino a outra criatura. Escolha uma magia de até 2° círculo que você conheça; o alvo pode lançar essa magia uma vez, sem pagar o custo dela em PM (aprimoramentos podem ser usados, mas o alvo deve gastar seus próprios PM). Você sofre uma penalidade de –3 PM até que o alvo lance a magia.'
   },
   'Concentração de Combate': {
     'classificacao': 'Arcana',
@@ -742,11 +800,13 @@ Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas aç�
     'alcance': 'Pessoal',
     'alvo': 'Você',
     'duracao': '1 rodada',
-    'descricao': '''Você amplia sua percepção, antecipando movimentos dos inimigos e achando brechas em sua defesa. Quando faz um teste de ataque, você rola dois dados e usa o melhor resultado. 
-+2 PM: muda a execução para padrão e a duração para cena. Requer 2° círculo. 
-+5 PM: além do normal, ao atacar você, um inimigo deve rolar dois dados e usar o pior resultado. Requer 3° círculo. 
-+9 PM: muda a execução para padrão, o alcance para curto, o alvo para criaturas escolhidas e a duração para cena. Requer 4° círculo. 
-+14 PM: muda a execução para padrão e a duração para um dia. Além do normal, você recebe um sexto sentido que o avisa de qualquer perigo ou ameaça. Você fica imune às condições surpreendido e desprevenido e recebe +10 na Defesa e Reflexos. Requer 5° círculo.'''
+    'aprimoramentos': [
+      {'custo': '+2 PM', 'descricao': 'muda a execução para padrão e a duração para cena. Requer 2° círculo.'},
+      {'custo': '+5 PM', 'descricao': 'além do normal, ao atacar você, um inimigo deve rolar dois dados e usar o pior resultado. Requer 3° círculo.'},
+      {'custo': '+9 PM', 'descricao': 'muda a execução para padrão, o alcance para curto, o alvo para criaturas escolhidas e a duração para cena. Requer 4° círculo. '},
+      {'custo': '+14 PM', 'descricao': 'muda a execução para padrão e a duração para um dia. Além do normal, você recebe um sexto sentido que o avisa de qualquer perigo ou ameaça. Você fica imune às condições surpreendido e desprevenido e recebe +10 na Defesa e Reflexos. Requer 5° círculo.'}
+    ],
+    'descricao': 'Você amplia sua percepção, antecipando movimentos dos inimigos e achando brechas em sua defesa. Quando faz um teste de ataque, você rola dois dados e usa o melhor resultado.'
   },
   'Condição': {
     'classificacao': 'Divina',
@@ -756,10 +816,12 @@ Venha: o alvo gasta seu turno se aproximando de você (usando todas as suas aç�
     'alcance': 'Curto (9m)',
     'alvo': 'Até 5 criaturas',
     'duracao': 'Cena',
-    'descricao': '''Pela duração da magia, você sabe a posição e status (PV atuais, se estão com uma condição ou sob efeito de magia...) dos alvos. Depois de lançada, a distância dos alvos não importa — a magia só deixa de detectar um alvo se ele morrer ou for para outro plano. 
-+1 PM: aumenta o número de alvos em +1. 
-+1 PM: muda a duração para um dia.'''
-  },
+    'aprimoramentos': [
+      {'custo': '+1 PM', 'descricao': 'aumenta o número de alvos em +1.'},
+      {'custo': '+1 PM', 'descricao': 'muda a duração para um dia.'},
+    ],
+    'descricao': 'Pela duração da magia, você sabe a posição e status (PV atuais, se estão com uma condição ou sob efeito de magia...) dos alvos. Depois de lançada, a distância dos alvos não importa — a magia só deixa de detectar um alvo se ele morrer ou for para outro plano.'
+  },/* AQUI PAREI CONTINUAR DEPOIS
   'Conjurar Armadilha': {
     'classificacao': 'Arcana',
     'circulo': '2°',

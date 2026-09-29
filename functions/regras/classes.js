@@ -1,51 +1,13 @@
 const classesRPG = {
 
-  'Bruxo': {
+  'Arcanista': {
     'vidaInicial': 8,
     'vidaPorNivel': 2,
     'mpInicial': 6,
     'mpPorNivel': 6,
     'habilidadesIniciais':{
-      'Magias':'Você pode lançar magias arcanas de 1° círculo. A cada quatro níveis, pode lançar magias de um círculo maior (2° círculo no 5° nível, 3° círculo no 9° nível e assim por diante). Você começa com três magias de 1° círculo. A cada nível, aprende uma magia de qualquer círculo que possa lançar. Seu atributo-chave para lançar magias é inteligência e você soma seu atributo-chave no seu total de PM. Veja o Capítulo 4 para as regras de magia.',
-      'Caminho do Arcanista':'Você lança magias através de um foco — uma varinha, cajado, chapéu... Para lançar uma magia, você precisa empunhar o foco com uma mão (e gesticular com a outra) ou fazer um teste de Misticismo (CD 20 + o custo em PM da magia; se falhar, a magia não funciona, mas você gasta os PM mesmo assim). O foco tem RD 10 e PV iguais à metade dos seus, independentemente de seu material ou forma. Se for danificado, é totalmente restaurado na próxima vez que você recuperar seus PM. Se for destruído (reduzido a 0 PV), você fica atordoado por uma rodada. Você pode recuperar um foco destruído ou perdido com uma semana de trabalho e T\$ 100.'
-    },
-    'periciasTreinadas': {
-      'MISTICISMO*': true,
-      'VONTADE': true
-    },
-    'qntPericias': 2,
-    'escolhaPericias': [
-      'CONHECIMENTO*', 'DIPLOMACIA', 'ENGANAÇÃO', 'GUERRA*', 'INICIATIVA', 'INTIMIDAÇÃO', 'INTUIÇÃO', 'INVESTIGAÇÃO', 'NOBREZA*', 'OFÍCIO*', 'PERCEPÇÃO'
-    ]
-  },
-
-  'Feiticeiro': {
-    'vidaInicial': 8,
-    'vidaPorNivel': 2,
-    'mpInicial': 6,
-    'mpPorNivel': 6,
-    'habilidadesIniciais':{
-      'Magias':'Você pode lançar magias arcanas de 1° círculo. A cada quatro níveis, pode lançar magias de um círculo maior (2° círculo no 5° nível, 3° círculo no 9° nível e assim por diante). Você começa com três magias de 1° círculo. A cada nível, aprende uma magia de qualquer círculo que possa lançar. Seu atributo-chave para lançar magias é carisma e você soma seu atributo-chave no seu total de PM. Veja o Capítulo 4 para as regras de magia.',
-      'Caminho do Arcanista':'Você lança magias através de um poder inato que corre em seu sangue. Escolha uma linhagem como origem de seus poderes (veja a página 39). Você recebe a herança básica da linhagem escolhida. Você não depende de nenhum item ou estudo, mas sua capacidade de aprender magias é limitada — você aprende uma magia nova a cada nível ímpar (3°, 5°, 7° etc.), em vez de a cada nível.'
-    },
-    'periciasTreinadas': {
-      'MISTICISMO*': true,
-      'VONTADE': true
-    },
-    'qntPericias': 2,
-    'escolhaPericias': [
-      'CONHECIMENTO*', 'DIPLOMACIA', 'ENGANAÇÃO', 'GUERRA*', 'INICIATIVA', 'INTIMIDAÇÃO', 'INTUIÇÃO', 'INVESTIGAÇÃO', 'NOBREZA*', 'OFÍCIO*', 'PERCEPÇÃO'
-    ]
-  },
-
-  'Mago': {
-    'vidaInicial': 8,
-    'vidaPorNivel': 2,
-    'mpInicial': 6,
-    'mpPorNivel': 6,
-    'habilidadesIniciais':{
-      'Magias':'Você pode lançar magias arcanas de 1° círculo. A cada quatro níveis, pode lançar magias de um círculo maior (2° círculo no 5° nível, 3° círculo no 9° nível e assim por diante). Você começa com três magias de 1° círculo. A cada nível, aprende uma magia de qualquer círculo que possa lançar. Seu atributo-chave para lançar magias é inteligência e você soma seu atributo-chave no seu total de PM. Veja o Capítulo 4 para as regras de magia.',
-      'Caminho do Arcanista':'Você lança magias através de estudo e memorização de fórmulas arcanas. Você só pode lançar magias memorizadas; suas outras magias não podem ser lançadas, mesmo que você tenha pontos de mana para tal. Para memorizar magias, você precisa estudar seu grimório por uma hora. Quando faz isso, escolhe metade das magias que conhece (por exemplo, se conhece 7 magias, escolhe 3). Essas serão suas magias memorizadas. Você pode memorizar magias uma vez por dia. Caso não possa estudar (por não ter tempo, por ter perdido o grimório...), não poderá trocar suas magias memorizadas. Um grimório tem as mesmas estatísticas de um foco (veja acima) e pode ser recuperado da mesma forma. Você começa com uma magia adicional (para um total de 4) e, sempre que ganha acesso a um novo círculo de magias, aprende uma magia adicional daquele círculo.'
+      'Magias':'Você pode lançar magias arcanas de 1° círculo. A cada quatro níveis, pode lançar magias de um círculo maior (2° círculo no 5° nível, 3° círculo no 9° nível e assim por diante). Você começa com três magias de 1° círculo. A cada nível, aprende uma magia de qualquer círculo que possa lançar. Seu atributo-chave para lançar magias é definido pelo seu Caminho (veja acima) e você soma seu atributo-chave no seu total de PM. Veja o Capítulo 4 para as regras de magia.',
+      'Caminho do Arcanista':'Escolha uma das opções a seguir. Uma vez feita, essa escolha não pode ser mudada.\n•Bruxo: Você lança magias através de um foco — uma varinha, cajado, chapéu... Para lançar uma magia, você precisa empunhar o foco com uma mão (e gesticular com a outra) ou fazer um teste de Misticismo (CD 20 + o custo em PM da magia; se falhar, a magia não funciona, mas você gasta os PM mesmo assim). O foco tem RD 10 e PV iguais à metade dos seus, independentemente de seu material ou forma. Se for danificado, é totalmente restaurado na próxima vez que você recuperar seus PM. Se for destruído (reduzido a 0 PV), você fica atordoado por uma rodada. Você pode recuperar um foco destruído ou perdido com uma semana de trabalho e T\$ 100. Seu atributo-chave para magias é Inteligência. \n•Feiticeiro: Você lança magias através de um poder inato que corre em seu sangue. Escolha uma linhagem como origem de seus poderes (veja a página 39). Você recebe a herança básica da linhagem escolhida. Você não depende de nenhum item ou estudo, mas sua capacidade de aprender magias é limitada — você aprende uma magia nova a cada nível ímpar (3°, 5°, 7° etc.), em vez de a cada nível. Seu atributo-chave para magias é Carisma.\n•Mago: Você lança magias através de estudo e memorização de fórmulas arcanas. Você só pode lançar magias memorizadas; suas outras magias não podem ser lançadas, mesmo que você tenha pontos de mana para tal. Para memorizar magias, você precisa estudar seu grimório por uma hora. Quando faz isso, escolhe metade das magias que conhece (por exemplo, se conhece 7 magias, escolhe 3). Essas serão suas magias memorizadas. Você pode memorizar magias uma vez por dia. Caso não possa estudar (por não ter tempo, por ter perdido o grimório...), não poderá trocar suas magias memorizadas. Um grimório tem as mesmas estatísticas de um foco (veja acima) e pode ser recuperado da mesma forma. Você começa com uma magia adicional (para um total de 4) e, sempre que ganha acesso a um novo círculo de magias, aprende uma magia adicional daquele círculo. Seu atributo-chave para magias é Inteligência.'
     },
     'periciasTreinadas': {
       'MISTICISMO*': true,

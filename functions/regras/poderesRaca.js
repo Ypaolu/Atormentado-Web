@@ -494,4 +494,4 @@ Se você aprender uma magia de glamour novamente, pode lançá-la como uma magia
   },
 ];
 
-module.exports = poderesRacaRPG;
+module.exports = poderesRacasRPG;

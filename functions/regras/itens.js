@@ -5432,31 +5432,31 @@ Empunhar a Joia da Alma exige um teste de Vontade (CD 25). Se falhar, o personag
     'espaco': 1.0,
     'descricao': `Este artefato parece um baralho comum, com cartas bastante gastas. Ele pode ser usado para jogos e fornece +10 em testes de Jogatina para seu usuário — mas caso ele abuse da sorte, o bônus se transforma em uma penalidade de –10. O mestre decide o que é “abusar da sorte”.
 Porém, o verdadeiro poder do Baralho do Caos se revela quando um personagem diz “Eu aposto tudo” e saca de uma a quatro cartas, a sua escolha. O artefato muda para ter 22 cartas, cada uma com um símbolo específico. As cartas devem ser sacadas ao mesmo tempo e seus efeitos acontecem instantaneamente — para o bem ou para o mal. Role 1d% na tabela ao lado para cada carta, para saber qual foi sacada (role novamente resultados repetidos). Um personagem treinado em Jogatina pode fazer um teste (CD 30) para ignorar uma carta que não queira e sacar outra no lugar (apenas uma vez).
-Quando é usado dessa forma, o Baralho do Caos desaparece, para reaparecer em uma mesa de jogo qualquer de algum lugar do reino.
+Quando é usado dessa forma, o Baralho do Caos desaparece, para reaparecer em uma mesa de jogo qualquer de algum lugar do reino.<br>
 
-D%     |  Carta     |   Efeito
-01-05  |  Abismo    |   Receba redução de dano
-06-09  |  Amigo     |   Um de seus parceiros o trai
-10-14  |  Anel 	    |   +5 pontos de mana
-15-19  |  Árvore    |   +10 pontos de vida
-20-24  |  Coração   |   +1 em um atributo a sua escolha
-25-28  |  Crânio    |   Enfrente cópia sombria
-29-33  |  Donzela   |   Derrote um monstro e suba de nível
-34-38  |  Fogo 	    |   Ressuscite quando morrer
-39-43  |  Gema 	    |   Receba tesouro mundano
-44-48  |  Lua 	    |   Receba 1d4 Desejos
-49-52  |  Martelo   |   Perca todos os itens mágicos
-53-56  |  Noite     |   –1 em todos os testes de resistência
-57-60  |  Presas    |   Perca dinheiro e itens mundanos
-61-65  |  Servo     |   Receba os serviços de um espírito
-66-70  |  Sol 	    |   Receba uma arma mágica maior
-71-75  |  Tentáculo |   –1 em um atributo aleatório
-76-80  |  Tolo 	    |   Perca 10.000 XP e saque outra carta
-81-85  |  Trono     |   +2 em Diplomacia e um feudo
-86-90  |  Vizir     |   Receba a resposta para uma pergunta
-91-94  |  Nada 	    |   Escape de um perigo qualquer
-95-98  |  Vazio     |   Sua alma deixa seu corpo
-99-100 |  Curinga   |   Ganhe 10.000 XP ou saque mais duas cartas`
+D%     |  Carta     |   Efeito<br>
+01-05  |  Abismo    |   Receba redução de dano<br>
+06-09  |  Amigo     |   Um de seus parceiros o trai<br>
+10-14  |  Anel 	    |   +5 pontos de mana<br>
+15-19  |  Árvore    |   +10 pontos de vida<br>
+20-24  |  Coração   |   +1 em um atributo a sua escolha<br>
+25-28  |  Crânio    |   Enfrente cópia sombria<br>
+29-33  |  Donzela   |   Derrote um monstro e suba de nível<br>
+34-38  |  Fogo 	    |   Ressuscite quando morrer<br>
+39-43  |  Gema 	    |   Receba tesouro mundano<br>
+44-48  |  Lua 	    |   Receba 1d4 Desejos<br>
+49-52  |  Martelo   |   Perca todos os itens mágicos<br>
+53-56  |  Noite     |   –1 em todos os testes de resistência<br>
+57-60  |  Presas    |   Perca dinheiro e itens mundanos<br>
+61-65  |  Servo     |   Receba os serviços de um espírito<br>
+66-70  |  Sol 	    |   Receba uma arma mágica maior<br>
+71-75  |  Tentáculo |   –1 em um atributo aleatório<br>
+76-80  |  Tolo 	    |   Perca 10.000 XP e saque outra carta<br>
+81-85  |  Trono     |   +2 em Diplomacia e um feudo<br>
+86-90  |  Vizir     |   Receba a resposta para uma pergunta<br>
+91-94  |  Nada 	    |   Escape de um perigo qualquer<br>
+95-98  |  Vazio     |   Sua alma deixa seu corpo<br>
+99-100 |  Curinga   |   Ganhe 10.000 XP ou saque mais duas cartas<br>`
   },
 
   'O Escudo Impérvio': {

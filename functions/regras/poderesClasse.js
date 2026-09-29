@@ -98,18 +98,19 @@ const poderesClassesRPG = [
 'tag': 'Arcanista',
 },
 {
-'nome': 'Familiar',
-'descricao': `Você possui um animal de estimação mágico. Um familiar é uma criatura mágica. Em termos de jogo, é um parceiro especial com o qual você pode se comunicar telepaticamente em alcance longo. Ele obedece a suas ordens, mas ainda está limitado ao que uma criatura de sua espécie pode fazer. Se ele morrer, você fica atordoado por uma rodada. Você pode invocar um novo familiar com um ritual que exige um dia e T\$ 100 em ingredientes.
-• Borboleta: A CD dos testes de Vontade para resistir a suas magias aumenta em +1.
-• Cobra: A CD dos testes de Fortitude para resistir a suas magias aumenta em +1.
-• Coruja: Quando lança uma magia com alcance de toque, você pode pagar 1 PM para aumentar seu alcance para curto. • Corvo: Quando faz um teste de Misticismo ou Vontade, você pode pagar 1 PM para rolar dois dados e usar o melhor resultado.
-• Falcão: Você não pode ser surpreendido e nunca fica desprevenido.
-• Gato: Você recebe visão no escuro e +2 em Furtividade.
-• Lagarto: A CD dos testes de Reflexos para resistir a suas magias aumenta em +1.
-• Morcego: Você adquire percepção às cegas em alcance curto.
-• Rato: Você pode usar seu atributo-chave em Fortitude, no lugar de Constituição.
-• Sapo: Você soma seu atributo-chave ao seu total de pontos de vida (cumulativo).`,
-'tag': 'Arcanista',
+    'nome': 'Familiar',
+    'descricao': `Você possui um animal de estimação mágico. Um familiar é uma criatura mágica. Em termos de jogo, é um parceiro especial com o qual você pode se comunicar telepaticamente em alcance longo. Ele obedece a suas ordens, mas ainda está limitado ao que uma criatura de sua espécie pode fazer. Se ele morrer, você fica atordoado por uma rodada. Você pode invocar um novo familiar com um ritual que exige um dia e T$ 100 em ingredientes.<br><br>
+    • <b>Borboleta:</b> A CD dos testes de Vontade para resistir a suas magias aumenta em +1.<br>
+    • <b>Cobra:</b> A CD dos testes de Fortitude para resistir a suas magias aumenta em +1.<br>
+    • <b>Coruja:</b> Quando lança uma magia com alcance de toque, você pode pagar 1 PM para aumentar seu alcance para curto.<br>
+    • <b>Corvo:</b> Quando faz um teste de Misticismo ou Vontade, você pode pagar 1 PM para rolar dois dados e usar o melhor resultado.<br>
+    • <b>Falcão:</b> Você não pode ser surpreendido e nunca fica desprevenido.<br>
+    • <b>Gato:</b> Você recebe visão no escuro e +2 em Furtividade.<br>
+    • <b>Lagarto:</b> A CD dos testes de Reflexos para resistir a suas magias aumenta em +1.<br>
+    • <b>Morcego:</b> Você adquire percepção às cegas em alcance curto.<br>
+    • <b>Rato:</b> Você pode usar seu atributo-chave em Fortitude, no lugar de Constituição.<br>
+    • <b>Sapo:</b> Você soma seu atributo-chave ao seu total de pontos de vida (cumulativo).`,
+    'tag': 'Arcanista',
 },
 {
 'nome': 'Familiar Aprimorado',
@@ -3317,4 +3318,4 @@ Você pode usar quantos desses modificadores quiser. Pré-requisitos: treinado e
 },
 ];
 
-module.exports = poderesClasseRPG;
+module.exports = poderesClassesRPG;

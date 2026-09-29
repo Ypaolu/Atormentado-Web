@@ -82,7 +82,7 @@ a{
     color: white;
     text-decoration: none;
     font-weight: bold;
-    font-size: clamp(1.0rem, 2vw, 1.0rem);
+    font-size: clamp(0.90rem, 1vw, 0.75rem);
     white-space: nowrap;
 }
 
@@ -259,7 +259,6 @@ h1{
     border: 2px solid #700011;
 }
 
-/* Painel Dropdown */
 .notificacoes-dropdown {
     position: absolute;
     top: 100%;
