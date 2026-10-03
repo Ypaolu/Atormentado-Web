@@ -6,37 +6,6 @@ const mapOptions = (arr, valAtual) => arr.map(c => {
     return `<option value="${c}" ${isSelected ? 'selected' : ''}>${c}</option>`;
 }).join('');
 
-function ajustarStatus(campo, delta) {
-    let inputId = campo === 'vidaAtual' ? 'in-vida-atual' : 'in-mana-atual';
-    let inputEl = document.getElementById(inputId);
-    
-    if (!inputEl) return;
-
-    let valorAtual = parseInt(inputEl.value) || 0;
-    let novoValor = valorAtual + delta;
-    
-    inputEl.value = novoValor;
-    
-    salvarStatus(campo, novoValor);
-}
-
-async function salvarStatus(campo, valor) {
-    const persoId = window.location.pathname.split('/').pop();
-    const numValor = parseInt(valor) || 0;
-
-    recalcularBarrasVisuais();
-
-    try {
-        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ [campo]: numValor })
-        });
-    } catch (error) {
-        console.error("Erro ao salvar status:", error);
-    }
-}
-
 async function salvarCampoGenerico(campo, valor) {
     const persoId = window.location.pathname.split('/').pop();
     
@@ -50,48 +19,6 @@ async function salvarCampoGenerico(campo, valor) {
         console.error(`Erro ao salvar ${campo}:`, error);
     }
 }
-
-function recalcularBarrasVisuais() {
-    let txtVidaMax = document.getElementById('txt-vida-max');
-    let vidaAtual = parseInt(document.getElementById('in-vida-atual').value) || 0;
-    let vidaMax = parseInt(txtVidaMax.dataset.max) || 1; 
-    let vidaTemp = parseInt(document.getElementById('in-vida-temp').value) || 0;
-    
-    let pctVida = 0;
-    let corVida = '#890000';
-    let labelVida = 'Vida';
-    let exibicaoMax = vidaMax;
-
-    if (vidaAtual <= 0) {
-        let limiteMorte = Math.max(10, Math.ceil(vidaMax / 2));
-        exibicaoMax = `-${limiteMorte}`;
-        pctVida = Math.min(100, (Math.abs(vidaAtual) / limiteMorte) * 100);
-        corVida = '#550000';
-        labelVida = 'Morrendo';
-    } else {
-        pctVida = Math.max(0, Math.min(100, (vidaAtual / vidaMax) * 100));
-    }
-
-    document.getElementById('barra-vida').style.background = `linear-gradient(90deg, ${corVida} ${pctVida}%, #222 ${pctVida}%)`;
-    document.getElementById('txt-vida-label').innerText = labelVida;
-    txtVidaMax.innerText = exibicaoMax;
-
-    let boxVidaTemp = document.getElementById('box-vida-temp');
-    boxVidaTemp.className = vidaTemp > 0 ? 'box-temp-vida preenchido' : 'box-temp-vida vazio';
-
-    let manaAtual = parseInt(document.getElementById('in-mana-atual').value) || 0;
-    let manaMax = parseInt(document.getElementById('txt-mana-max').innerText) || 1;
-    let manaTemp = parseInt(document.getElementById('in-mana-temp').value) || 0;
-
-    let pctMana = Math.max(0, Math.min(100, (manaAtual / manaMax) * 100));
-    
-    document.getElementById('barra-mana').style.background = `linear-gradient(90deg, #004489 ${pctMana}%, #222 ${pctMana}%)`;
-
-    let boxManaTemp = document.getElementById('box-mana-temp');
-    boxManaTemp.className = manaTemp > 0 ? 'box-temp-mana preenchido' : 'box-temp-mana vazio';
-}
-
-document.addEventListener("DOMContentLoaded", recalcularBarrasVisuais);
 
 async function salvarDefesaOutros(valor) {
     const persoId = window.location.pathname.split('/').pop();
@@ -203,6 +130,7 @@ window.toggleEditAtributos = async function() {
     } else {
         editandoAtributos = false;
         btn.innerHTML = '<i class="fa-solid fa-pencil"></i>';
+        const conAntiga = parseInt(document.getElementById('span-attr-constituicao').textContent) || 0;
         
         const atributosAtualizados = {
             "atributos.força": parseInt(document.getElementById('in-attr-forca').value) || 0,
@@ -235,12 +163,25 @@ window.toggleEditAtributos = async function() {
             salvarDefesaOutros(valOutros); 
         }
 
+        const dadosParaSalvar = { ...atributosAtualizados };
+
+        const difCon = atributosAtualizados["atributos.constituição"] - conAntiga;
+        if (difCon !== 0) {
+            const nivelClasse = parseInt(document.getElementById('input-nivel').value) || 1;
+            const novaVidaMax = Math.max(1, lerMaximo('vida') + difCon * nivelClasse);
+
+            const v = aplicarNovoMaximo('vida', novaVidaMax);
+            dadosParaSalvar.vida = v.max;
+            dadosParaSalvar.vidaAtual = v.atual;
+            recalcularBarrasVisuais();
+        }
+
         const persoId = window.location.pathname.split('/').pop();
         try {
             await fetch(`/api/personagem/${persoId}/atualizar-status`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(atributosAtualizados)
+                body: JSON.stringify(dadosParaSalvar)
             });
         } catch (error) { console.error("Erro ao salvar atributos", error); }
     }
@@ -5545,3 +5486,247 @@ window.adicionarDoLivro = async function(tipo) {
         return;
     }
 };
+
+function toggleDropdownNivel(event) {
+    event.stopPropagation();
+    const dropdown = document.getElementById('dropdown-nivel');
+
+    if (dropdown.innerHTML.trim() === '') {
+        for (let n = 1; n <= 20; n++) {
+            const div = document.createElement('div');
+            div.className = 'dropdown-item';
+            div.innerText = n;
+            div.style.padding = '8px';
+            div.style.cursor = 'pointer';
+            div.style.color = 'white';
+            div.onmouseover = () => div.style.backgroundColor = '#333';
+            div.onmouseout = () => div.style.backgroundColor = 'transparent';
+            div.onclick = () => selecionarNivel(n);
+            dropdown.appendChild(div);
+        }
+    }
+
+    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+}
+
+document.addEventListener('click', () => {
+    const d = document.getElementById('dropdown-nivel');
+    if (d) d.style.display = 'none';
+});
+
+function aplicarNovoMaximo(tipo, novoMax) {
+    const ehVida = tipo === 'vida';
+    const inputAtual = document.getElementById(ehVida ? 'in-vida-atual' : 'in-mana-atual');
+    const inputMax = document.getElementById(ehVida ? 'in-vida-max' : 'in-mana-max');
+
+    let maxAntigo = parseInt(inputMax.dataset.oldMax);
+    if (isNaN(maxAntigo)) {
+        maxAntigo = parseInt(inputMax.getAttribute('value')) || 1;
+    }
+
+    const atualAntigo = parseInt(inputAtual.value) || 0;
+
+    let atualNovo = atualAntigo;
+    if (atualAntigo > 0) {
+        const proporcao = maxAntigo > 0 ? atualAntigo / maxAntigo : 1;
+        atualNovo = Math.min(novoMax, Math.max(0, Math.round(novoMax * proporcao)));
+    }
+
+    inputMax.dataset.oldMax = novoMax;
+    
+    inputMax.value = novoMax;
+    inputAtual.value = atualNovo;
+
+    return { max: novoMax, atual: atualNovo };
+}
+
+async function selecionarNivel(novoNivel) {
+    document.getElementById('dropdown-nivel').style.display = 'none';
+
+    const nivelAntigo = parseInt(document.getElementById('input-nivel').value) || 1;
+    if (novoNivel === nivelAntigo) return;
+
+    const dif = novoNivel - nivelAntigo;
+
+    document.getElementById('texto-nivel').innerText = novoNivel;
+    document.getElementById('input-nivel').value = novoNivel;
+
+    const updates = { nivel: novoNivel };
+
+    const elNivelPerso = document.getElementById('texto-nivel-estatico');
+    const nivelPersoAntigo = parseInt(elNivelPerso.innerText) || 1;
+    const nivelPersoNovo = Math.max(1, nivelPersoAntigo + dif);
+    elNivelPerso.innerText = nivelPersoNovo;
+    updates.nivelPersonagem = nivelPersoNovo;
+
+    const classe = document.getElementById('hidden-classe-nome')?.value;
+    const dadosClasse = (window.classesRPG || {})[classe];
+
+    if (dadosClasse) {
+        const con = parseInt(document.getElementById('span-attr-constituicao').innerText) || 0;
+
+        const vidaMaxAntiga = lerMaximo('vida');
+        const mpMaxAntigo = lerMaximo('mana');
+
+        const novaVidaMax = Math.max(1, vidaMaxAntiga + ((dadosClasse.vidaPorNivel || 0) + con) * dif);
+        const novoMpMax = Math.max(1, mpMaxAntigo + (dadosClasse.mpPorNivel || 0) * dif);
+
+        const v = aplicarNovoMaximo('vida', novaVidaMax);
+        const m = aplicarNovoMaximo('mana', novoMpMax);
+
+        updates.vida = v.max;
+        updates.vidaAtual = v.atual;
+        updates.pontosMecanica = m.max;
+        updates.pontosMecanicaAtual = m.atual;
+
+        recalcularBarrasVisuais();
+    }
+
+    atualizarTodasAsPericias();
+
+    const persoId = window.location.pathname.split('/').pop();
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updates)
+        });
+    } catch (error) {
+        console.error("Erro ao salvar nível:", error);
+    }
+
+    if (document.getElementById('span-magia-cd')) atualizarCDMagia();
+}
+
+function lerMaximo(tipo) {
+    const input = document.getElementById(tipo === 'vida' ? 'in-vida-max' : 'in-mana-max');
+    return input ? (parseInt(input.value) || 1) : 1;
+}
+
+async function salvarMaximo(campo, valor) {
+    if (!window.podeEditar) return;
+
+    let novaMax = parseInt(valor);
+    if (isNaN(novaMax) || novaMax < 1) novaMax = 1;
+
+    const idInputMax = campo === 'vida' ? 'in-vida-max' : 'in-mana-max';
+    document.getElementById(idInputMax).value = novaMax;
+
+    const r = aplicarNovoMaximo(campo, novaMax);
+    
+    const idInputAtual = campo === 'vida' ? 'in-vida-atual' : 'in-mana-atual';
+    document.getElementById(idInputAtual).value = r.atual;
+
+    recalcularBarrasVisuais();
+
+    const persoId = window.location.pathname.split('/').pop();
+    
+    const dadosParaSalvar = campo === 'vida' 
+        ? { vida: r.max, vidaAtual: r.atual }
+        : { pontosMecanica: r.max, pontosMecanicaAtual: r.atual };
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dadosParaSalvar)
+        });
+    } catch (error) {
+        console.error(`Erro ao salvar ${campo} máximo:`, error);
+    }
+}
+
+function recalcularBarrasVisuais() {
+    let inputVidaMax = document.getElementById('in-vida-max');
+    let vidaAtual = parseInt(document.getElementById('in-vida-atual').value) || 0;
+    let vidaMax = parseInt(inputVidaMax.value) || 1; 
+    let vidaTemp = parseInt(document.getElementById('in-vida-temp').value) || 0;
+    
+    let pctVida = 0;
+    let corVida = '#890000';
+    let labelVida = 'Vida';
+
+    if (vidaAtual <= 0) {
+        let limiteMorte = Math.max(10, Math.ceil(vidaMax / 2));
+        pctVida = Math.min(100, (Math.abs(vidaAtual) / limiteMorte) * 100);
+        corVida = '#550000';
+        labelVida = `Morrendo (Limite -${limiteMorte})`; 
+    } else {
+        pctVida = Math.max(0, Math.min(100, (vidaAtual / vidaMax) * 100));
+    }
+
+    document.getElementById('barra-vida').style.background = `linear-gradient(90deg, ${corVida} ${pctVida}%, #222 ${pctVida}%)`;
+    document.getElementById('txt-vida-label').innerText = labelVida;
+
+    let boxVidaTemp = document.getElementById('box-vida-temp');
+    boxVidaTemp.className = vidaTemp > 0 ? 'box-temp-vida preenchido' : 'box-temp-vida vazio';
+
+    let manaAtual = parseInt(document.getElementById('in-mana-atual').value) || 0;
+    let manaMax = parseInt(document.getElementById('in-mana-max').value) || 1;
+    let manaTemp = parseInt(document.getElementById('in-mana-temp').value) || 0;
+
+    let pctMana = Math.max(0, Math.min(100, (manaAtual / manaMax) * 100));
+    
+    document.getElementById('barra-mana').style.background = `linear-gradient(90deg, #004489 ${pctMana}%, #222 ${pctMana}%)`;
+
+    let boxManaTemp = document.getElementById('box-mana-temp');
+    boxManaTemp.className = manaTemp > 0 ? 'box-temp-mana preenchido' : 'box-temp-mana vazio';
+}
+
+document.addEventListener("DOMContentLoaded", recalcularBarrasVisuais);
+
+function ajustarStatus(campo, delta) {
+    let ehVida = campo === 'vidaAtual';
+    let inputId = ehVida ? 'in-vida-atual' : 'in-mana-atual';
+    let maxId = ehVida ? 'in-vida-max' : 'in-mana-max';
+    
+    let inputEl = document.getElementById(inputId);
+    let maxEl = document.getElementById(maxId);
+    
+    if (!inputEl || !maxEl) return;
+
+    let valorAtual = parseInt(inputEl.value) || 0;
+    let valorMax = parseInt(maxEl.value) || 1;
+    
+    let novoValor = valorAtual + delta;
+    
+    if (novoValor > valorMax) {
+        novoValor = valorMax;
+    }
+    
+    if (!ehVida && novoValor < 0) {
+        novoValor = 0;
+    }
+    
+    inputEl.value = novoValor;
+    salvarStatus(campo, novoValor);
+}
+
+async function salvarStatus(campo, valor) {
+    const persoId = window.location.pathname.split('/').pop();
+    let numValor = parseInt(valor) || 0;
+
+    let ehVida = campo === 'vidaAtual';
+    let maxId = ehVida ? 'in-vida-max' : (campo === 'pontosMecanicaAtual' ? 'in-mana-max' : null);
+    
+    if (maxId) {
+        let valorMax = parseInt(document.getElementById(maxId).value) || 1;
+        if (numValor > valorMax) numValor = valorMax;
+        if (!ehVida && numValor < 0) numValor = 0;
+        
+        let inputAtual = document.getElementById(ehVida ? 'in-vida-atual' : 'in-mana-atual');
+        if (inputAtual) inputAtual.value = numValor;
+    }
+
+    recalcularBarrasVisuais();
+
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [campo]: numValor })
+        });
+    } catch (error) {
+        console.error("Erro ao salvar status:", error);
+    }
+}

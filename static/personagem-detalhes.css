@@ -291,7 +291,7 @@
 .valores-centro .input-status {
     pointer-events: auto;
     width: 40px;
-    text-align: right; 
+    text-align: center; 
     background: transparent;
     border: none;
     color: white;
@@ -304,6 +304,7 @@
 .separador-valores, .barra-valor-max {
     font-weight: bold;
     font-size: 1.15rem;
+    pointer-events: auto;
 }
 
 .box-temp-vida, .box-temp-mana {
@@ -1649,3 +1650,22 @@
   .btn-aplicar:hover {
     color: #b30000;
   }
+
+  .input-status::-webkit-outer-spin-button,
+.input-status::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.input-status {
+    -moz-appearance: textfield; 
+    background: transparent;
+    border: none;
+    color: inherit;
+    text-align: center;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: bold;
+    width: 45px;
+    outline: none;
+}

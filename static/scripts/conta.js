@@ -444,3 +444,18 @@ document.querySelectorAll('input[name="titulo-radio"]').forEach(radio => {
         }
     });
 });
+
+document.addEventListener('DOMContentLoaded', function() {
+    const nomeInput = document.querySelector('.input-perfil-nome');
+    
+    if (nomeInput) {
+        const autoExpandir = function() {
+            nomeInput.style.height = 'auto';
+            nomeInput.style.height = nomeInput.scrollHeight + 'px';
+        };
+
+        autoExpandir();
+
+        nomeInput.addEventListener('input', autoExpandir);
+    }
+});

@@ -1012,3 +1012,37 @@ button.titulo-principal-destaque {
     top: -8px;
     left: -8px;
 }
+
+/* Estilo para o campo estático no perfil público */
+.input-estatico {
+    width: 100%;
+    background-color: #222;
+    border: 1px solid #444;
+    color: white;
+    padding: 18px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    box-sizing: border-box;
+    /* Propriedades para forçar a quebra de linha */
+    word-wrap: break-word; 
+    overflow-wrap: break-word;
+    word-break: break-word; 
+    white-space: pre-wrap;
+    min-height: 58px; /* Altura mínima parecida com o input original */
+}
+
+/* Estilo para o textarea editável na conta */
+textarea.input-perfil-nome {
+    resize: none; /* Impede que o usuário puxe a borda para redimensionar manualmente */
+    overflow: hidden; /* Remove a barra de rolagem interna */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    min-height: 58px; 
+    box-sizing: border-box;
+    font-family: inherit; /* Puxa a fonte padrão do seu site */
+    line-height: 1.4;
+    
+    /* Propriedade moderna para auto-expandir o campo (funciona em navegadores recentes) */
+    field-sizing: content; 
+}

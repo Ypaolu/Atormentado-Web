@@ -9,7 +9,8 @@ const PLANOS = {
             "Moldura exclusiva do tier 1 no aplicativo",
             "Título Exclusivo de 'Herói da Tempestade' vitalício",
             "Cargo exclusivo de 'Atormentado' vitalício no Discord",
-            "Acesso a canais exclusivos no Discord"
+            "Acesso a canais exclusivos no Discord",
+            "Multiplicador de RT 0.2x"
         ]
     },
     apostolo_mensal: {
@@ -21,10 +22,11 @@ const PLANOS = {
             "Todos os benefícios dos tiers anteriores",
             "Moldura exclusiva do tier 2 no aplicativo",
             "Cargo exclusivo de 'Apóstolo da Tempestade' vitalício no Discord",
+            "Receba um título intergalático",
             "Receba uma das 3 molduras exclusivas (por 1 ano) do pacote atual",
             "Personagens Ilimitados",
-            "Campanhas e Jogadores Ilimitados"
-
+            "Campanhas e Jogadores Ilimitados",
+            "Multiplicador de RT 0.5x"
         ]
     },
     lorde_mensal: {
@@ -38,23 +40,18 @@ const PLANOS = {
             "Cargo exclusivo de 'Lorde da Tempestade' vitalício no Discord",
             "Receba 3 molduras exclusivas (por 1 ano) do pacote especial deste ano",
             "Homebrews Ilimitadas",
-            "Teste novas funcionalidades antes de todo mundo"
+            "Teste novas funcionalidades antes de todo mundo",
+            "Multiplicador de RT 0.8x"
         ]
     },
     apoiadorCore_mensal: {
         tier: 3,
         nome: "Apoiador Core",
-        valor: 20.00,
+        valor: 17.49,
         link: "https://mpago.la/25U5Vy2",
         beneficios: [
-            "1° mês grátis!",
-            "20% de desconto permanentemente!",
-            "Todos os benefícios dos tiers anteriores",
-            "Moldura exclusiva do tier 3 no aplicativo",
-            "Cargo exclusivo de 'Lorde da Tempestade' vitalício no Discord",
-            "Receba 3 molduras exclusivas (por 1 ano) do pacote especial deste ano",
-            "Homebrews Ilimitadas",
-            "Teste novas funcionalidades antes de todo mundo"
+            "30% de desconto permanentemente!",
+            "Todos os benefícios do tier 3"
         ]
     },
 };

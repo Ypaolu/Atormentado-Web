@@ -1,30 +1,3 @@
-const catalogoCosmeticos = [
-    { id: 'm1', tipo: 'Moldura', raridade: 'Rara', nome: 'Corolado', preco: 100, img: 'assets/molduras/moldura_insignia_corolado.png' },
-    { id: 'm2', tipo: 'Moldura', raridade: 'Rara', nome: 'Gatos', preco: 100, img: 'assets/molduras/moldura_insignia_gatos.png' },
-    { id: 'm3', tipo: 'Moldura', raridade: 'Rara', nome: 'Kawaii', preco: 100, img: 'assets/molduras/moldura_insignia_kawaii.png' },
-    { id: 'm4', tipo: 'Moldura', raridade: 'Rara', nome: 'Limão', preco: 100, img: 'assets/molduras/moldura_insignia_limao.png' },
-    { id: 'm5', tipo: 'Moldura', raridade: 'Rara', nome: 'Pássaro', preco: 100, img: 'assets/molduras/moldura_insignia_passaro.png' },
-    { id: 't1', tipo: 'Título', raridade: 'Rara', nome: 'Voz do Além', preco: 100, img: null },
-    { id: 't2', tipo: 'Título', raridade: 'Rara', nome: 'Six and Seven', preco: 100, img: null },
-    { id: 't3', tipo: 'Título', raridade: 'Rara', nome: 'Poggers', preco: 100, img: null },
-    { id: 't4', tipo: 'Título', raridade: 'Rara', nome: 'Truco!', preco: 250, img: null },
-
-    { id: 'm6', tipo: 'Moldura', raridade: 'Super Rara', nome: 'Esponja Quadrada', preco: 250, img: 'assets/molduras/moldura_insignia_esponjaquadrada.png' },
-    { id: 'm7', tipo: 'Moldura', raridade: 'Super Rara', nome: 'Maquina de Lavar', preco: 250, img: 'assets/molduras/moldura_insignia_maquinaLavar.png' },
-    { id: 'm8', tipo: 'Moldura', raridade: 'Super Rara', nome: 'Napolitano', preco: 250, img: 'assets/molduras/moldura_insignia_napolitano.png' },
-    { id: 't5', tipo: 'Título', raridade: 'Super Rara', nome: 'Rei Mago', preco: 250, img: null },
-    { id: 't6', tipo: 'Título', raridade: 'Super Rara', nome: 'Barba Negra', preco: 250, img: null },
-    { id: 't7', tipo: 'Título', raridade: 'Super Rara', nome: 'Rei dos Piratas', preco: 250, img: null },
-    { id: 't8', tipo: 'Título', raridade: 'Super Rara', nome: 'Tempestuoso', preco: 250, img: null },
-    
-    { id: 'm9', tipo: 'Moldura', raridade: 'Épica', nome: 'Glitch', preco: 500, img: 'assets/molduras/moldura_insignia_glitch.png' },
-    { id: 'm10', tipo: 'Moldura', raridade: 'Épica', nome: 'Rumble', preco: 500, img: 'assets/molduras/moldura_insignia_rumble.png' },
-    { id: 'm11', tipo: 'Moldura', raridade: 'Épica', nome: 'Todo Torto', preco: 500, img: 'assets/molduras/moldura_insignia_todotorto.png' },
-    { id: 't9', tipo: 'Título', raridade: 'Épica', nome: 'Cavaleiro Vazio', preco: 500, img: null },
-    { id: 't10', tipo: 'Título', raridade: 'Épica', nome: 'Combeiro Safado', preco: 500, img: null },
-    
-];
-
 function usuarioJaPossuiItem(item) {
     const normalizar = (texto) =>
         texto ? String(texto).toLowerCase().trim() : '';
@@ -115,24 +88,34 @@ function criarCardItem(item) {
         desabilitado = true;
     }
 
-    const imgParam = item.img ? `'/${item.img}'` : 'null';
+    let nomeCriadorHTML = '';
+    if (item.criador && window.MAPA_CRIADORES[item.criador]) {
+        const criadorInfo = window.MAPA_CRIADORES[item.criador];
+        
+        if (criadorInfo.publico && criadorInfo.hashId) {
+            nomeCriadorHTML = `<p class="item-criador">Feito por <a href="/perfil/${criadorInfo.hashId}" class="link-perfil-publico" target="_blank">${criadorInfo.username}</a></p>`;
+        } else {
+            nomeCriadorHTML = `<p class="item-criador">Feito por ${criadorInfo.username}</p>`;
+        }
+    }
 
     let midiaHTML = '';
     let nomeHTML = '';
 
     if (item.tipo === 'Moldura') {
         if (item.img) {
-            midiaHTML = `<img src="/${item.img}" alt="${item.nome}" class="item-img fundo-claro clicavel" onclick="abrirModalDetalhes('${item.nome}', ${imgParam}, '${item.tipo}')">`;
+            midiaHTML = `<img src="/${item.img}" alt="${item.nome}" class="item-img fundo-claro clicavel" onclick="abrirModalDetalhes('${item.id}')">`;
         } else {
-            midiaHTML = `<div class="item-sem-img fundo-claro clicavel" onclick="abrirModalDetalhes('${item.nome}', null, '${item.tipo}')">M</div>`;
+            midiaHTML = `<div class="item-sem-img fundo-claro clicavel" onclick="abrirModalDetalhes('${item.id}')">M</div>`;
         }
-        nomeHTML = `<h3 class="clicavel" onclick="abrirModalDetalhes('${item.nome}', ${imgParam}, '${item.tipo}')">${item.nome}</h3>`;
+        nomeHTML = `<h3 class="clicavel" onclick="abrirModalDetalhes('${item.id}')">${item.nome}</h3>`;
     } else if (item.tipo === 'Título') {
         nomeHTML = `<h3>${item.nome}</h3>`;
     }
 
     return `
         <div class="item-card ${item.tipo === 'Título' ? 'card-titulo' : ''}">
+            ${nomeCriadorHTML}
             ${midiaHTML}
             ${nomeHTML}
             
@@ -147,15 +130,33 @@ function criarCardItem(item) {
     `;
 }
 
-function abrirModalDetalhes(nome, img, tipo) {
+function abrirModalDetalhes(itemId) {
+    const item = catalogoCosmeticos.find(i => i.id === itemId);
+    if (!item) return;
+
     let conteudoHTML = '';
 
-    if (tipo === 'Moldura' && img) {
-        conteudoHTML = `<img src="${img}" alt="${nome}" style="width: 100%; max-width: 300px; border-radius: 8px; border: 2px solid #890000; margin: 0 auto; display: block;">`;
+    if (item.tipo === 'Moldura' && item.img) {
+        conteudoHTML += `<img src="/${item.img}" alt="${item.nome}" style="width: 100%; max-width: 300px; border-radius: 8px; border: 2px solid #890000; margin: 0 auto; display: block; margin-bottom: 15px;">`;
+    }
+
+    if (item.desc) {
+        conteudoHTML += `<p style="font-size: 15px; font-style: italic; color: #ccc; margin-bottom: 15px;">"${item.desc}"</p>`;
+    }
+
+    if (item.criador && window.MAPA_CRIADORES[item.criador]) {
+        const criadorInfo = window.MAPA_CRIADORES[item.criador];
+        let nomeHtmlFormatado = `<span style="color: #fff;">${criadorInfo.username}</span>`;
+        
+        if (criadorInfo.publico && criadorInfo.hashId) {
+            nomeHtmlFormatado = `<a href="/perfil/${criadorInfo.hashId}" class="link-perfil-publico" target="_blank" style="color: #fff;">${criadorInfo.username}</a>`;
+        }
+        
+        conteudoHTML += `<p style="font-size: 0.8rem; font-weight: bold; color: #890000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; max-width: 300px; margin: 0 auto;">Feito por: ${nomeHtmlFormatado}</p>`;
     }
 
     Swal.fire({
-        title: 'Detalhes da Moldura',
+        title: item.nome,
         html: conteudoHTML,
         background: '#222',
         color: '#fff',
@@ -165,8 +166,66 @@ function abrirModalDetalhes(nome, img, tipo) {
     });
 }
 
-function comprarItem(id, preco) {
-    alert(`Iniciando compra do item ${id} por ${preco} RT...`);
+async function comprarItem(id, preco) {
+    const item = catalogoCosmeticos.find(i => i.id === id);
+    if (!item) return;
+
+    const confirmar = await Swal.fire({
+        icon: 'question',
+        title: `Comprar "${item.nome}"?`,
+        text: `Isso vai custar ${preco} RT.`,
+        showCancelButton: true,
+        confirmButtonText: 'Comprar',
+        cancelButtonText: 'Cancelar',
+        background: '#222', color: '#fff', confirmButtonColor: '#890000',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+
+    if (!confirmar.isConfirmed) return;
+
+    try {
+        const resposta = await fetch('/api/comercio/comprar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ itemId: id })
+        });
+        const data = await resposta.json();
+
+        if (data.status === 'sucesso') {
+            window.USUARIO_RT = data.novoSaldo;
+            document.getElementById('rt-valor-display').textContent = data.novoSaldo;
+
+            if (item.tipo === 'Moldura') {
+                const match = item.img.match(/moldura_insignia_(.+)\.png$/i);
+                if (match) window.USUARIO_INSIGNIAS.push(match[1]);
+            } else {
+                window.USUARIO_TITULOS.push(item.nome);
+            }
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Compra realizada!',
+                background: '#222', color: '#fff', confirmButtonColor: '#890000',
+                customClass: { popup: 'popup-borda-vermelha' },
+                timer: 1500, timerProgressBar: true
+            });
+
+            const abaAtiva = document.querySelector('.aba-btn.ativa')?.innerText || 'Rara';
+            renderizarItens(abaAtiva);
+        } else {
+            Swal.fire({
+                icon: 'error', title: 'Não foi possível comprar', text: data.mensagem,
+                background: '#222', color: '#fff', confirmButtonColor: '#890000',
+                customClass: { popup: 'popup-borda-vermelha' }
+            });
+        }
+    } catch (e) {
+        Swal.fire({
+            icon: 'error', title: 'Erro de conexão', text: 'Tente novamente.',
+            background: '#222', color: '#fff', confirmButtonColor: '#890000',
+            customClass: { popup: 'popup-borda-vermelha' }
+        });
+    }
 }
 
-document.addEventListener('DOMContentLoaded', () => abrirAba('Rara'));
+document.addEventListener('DOMContentLoaded', () => abrirAba('Comum'));

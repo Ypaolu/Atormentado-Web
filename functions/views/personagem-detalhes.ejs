@@ -351,10 +351,10 @@
                                 <span class="texto-personagem" style="width: auto; font-size: 1rem; font-weight: bold;">°</span>
                             </div>
                         </div>
-                        
-                        <div id="dropdown-nivel" class="dropdown-menu-custom" style="display: none; left: 0; right: auto;">
-                        </div>
+
+                        <div id="dropdown-nivel" class="dropdown-menu-custom" style="display: none; left: 0; right: auto; max-height: 220px; overflow-y: auto;"></div>
                         <input type="hidden" name="nivel" id="input-nivel" value="<%= personagem.nivel || '1' %>">
+                        
                     </div>
                     <div class="info-group">
                         <label>RAÇA</label>
@@ -529,9 +529,9 @@
                             <div class="valores-centro">
                                 <input type="number" id="in-vida-atual" class="input-status" value="<%= personagem.vidaAtual || 0 %>" onchange="salvarStatus('vidaAtual', this.value)" <%= !podeEditar ? 'readonly' : '' %>>
                                 <span class="separador-valores">/</span>
-                                <span id="txt-vida-max" class="barra-valor-max" data-max="<%= personagem.vida || 1 %>"><%= personagem.vida || 1 %></span>
+                                <input type="number" id="in-vida-max" class="input-status" value="<%= personagem.vida || 1 %>" onchange="salvarMaximo('vida', this.value)" <%= !podeEditar ? 'readonly' : '' %> min="1">
                             </div>
-                            
+
                             <% if (podeEditar) { %>
                             <div class="controles-dir">
                                 <button class="btn-barra" onclick="ajustarStatus('vidaAtual', 1)"><i class="fa-solid fa-angle-right"></i></button>
@@ -563,7 +563,7 @@
                             <div class="valores-centro">
                                 <input type="number" id="in-mana-atual" class="input-status" value="<%= personagem.pontosMecanicaAtual || 0 %>" onchange="salvarStatus('pontosMecanicaAtual', this.value)" <%= !podeEditar ? 'readonly' : '' %>>
                                 <span class="separador-valores">/</span>
-                                <span id="txt-mana-max" class="barra-valor-max"><%= personagem.pontosMecanica || 1 %></span>
+                                <input type="number" id="in-mana-max" class="input-status" value="<%= personagem.pontosMecanica || 1 %>" onchange="salvarMaximo('pontosMecanica', this.value)" <%= !podeEditar ? 'readonly' : '' %> min="1">
                             </div>
                             
                             <% if (podeEditar) { %>

@@ -6,15 +6,19 @@
         <h1>Comércio</h1>
         <div class="rt-display">
             <img src="/iconeRT.png" alt="Resquícios da Tempestade" class="rt-icone">
-            <span class="rt-valor"><%= valorRT %></span>
+            <div class="rt-textos">
+                <span class="rt-valor" id="rt-valor-display"><%= valorRT %> RT</span>
+                <span class="rt" id="rt">Resquícios da Tempestade</span>
+            </div>
         </div>
     </div>
 
     <div class="abas-container">
-        <button class="aba-btn ativa" onclick="abrirAba('Rara')">Rara</button>
-        <button class="aba-btn" onclick="abrirAba('Super Rara')">Super Rara</button>
-        <button class="aba-btn" onclick="abrirAba('Épica')">Épica</button>
-        <button class="aba-btn" onclick="abrirAba('Lendária')">Lendária</button>
+        <button class="aba-btn ativa" onclick="abrirAba('Comum')">Comum</button>
+        <button class="aba-btn" onclick="abrirAba('Incomum')">Incomum</button>
+        <button class="aba-btn" onclick="abrirAba('Raro')">Raro</button>
+        <button class="aba-btn" onclick="abrirAba('Épico')">Épico</button>
+        <button class="aba-btn" onclick="abrirAba('Lendário')">Lendário</button>
     </div>
 
     <div id="loja-conteudo" class="loja-conteudo">
@@ -22,9 +26,11 @@
 </div>
 
 <script>
+    const catalogoCosmeticos = <%- JSON.stringify(catalogo) %>;
     window.USUARIO_RT = <%= valorRT %>;
     window.USUARIO_INSIGNIAS = <%- JSON.stringify(insignias || []) %>;
     window.USUARIO_TITULOS = <%- JSON.stringify(titulos || []) %>;
+    window.MAPA_CRIADORES = <%- JSON.stringify(mapaCriadores || {}) %>;
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

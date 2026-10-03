@@ -220,3 +220,16 @@ h1 {
     background: #ff4d4d;   
     cursor: pointer;
 }
+
+.apoio-imagem-extra {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 50px;
+}
+
+.apoio-imagem-extra img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}

@@ -15,6 +15,8 @@ const { PreApproval } = require("mercadopago");
 const mercadopagoClient = require("./apoiador/mercadopago");
 const crypto = require('crypto');
 
+const catalogoCosmeticos = require('./catalogo');
+
 const { aplicarBeneficiosApoiador, aplicarCargoDiscord } = require("./apoiador/beneficios");
 
 const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
@@ -298,10 +300,6 @@ app.post("/api/apoio/webhook", async (req, res) => {
                 "apoiador.atualizadoEm": FieldValue.serverTimestamp()
             };
 
-            if (assinatura.auto_recurring?.free_trial) {
-                dadosAtualizacao["trialCoreUsado"] = true;
-            }
-
             await userDoc.ref.update(dadosAtualizacao);
             await aplicarBeneficiosApoiador(db, userDoc.id, tier);
             console.log(`✅ Benefícios liberados para UID: ${userDoc.id} (Tier ${tier})`);
@@ -368,15 +366,6 @@ app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
             transaction_amount: plano.valor,
             currency_id: "BRL"
         };
-
-        const jaUsouTrial = dadosUsuario.trialCoreUsado === true;
-
-        if (planoId === 'apoiadorCore_mensal' && !jaUsouTrial) {
-            auto_recurring_payload.free_trial = {
-                frequency: 30,
-                frequency_type: "days"
-            };
-        }
 
         const assinatura = await preApproval.create({
             body: {
@@ -598,11 +587,20 @@ app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
             return res.json({ status: 'info', mensagem: 'Você já resgatou esta moldura!' });
         }
 
+        let recompensaRT = 500;
+
+        if (insignias.includes('apoiador')) {
+            recompensaRT = 2000;
+        } else if (insignias.includes('betaTester')) {
+            recompensaRT = 1000;
+        }
+
         await userRef.update({
-            insignias: FieldValue.arrayUnion(insignia)
+            insignias: FieldValue.arrayUnion(insignia),
+            'resquiciosTempestade.valorRT': FieldValue.increment(recompensaRT)
         });
 
-        return res.json({ status: 'sucesso', mensagem: 'Moldura adicionada ao seu Perfil!' });
+        return res.json({ status: 'sucesso', mensagem: 'Moldura de aniversário adicionada ao seu Perfil! E recebeu a recompensa de ' + recompensaRT + ' RT' });
 
     } catch (error) {
         console.error('Erro ao resgatar insignia:', error);
@@ -1081,13 +1079,127 @@ app.get('/comercio', loginObrigatorio, async (req, res) => {
         const insignias = dados.insignias || [];
         const titulos = dados.titulos || [];
 
+        const uidsCriadores = [...new Set(catalogoCosmeticos.map(i => i.criador).filter(Boolean))];
+        const mapaCriadores = {};
+
+        if (uidsCriadores.length > 0) {
+            const criadoresDocs = await Promise.all(
+                uidsCriadores.map(id => db.collection('usuarios').doc(id).get())
+            );
+            
+            criadoresDocs.forEach(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    const hashIdGerado = Buffer.from(doc.id).toString('base64url'); 
+
+                    mapaCriadores[doc.id] = {
+                        username: data.username || 'Criador Desconhecido',
+                        publico: data.publico === true,
+                        hashId: hashIdGerado
+                    };
+                }
+            });
+        }
+
         res.render('comercio', { 
             valorRT, 
             insignias, 
-            titulos
+            titulos,
+            catalogo: catalogoCosmeticos,
+            mapaCriadores
         });
     } catch (error) {
         console.error("Erro ao carregar comércio:", error);
+        res.status(500).send("Erro ao carregar comércio.");
+    }
+});
+
+function extrairIdentificadorMoldura(imgPath) {
+    if (!imgPath) return null;
+    const match = imgPath.match(/moldura_insignia_(.+)\.png$/i);
+    return match ? match[1] : null;
+}
+
+app.post('/api/comercio/comprar', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const { itemId } = req.body;
+
+        const item = catalogoCosmeticos.find(i => i.id === itemId);
+        if (!item) {
+            return res.status(404).json({ status: 'erro', mensagem: 'Item não encontrado.' });
+        }
+
+        const userRef = db.collection('usuarios').doc(uid);
+
+        const novoSaldo = await db.runTransaction(async (transaction) => {
+            const doc = await transaction.get(userRef);
+            if (!doc.exists) throw new Error('USUARIO_NAO_ENCONTRADO');
+
+            const dados = doc.data();
+            const saldoAtual = Number(dados.resquiciosTempestade?.valorRT) || 0;
+
+            let jaPossui = false;
+            let campoAtualizar = null;
+            let valorAdicionar = null;
+
+            if (item.tipo === 'Moldura') {
+                const identificador = extrairIdentificadorMoldura(item.img);
+                if (!identificador) throw new Error('ITEM_MAL_CONFIGURADO');
+
+                const insignias = dados.insignias || [];
+                jaPossui = insignias.includes(identificador);
+                campoAtualizar = 'insignias';
+                valorAdicionar = identificador;
+            } else if (item.tipo === 'Título') {
+                const titulos = dados.titulos || [];
+                jaPossui = titulos.includes(item.nome);
+                campoAtualizar = 'titulos';
+                valorAdicionar = item.nome;
+            } else {
+                throw new Error('TIPO_DESCONHECIDO');
+            }
+
+            if (jaPossui) throw new Error('JA_POSSUI');
+            if (saldoAtual < item.preco) throw new Error('SALDO_INSUFICIENTE');
+
+            const saldoNovo = saldoAtual - item.preco;
+
+            transaction.update(userRef, {
+                'resquiciosTempestade.valorRT': saldoNovo,
+                [campoAtualizar]: FieldValue.arrayUnion(valorAdicionar)
+            });
+
+            return saldoNovo;
+        });
+
+        if (item.criador) {
+            try {
+                const criadorRef = db.collection('usuarios').doc(item.criador);
+                await criadorRef.update({
+                    'resquiciosTempestade.valorRT': FieldValue.increment(50)
+                });
+            } catch (erroBonus) {
+                console.error(`Erro ao dar 50 RT para o criador ${item.criador}:`, erroBonus.message);
+            }
+        }
+
+        return res.json({ status: 'sucesso', novoSaldo });
+    } catch (error) {
+        const mensagens = {
+            'JA_POSSUI': 'Você já possui este item.',
+            'SALDO_INSUFICIENTE': 'Saldo insuficiente.',
+            'USUARIO_NAO_ENCONTRADO': 'Usuário não encontrado.',
+            'ITEM_MAL_CONFIGURADO': 'Este item está mal configurado. Contate o suporte.',
+            'TIPO_DESCONHECIDO': 'Tipo de item inválido.'
+        };
+
+        if (mensagens[error.message]) {
+            return res.status(400).json({ status: 'erro', mensagem: mensagens[error.message] });
+        }
+
+        console.error('Erro na compra do comércio:', error.message);
+        return res.status(500).json({ status: 'erro', mensagem: 'Erro ao processar a compra. Tente novamente.' });
     }
 });
 
@@ -2379,7 +2491,7 @@ app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (r
         }
 
         const camposPermitidos = [
-            'vidaAtual', 'vidaTemp', 'pontosMecanicaAtual', 'pontosMecanicaTemp', 
+            'vidaAtual', 'vidaTemp', 'pontosMecanicaAtual', 'pontosMecanicaTemp', 'vida', 'pontosMecanica', 'nivel', 'nivelPersonagem',
             'defesa.bonusOutros', 'defesa.defesa', 'proficiencias', 'condicoes', 
             'resistencias', 'tamanho', 'imunidades',
             'atributos.força', 'atributos.destreza', 'atributos.constituição',
