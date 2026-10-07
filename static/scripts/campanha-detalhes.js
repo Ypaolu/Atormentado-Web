@@ -84,3 +84,109 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+function escapeHtml(texto) {
+    return String(texto ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+ 
+window.adicionarPersonagemPopup = async function(campId) {
+    Swal.fire({
+        title: 'Buscando personagens...',
+        background: '#111', color: '#fff',
+        didOpen: () => Swal.showLoading()
+    });
+ 
+    try {
+        const response = await fetch('/api/meus_personagens');
+        if (!response.ok) throw new Error('Erro ao buscar personagens');
+ 
+        const disponiveis = await response.json();
+ 
+        if (disponiveis.length === 0) {
+            Swal.fire({
+                title: 'Sem personagens',
+                text: 'Você não possui nenhum personagem livre. Deseja criar um?',
+                icon: 'info',
+                background: '#111', color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#890000', cancelButtonColor: '#333',
+                confirmButtonText: 'Criar Personagem', cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '/manutencao';
+                }
+            });
+            return;
+        }
+ 
+        let htmlLista = '<div style="display: flex; flex-direction: column; gap: 10px; max-height: 350px; overflow-y: auto; text-align: left; padding-right: 5px;">';
+ 
+        disponiveis.forEach(p => {
+            htmlLista += `
+                <button type="button" class="btn-escolher-personagem"
+                    data-id="${escapeHtml(p.id)}" data-nome="${escapeHtml(p.nome)}"
+                    style="background: #1E1E1E; border: 1px solid #890000; color: white; padding: 12px; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s;">
+                    <strong style="font-size: 16px; display: block; margin-bottom: 4px;">${escapeHtml(p.nome.toUpperCase())}</strong>
+                    <span style="font-size: 13px; color: #ccc; font-style: italic;">${escapeHtml(p.classe)}</span>
+                </button>
+            `;
+        });
+        htmlLista += '</div>';
+ 
+        Swal.fire({
+            title: 'Escolha seu personagem',
+            html: htmlLista,
+            background: '#111', color: '#fff',
+            showConfirmButton: false,
+            showCloseButton: true,
+            didOpen: (popup) => {
+                popup.querySelectorAll('.btn-escolher-personagem').forEach(btn => {
+                    btn.addEventListener('mouseenter', () => { btn.style.background = '#890000'; });
+                    btn.addEventListener('mouseleave', () => { btn.style.background = '#1E1E1E'; });
+                    btn.addEventListener('click', () => {
+                        window.confirmarAdicionar(campId, btn.dataset.id, btn.dataset.nome);
+                    });
+                });
+            }
+        });
+ 
+    } catch (error) {
+        console.error(error);
+        Swal.fire('Erro', 'Não foi possível carregar seus personagens.', 'error');
+    }
+};
+ 
+window.confirmarAdicionar = async function(campId, persId, persNome) {
+    const result = await Swal.fire({
+        title: 'Confirmar',
+        text: `Deseja adicionar "${persNome}" à campanha?`,
+        icon: 'question',
+        background: '#111', color: '#fff',
+        showCancelButton: true,
+        confirmButtonColor: '#890000', cancelButtonColor: '#333',
+        confirmButtonText: 'Adicionar', cancelButtonText: 'Cancelar'
+    });
+ 
+    if (!result.isConfirmed) return;
+ 
+    Swal.fire({
+        title: 'Adicionando...',
+        background: '#111', color: '#fff',
+        didOpen: () => Swal.showLoading()
+    });
+ 
+    try {
+        const response = await fetch(`/api/campanha/${campId}/adicionar_personagem/${persId}`, { method: 'POST' });
+        const data = await response.json().catch(() => ({}));
+ 
+        if (response.ok) {
+            window.location.reload();
+        } else {
+            Swal.fire('Erro', data.error || 'Não foi possível adicionar o personagem.', 'error');
+        }
+    } catch (e) {
+        Swal.fire('Erro', 'Falha de conexão ao adicionar o personagem.', 'error');
+    }
+};

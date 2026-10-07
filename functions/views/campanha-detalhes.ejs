@@ -8,7 +8,7 @@
             <a href="/editar_criar_campanha/<%= campanha.id_doc %>" class="btn-campanha">Editar Campanha</a>
             <a href="/homebrews-campanha/<%= campanha.id_doc %>" class="btn-campanha">Homebrews</a>
             <a href="/escudo_mestre/<%= campanha.id_doc %>" class="btn-campanha">Escudo do Mestre</a>
-            <button onclick="copiarLinkConvite('<%= campanha.id_doc %>')" class="btn-campanha" style="cursor: pointer;>
+            <button onclick="copiarLinkConvite('<%= campanha.id_doc %>')" class="btn-campanha" style="cursor: pointer;">
                 <i class="fa-solid fa-link"></i> Convidar para a Campanha
             </button>
         </section>
@@ -32,6 +32,17 @@
     </div>
 
     <div id="aba-personagens" class="tab-content active">
+        <%
+            const ehJogador = !!(campanha.jogadores && campanha.jogadores[userAtual]);
+            const jaTemPersonagem = (personagens || []).some(p => p.usuario === userAtual);
+        %>
+        <% if (userAtual !== campanha.mestre.id && ehJogador && !jaTemPersonagem) { %>
+            <div style="margin-bottom: 20px; text-align: center;">
+                <button onclick="adicionarPersonagemPopup('<%= campanha.id_doc %>')" class="btn-campanha" style="cursor: pointer;">
+                    <i class="fa-solid fa-plus"></i> Adicionar Personagem
+                </button>
+            </div>
+        <% } %>
         <div class="grid-cards">
             <% if (personagens && personagens.length > 0) { %>
                 <% personagens.forEach(p => { 
@@ -87,8 +98,8 @@
             <% if (campanha.jogadores && Object.keys(campanha.jogadores).length > 0) { %>
                 <% Object.keys(campanha.jogadores).forEach(idJ => { 
                     const u = usuarios[idJ] || {};
-                    const tierOriginal = parseInt(u.apoiador?.tier) || 0;
-                    const textoApoio = (u.email === 'golinho412@gmail.com') ? "Criador" : (u.apoiador?.ativo && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiador?.ativo && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiador?.ativo ? "Atormentado" : null;
+                    const tierOriginal = u.tierEfetivo || 0;
+                    const textoApoio = (u.email === 'golinho412@gmail.com') ? "Criador" : (u.apoiadorVigente && tierOriginal === 3) ? "Lorde da Tempestade" : (u.apoiadorVigente && tierOriginal === 2) ? "Apóstolo da Tempestade" : u.apoiadorVigente ? "Atormentado" : null;
                 %>
                     <div class="card-item">
                         <% if (userAtual === campanha.mestre.id || userAtual === idJ) { %>
@@ -120,7 +131,7 @@
                                 <% } %>
                             </div>
                             <% if (textoApoio) { %>
-                                <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + (u.apoiador?.tier || 0); %>
+                                <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + tierOriginal; %>
                                 <span class="badge-apoio <%= classeBadge %>">
                                     <%= textoApoio %>
                                 </span>
@@ -171,7 +182,7 @@
                     </div>
                     
                     <% if (textoApoio) { %>
-                        <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + (u.apoiador?.tier || 0); %>
+                        <% let classeBadge = (textoApoio === 'Criador') ? 'criador' : 'tier-' + tierOriginal; %>
                         <span class="badge-apoio <%= classeBadge %>">
                             <%= textoApoio %>
                         </span>

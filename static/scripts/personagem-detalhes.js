@@ -252,6 +252,7 @@ window.rolarAtributo = async function(nomeExibicao, attrKey) {
     });
 
     await registrarRolagemHistorico(`Teste de ${nomeExibicao}`, detalheText);
+    await sortearRT();
 };
 
 const listaTamanhos = ['Médio', 'Minúsculo', 'Pequeno', 'Grande', 'Enorme', 'Colossal'];
@@ -1172,10 +1173,16 @@ function abrirModalMagia(isEdit, nomeAtual, info) {
     let aprimoramentosHTML = '';
     if (info.aprimoramentos && info.aprimoramentos.length > 0) {
         info.aprimoramentos.forEach(ap => {
+            let descLimpa = (ap.descricao || '')
+                .replace(/<\/p>\s*<p>/gi, '\n')
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<[^>]*>?/gm, '')
+                .trim();
+
             aprimoramentosHTML += `
                 <div class="sub-item-form aprimoramento-item" style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; background: #1a1a1a; padding: 10px; border-radius: 4px;">
                     <input type="text" class="aprim-custo" value="${ap.custo}" placeholder="Ex: +2 PM" style="${swalInputDark}; width: 100px; flex-shrink: 0;">
-                    <textarea class="aprim-desc" placeholder="Descrição do aprimoramento..." style="${swalInputDark}; flex: 1; resize: vertical;">${ap.descricao || ''}</textarea>
+                    <textarea class="aprim-desc" placeholder="Descrição do aprimoramento..." style="${swalInputDark}; flex: 1; resize: vertical;">${descLimpa}</textarea>
                     <button type="button" onclick="this.closest('.aprimoramento-item').remove()" style="background: transparent; color: #ff4d4d; border: none; font-size: 1.2rem; cursor: pointer; flex-shrink: 0; margin-top: 5px;">
                         <i class="fa-solid fa-trash"></i>
                     </button>
@@ -4630,8 +4637,8 @@ window.abrirModalHomebrews = function(tipo, fonte) {
     : '<p style="text-align:center; color:#888;">Nenhuma homebrew encontrada.</p>';
 
   const tituloModal = fonte === 'campanha' 
-    ? `Homebrews da Campanha (${tipo}s)` 
-    : `Suas Homebrews (${tipo}s)`;
+    ? `Homebrews da Campanha` 
+    : `Suas Homebrews`;
 
   Swal.fire({
     title: tituloModal,

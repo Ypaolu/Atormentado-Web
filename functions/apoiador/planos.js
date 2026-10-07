@@ -10,7 +10,7 @@ const PLANOS = {
             "Título Exclusivo de 'Herói da Tempestade' vitalício",
             "Cargo exclusivo de 'Atormentado' vitalício no Discord",
             "Acesso a canais exclusivos no Discord",
-            "Multiplicador de RT 0.2x"
+            "Multiplicador de RT x1.2 e limite de RT's diários aumentado para 60"
         ]
     },
     apostolo_mensal: {
@@ -22,11 +22,11 @@ const PLANOS = {
             "Todos os benefícios dos tiers anteriores",
             "Moldura exclusiva do tier 2 no aplicativo",
             "Cargo exclusivo de 'Apóstolo da Tempestade' vitalício no Discord",
-            "Receba um título intergalático",
+            "Receba um título intergalático a cada renovação",
             "Receba uma das 3 molduras exclusivas (por 1 ano) do pacote atual",
             "Personagens Ilimitados",
             "Campanhas e Jogadores Ilimitados",
-            "Multiplicador de RT 0.5x"
+            "Multiplicador de RT x1.6x e limite de RT's diários aumentado para 70"
         ]
     },
     lorde_mensal: {
@@ -41,7 +41,7 @@ const PLANOS = {
             "Receba 3 molduras exclusivas (por 1 ano) do pacote especial deste ano",
             "Homebrews Ilimitadas",
             "Teste novas funcionalidades antes de todo mundo",
-            "Multiplicador de RT 0.8x"
+            "Multiplicador de RT x2.0 e limite de RT's diários aumentado para 80"
         ]
     },
     apoiadorCore_mensal: {

@@ -17,7 +17,7 @@ const crypto = require('crypto');
 
 const catalogoCosmeticos = require('./catalogo');
 
-const { aplicarBeneficiosApoiador, aplicarCargoDiscord } = require("./apoiador/beneficios");
+const { aplicarBeneficiosApoiador, aplicarCargoDiscord, aplicarTituloIntergalatico } = require("./apoiador/beneficios");
 
 const { mapearHomebrew, melhoriasDisponiveis, encantamentosDisponiveis } = require('./utils');
 const dadosLivro = { classesRPG, complicacoesRPG, magiasRPG, itensRPG, origensRPG, poderesRPG, poderesClassesRPG, poderesRacasRPG, racasRPG, deusesRPG, herancasPorRaca, habilidadesClassesRPG } = require('./regras');
@@ -115,7 +115,7 @@ const acessoBetaObrigatorio = async (req, res, next) => {
       const userDoc = await db.collection('usuarios').doc(req.session.user).get();
       const dadosBanco = userDoc.exists ? userDoc.data() : {};
       
-      const eApoiadorTier3 = dadosBanco?.apoiador?.ativo === true && String(dadosBanco?.apoiador?.tier) === '3';
+      const eApoiadorTier3 = tierEfetivo(dadosBanco?.apoiador) === 3;
       const eBetaTester = dadosBanco?.titulos?.includes("Beta Tester");
       const eAcessoLiberado = dadosBanco?.acesso === true;
 
@@ -171,202 +171,292 @@ app.get('/sitemap.xml', (req, res) => {
 
 const MP_WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET;
 
+function apoiadorVigente(apoiador = {}) {
+    if (apoiador.ativo !== true) return false;
+    if (apoiador.status === 'cancelled') {
+        const v = apoiador.validoAte;
+        const ms = v?.toMillis ? v.toMillis() : (v ? new Date(v).getTime() : 0);
+        return ms > Date.now();
+    }
+    return true;
+}
+
+function tierEfetivo(apoiador = {}) {
+    return apoiadorVigente(apoiador) ? (parseInt(apoiador.tier) || 0) : 0;
+}
+ 
 function validarAssinaturaWebhook(req) {
     if (process.env.MP_SKIP_SIGNATURE_CHECK === 'true') {
         console.warn('[Webhook] Validação de assinatura DESATIVADA (modo teste local)');
         return true;
     }
-
+ 
     const xSignature = req.headers['x-signature'];
     const xRequestId = req.headers['x-request-id'];
-
+ 
     if (!xSignature || !xRequestId || !MP_WEBHOOK_SECRET) {
         console.warn('[Webhook] Headers de assinatura ausentes ou secret não configurado.');
         return false;
     }
-
+ 
     const partes = xSignature.split(',').reduce((acc, parte) => {
         const [chave, valor] = parte.split('=');
         if (chave && valor) acc[chave.trim()] = valor.trim();
         return acc;
     }, {});
-
+ 
     const ts = partes.ts;
     const hashRecebido = partes.v1;
-
+ 
     if (!ts || !hashRecebido) return false;
-
+ 
     const dataId = req.query['data.id'] || req.query.id;
     const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
-
+ 
     const hashCalculado = crypto
         .createHmac('sha256', MP_WEBHOOK_SECRET)
         .update(manifest)
         .digest('hex');
-
-    return crypto.timingSafeEqual(
-        Buffer.from(hashCalculado),
-        Buffer.from(hashRecebido)
-    );
+ 
+    const a = Buffer.from(hashCalculado);
+    const b = Buffer.from(hashRecebido);
+    if (a.length !== b.length) return false;
+ 
+    return crypto.timingSafeEqual(a, b);
 }
-
+ 
+async function identificarUsuarioETier(assinatura) {
+    const referencia = assinatura.external_reference || '';
+    const [uidExtraido, tierExtraido] = referencia.split('|');
+ 
+    let tier = parseInt(tierExtraido) || 0;
+    let userDoc = null;
+ 
+    if (uidExtraido) {
+        const doc = await db.collection("usuarios").doc(uidExtraido).get();
+        if (doc.exists) userDoc = doc;
+    }
+ 
+    if (tier === 0) {
+        const motivo = assinatura.reason || '';
+        if (motivo.includes("Apóstolo")) tier = 2;
+        else if (motivo.includes("Lorde")) tier = 3;
+        else if (motivo.includes("Atormentado")) tier = 1;
+        else if (motivo.includes("Core")) tier = 3;
+    }
+ 
+    if (!userDoc && assinatura.payer_email) {
+        const snap = await db.collection("usuarios").where("email", "==", assinatura.payer_email).limit(1).get();
+        if (!snap.empty) userDoc = snap.docs[0];
+    }
+ 
+    return { userDoc, tier };
+}
+ 
+async function processarCobrancaAssinatura(authorizedPaymentId) {
+    const resposta = await axios.get(
+        `https://api.mercadopago.com/authorized_payments/${authorizedPaymentId}`,
+        { headers: { Authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}` } }
+    );
+    const fatura = resposta.data;
+ 
+    if (fatura.status !== 'processed' || fatura.payment?.status !== 'approved') {
+        console.log(`[Webhook] Fatura ${authorizedPaymentId} ainda não paga (fatura: ${fatura.status}, pagamento: ${fatura.payment?.status || 'N/A'}) — ignorando.`);
+        return;
+    }
+ 
+    const preApproval = new PreApproval(mercadopagoClient);
+    const assinatura = await preApproval.get({ id: fatura.preapproval_id });
+ 
+    const { userDoc, tier } = await identificarUsuarioETier(assinatura);
+ 
+    if (!userDoc) {
+        console.error(`[Webhook] Cobrança ${authorizedPaymentId}: usuário não encontrado (assinatura ${fatura.preapproval_id}).`);
+        return;
+    }
+ 
+    if (tier < 2) return;
+ 
+    const resultado = await aplicarTituloIntergalatico(
+        db,
+        userDoc.id,
+        `subscription_authorized_payment_${authorizedPaymentId}`
+    );
+ 
+    if (resultado.jaProcessado) {
+        console.log(`[Webhook] Cobrança ${authorizedPaymentId} já processada — ignorando.`);
+    } else if (resultado.titulo) {
+        console.log(`🪐 Título "${resultado.titulo}" entregue para UID: ${userDoc.id} (cobrança ${authorizedPaymentId})`);
+    } else {
+        console.log(`[Webhook] UID ${userDoc.id} já tem todos os títulos intergalácticos.`);
+    }
+}
+ 
 app.post("/api/apoio/webhook", async (req, res) => {
     try {
         if (!validarAssinaturaWebhook(req)) {
             console.warn('[Webhook] Assinatura inválida — notificação ignorada.');
             return res.sendStatus(200);
         }
-
+ 
         const notifId = req.query['data.id'] || req.body?.data?.id;
         const tipoEvento = req.query.type || req.body?.type;
         if (!notifId) return res.sendStatus(200);
-
-        const chaveIdempotencia = `${tipoEvento}_${notifId}`;
-        const eventoRef = db.collection('webhook_eventos_processados').doc(chaveIdempotencia);
-        const eventoDoc = await eventoRef.get();
-
-        if (eventoDoc.exists) {
-            console.log(`[Webhook] Notificação ${chaveIdempotencia} já processada anteriormente — ignorando.`);
-            return res.sendStatus(200);
-        }
-
-        const preApproval = new PreApproval(mercadopagoClient);
-        let assinaturaId = notifId;
-
+ 
         if (tipoEvento === 'subscription_authorized_payment') {
-            const { Payment } = require("mercadopago");
-            const payment = new Payment(mercadopagoClient);
-            const dadosPagamento = await payment.get({ id: notifId });
-            assinaturaId = dadosPagamento.metadata?.preapproval_id || dadosPagamento.point_of_interaction?.transaction_data?.subscription_id;
-
-            if (!assinaturaId) {
-                console.error(`[Webhook] Não foi possível extrair preapproval_id do pagamento ${notifId}`);
+            try {
+                await processarCobrancaAssinatura(notifId);
                 return res.sendStatus(200);
+            } catch (erroCobranca) {
+                console.error("[Webhook] Erro ao processar cobrança:", erroCobranca.response?.data || erroCobranca.message);
+                return res.sendStatus(500);
             }
         }
-
+ 
+        if (tipoEvento !== 'subscription_preapproval') return res.sendStatus(200);
+ 
+        const preApproval = new PreApproval(mercadopagoClient);
+        const assinaturaId = notifId;
+ 
         const assinatura = await preApproval.get({ id: assinaturaId });
-
         const status = assinatura.status;
-        const nomePlanoMP = assinatura.reason;
-
-        let userDoc = null;
-        let tier = 0;
-        const referencia = assinatura.external_reference || '';
-        const [uidExtraido, tierExtraido] = referencia.split('|');
-
-        if (tierExtraido) {
-            tier = parseInt(tierExtraido) || 0;
+ 
+        const versao = String(assinatura.last_modified || '').replace(/[^0-9A-Za-z]/g, '');
+        const chaveIdempotencia = `${tipoEvento}_${assinaturaId}_${status}_${versao}`;
+        const eventoRef = db.collection('webhook_eventos_processados').doc(chaveIdempotencia);
+        if ((await eventoRef.get()).exists) {
+            console.log(`[Webhook] ${chaveIdempotencia} já processado — ignorando.`);
+            return res.sendStatus(200);
         }
-
-        if (uidExtraido) {
-            const docRef = db.collection("usuarios").doc(uidExtraido);
-            const doc = await docRef.get();
-            if (doc.exists) userDoc = doc;
-        }
-
-        if (tier === 0) {
-            if (assinatura.reason.includes("Apóstolo")) tier = 2;
-            else if (assinatura.reason.includes("Lorde")) tier = 3;
-            else if (assinatura.reason.includes("Atormentado")) tier = 1;
-            else if (assinatura.reason.includes("Core")) tier = 3;
-        }
-
+ 
+        const { userDoc, tier } = await identificarUsuarioETier(assinatura);
+ 
         if (tier === 0) return res.sendStatus(200);
-
-        if (!userDoc && assinatura.payer_email) {
-            const usersSnapshot = await db.collection("usuarios").where("email", "==", assinatura.payer_email).limit(1).get();
-            if (!usersSnapshot.empty) userDoc = usersSnapshot.docs[0];
-        }
-
+ 
         if (!userDoc) {
-            console.error(`[Webhook] Usuário não encontrado. UID: ${uidExtraido || 'N/A'}, e-mail: ${assinatura.payer_email || 'N/A'}`);
-
+            console.error(`[Webhook] Usuário não encontrado. Referência: ${assinatura.external_reference || 'N/A'}, e-mail: ${assinatura.payer_email || 'N/A'}`);
+ 
             try {
-                await preApproval.update({ id: assinaturaId, body: { status: "cancelled" } });
-                console.log(`Assinatura ${assinaturaId} cancelada automaticamente — usuário não identificado.`);
+                if (status !== 'cancelled') {
+                    await preApproval.update({ id: assinaturaId, body: { status: "cancelled" } });
+                    console.log(`Assinatura ${assinaturaId} cancelada automaticamente — usuário não identificado.`);
+                }
             } catch (erroCancelamento) {
                 console.error("Erro ao tentar cancelar a assinatura no Mercado Pago:", erroCancelamento.message);
             }
             return res.sendStatus(200);
         }
-
+ 
         if (status === "authorized") {
             const dadosAtualizacao = {
                 "apoiador.ativo": true,
                 "apoiador.tier": String(tier),
                 "apoiador.status": status,
                 "apoiador.assinaturaId": assinatura.id,
+                "apoiador.validoAte": FieldValue.delete(),
                 "apoiador.atualizadoEm": FieldValue.serverTimestamp()
             };
-
+ 
             await userDoc.ref.update(dadosAtualizacao);
             await aplicarBeneficiosApoiador(db, userDoc.id, tier);
+ 
+            const discordId = userDoc.data().discordId;
+            if (discordId) {
+                await aplicarCargoDiscord(discordId, tier);
+            }
+ 
             console.log(`✅ Benefícios liberados para UID: ${userDoc.id} (Tier ${tier})`);
-        } else if (status === "cancelled" || status === "paused") {
+ 
+        } else if (status === "cancelled") {
+            const apoiadorDb = userDoc.data().apoiador || {};
+ 
+            if (apoiadorDb.assinaturaId && apoiadorDb.assinaturaId !== assinatura.id) {
+                console.log(`[Webhook] Cancelamento de assinatura antiga (${assinatura.id}) ignorado.`);
+            } else {
+                const validoAte = assinatura.next_payment_date
+                    ? admin.firestore.Timestamp.fromDate(new Date(assinatura.next_payment_date))
+                    : (apoiadorDb.validoAte || null);
+ 
+                const upd = {
+                    "apoiador.status": "cancelled",
+                    "apoiador.ativo": !!(validoAte && validoAte.toMillis() > Date.now()),
+                    "apoiador.atualizadoEm": FieldValue.serverTimestamp()
+                };
+                if (validoAte) upd["apoiador.validoAte"] = validoAte;
+ 
+                await userDoc.ref.update(upd);
+                console.log(`Assinatura cancelada para UID: ${userDoc.id}, vale até ${validoAte?.toDate?.().toISOString() || 'N/A'}`);
+            }
+ 
+        } else if (status === "paused") {
             await userDoc.ref.update({
                 "apoiador.ativo": false,
                 "apoiador.status": status,
                 "apoiador.atualizadoEm": FieldValue.serverTimestamp()
             });
-            console.log(`Assinatura inativa para UID: ${userDoc.id}`);
+            console.log(`Assinatura pausada para UID: ${userDoc.id}`);
         }
-
+ 
         await eventoRef.set({
             usuario: userDoc.id,
             processadoEm: FieldValue.serverTimestamp(),
-            tipo: tipoEvento
+            tipo: tipoEvento,
+            status
         });
-
+ 
         return res.sendStatus(200);
     } catch (error) {
         console.error("========== ERRO NO WEBHOOK ==========", error.message);
         return res.sendStatus(200);
     }
 });
-
+ 
 app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
     try {
         const { planoId } = req.params;
         const plano = PLANOS[planoId];
-
+ 
         if (!plano) {
             return res.status(404).send("Plano não encontrado.");
         }
-
+ 
         const uid = req.session.user;
         const preApproval = new PreApproval(mercadopagoClient);
-
+ 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const dadosUsuario = userDoc.exists ? userDoc.data() : {};
         const apoiadorAtual = dadosUsuario.apoiador || {};
-
+ 
         if (planoId === 'apoiadorCore_mensal' && dadosUsuario.planoCore !== true) {
             return res.status(403).send("Este plano não está disponível para sua conta.");
         }
-
-        if (apoiadorAtual.ativo === true && apoiadorAtual.assinaturaId) {
+ 
+        // cancela a assinatura anterior só se ainda estiver ativa no Mercado Pago
+        if (apoiadorAtual.assinaturaId && apoiadorAtual.status !== 'cancelled') {
             try {
-                await preApproval.update({
-                    id: apoiadorAtual.assinaturaId,
-                    body: { status: "cancelled" }
-                });
-                console.log(`[Troca de plano] Assinatura antiga ${apoiadorAtual.assinaturaId} cancelada para UID ${uid}`);
-            } catch (erroCancelamento) {
-                console.error("Erro ao cancelar assinatura antiga:", erroCancelamento.message);
-                return res.status(500).send("Não foi possível processar a troca de plano. Tente novamente ou entre em contato com o suporte.");
+                const antiga = await preApproval.get({ id: apoiadorAtual.assinaturaId });
+                if (antiga.status !== 'cancelled') {
+                    await preApproval.update({ id: apoiadorAtual.assinaturaId, body: { status: "cancelled" } });
+                    console.log(`[Troca de plano] Assinatura antiga ${apoiadorAtual.assinaturaId} cancelada para UID ${uid}`);
+                }
+            } catch (erro) {
+                console.error("Erro ao cancelar assinatura antiga:", erro.message);
             }
         }
-
+ 
         const emailUsuario = req.session.email;
-
+        if (!emailUsuario) {
+            console.error(`[Assinar] Sessão sem e-mail para UID ${uid}`);
+            return res.status(400).send("Não foi possível identificar seu e-mail. Saia e entre novamente na conta.");
+        }
+ 
         const auto_recurring_payload = {
             frequency: 1,
             frequency_type: "months",
             transaction_amount: plano.valor,
             currency_id: "BRL"
         };
-
+ 
         const assinatura = await preApproval.create({
             body: {
                 reason: plano.nome,
@@ -377,56 +467,76 @@ app.post('/apoio/assinar/:planoId', loginObrigatorio, async (req, res) => {
                 status: "pending"
             }
         });
-
+ 
         return res.redirect(assinatura.init_point);
     } catch (error) {
-        console.error("Erro ao criar assinatura:", error.message);
+        console.error("Erro ao criar assinatura:", error.message, error.cause || '');
         res.status(500).send("Erro ao iniciar a assinatura. Tente novamente.");
     }
 });
-
+ 
 app.get("/apoio", loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const dadosUsuario = userDoc.exists ? userDoc.data() : {};
         const apoiador = dadosUsuario.apoiador || {};
-
+        const vigente = apoiadorVigente(apoiador);
+ 
         res.render("apoio", { 
             planos: PLANOS,
             user: req.session.user,
-            apoiadorAtivo: apoiador.ativo === true,
-            tierAtual: apoiador.ativo ? String(apoiador.tier) : null,
+            apoiadorAtivo: vigente,
+            tierAtual: vigente ? String(apoiador.tier) : null,
             podeVerPlanoCore: dadosUsuario.planoCore === true,
-            temAssinaturaId: !!apoiador.assinaturaId
+            temAssinaturaId: !!apoiador.assinaturaId && apoiador.status !== 'cancelled'
         });
     } catch (error) {
         console.error("Erro ao carregar a página de apoio:", error);
         res.status(500).send("Erro ao carregar a página.");
     }
 });
-
+ 
 app.post('/apoio/cancelar', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
-
+ 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const dadosUsuario = userDoc.exists ? userDoc.data() : {};
         const apoiadorAtual = dadosUsuario.apoiador || {};
-
+ 
         if (!apoiadorAtual.ativo || !apoiadorAtual.assinaturaId) {
             return res.status(400).json({ status: 'erro', mensagem: 'Você não possui uma assinatura ativa.' });
         }
-
+ 
+        if (apoiadorAtual.status === 'cancelled') {
+            return res.status(400).json({ status: 'erro', mensagem: 'Sua assinatura já foi cancelada. Seus benefícios continuam até o fim do período pago.' });
+        }
+ 
         const preApproval = new PreApproval(mercadopagoClient);
-        await preApproval.update({
-            id: apoiadorAtual.assinaturaId,
-            body: { status: "cancelled" }
-        });
-
-        console.log(`[Cancelamento manual] Assinatura ${apoiadorAtual.assinaturaId} cancelada por UID ${uid}`);
-
-        return res.json({ status: 'sucesso', mensagem: 'Assinatura cancelada com sucesso.' });
+ 
+        const atual = await preApproval.get({ id: apoiadorAtual.assinaturaId });
+        const validoAte = atual.next_payment_date
+            ? admin.firestore.Timestamp.fromDate(new Date(atual.next_payment_date))
+            : (apoiadorAtual.validoAte || null);
+ 
+        if (atual.status !== 'cancelled') {
+            await preApproval.update({
+                id: apoiadorAtual.assinaturaId,
+                body: { status: "cancelled" }
+            });
+        }
+ 
+        const upd = {
+            "apoiador.status": "cancelled",
+            "apoiador.atualizadoEm": FieldValue.serverTimestamp()
+        };
+        if (validoAte) upd["apoiador.validoAte"] = validoAte;
+        await userDoc.ref.update(upd);
+ 
+        console.log(`[Cancelamento manual] Assinatura ${apoiadorAtual.assinaturaId} cancelada por UID ${uid}, vale até ${validoAte?.toDate?.().toISOString() || 'N/A'}`);
+ 
+        return res.json({ status: 'sucesso', mensagem: 'Assinatura cancelada. Seus benefícios continuam até o fim do período já pago.' });
     } catch (error) {
         console.error("Erro ao cancelar assinatura:", error.message);
         res.status(500).json({ status: 'erro', mensagem: 'Erro ao cancelar assinatura. Tente novamente.' });
@@ -481,7 +591,7 @@ app.get('/discord/callback', loginObrigatorio, async (req, res) => {
         const dadosUsuario = userDoc.data();
         const apoiador = dadosUsuario.apoiador || {};
 
-        if (apoiador.ativo === true) {
+        if (apoiadorVigente(apoiador)) {
             await aplicarCargoDiscord(discordId, apoiador.tier);
         }
 
@@ -514,19 +624,19 @@ app.get('/', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
     const configuracoesDestaque = [
+        /*
         { 
-            id: "9kQjGKJaMIXZlZpdRf3h3fQdsYs1", 
-            moldura: "assets/molduras/moldura_insignia_sangueCarmesin.png", 
-            titulo: "VENCEDOR DO 1° CONCURSO", 
+            id: "XOC8PoBxdtXJC7CoE4qO8PwmWKJ3", 
+            moldura: "assets/molduras/moldura_insignia_dinossauroGeometrico.png", 
+            titulo: "VENCEDOR DO 2° CONCURSO", 
             posicao: "1°" 
         },
-        /*
+        */
         {
             titulo: "Aniversário do Atormentado 🎉🎆",
             descricao: "Comemore o aniversário do nosso tão amado projeto! Resgate uma moldura especial e aproveite o Atormentado!",
             resgate: true
         }
-        */
     ];
 
     let destaques = [];
@@ -703,8 +813,8 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
 
         const insignias = dados.insignias || [];
         const apoiador = dados.apoiador || {};
-        const ativo = apoiador.ativo || false;
-        const tierNum = parseInt(apoiador.tier) || 0;
+        const ativo = apoiadorVigente(apoiador);
+        const tierNum = tierEfetivo(apoiador);
 
         const listaTitulos = dados.titulos || [];
 
@@ -779,7 +889,7 @@ app.post('/upload-avatar', loginObrigatorio, async (req, res) => {
 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const userData = userDoc.data() || {};
-        const isTier1 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 1;
+        const isTier1 = tierEfetivo(userData.apoiador) >= 1;
 
         const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
         let travaImagens = true;
@@ -902,8 +1012,7 @@ app.post('/salvar-perfil', loginObrigatorio, async (req, res) => {
         const titulosPublicosUnicos = [...new Set(titulosPublicosForm)];
 
         const apoiadorAtualDados = dadosAtuais.apoiador || {};
-        const tierAtualNum = parseInt(apoiadorAtualDados.tier) || 0;
-        const ehApoiadorTier1Mais = (apoiadorAtualDados.ativo === true && tierAtualNum >= 1) || (dadosAtuais.email === 'golinho412@gmail.com');
+        const ehApoiadorTier1Mais = tierEfetivo(apoiadorAtualDados) >= 1 || (dadosAtuais.email === 'golinho412@gmail.com');
         const maxTitulosPublicos = ehApoiadorTier1Mais ? 8 : 4;
 
         if (titulosPublicosUnicos.length > maxTitulosPublicos) {
@@ -995,12 +1104,28 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             });
         }
 
-        const [snapshotAtivos, snapshotAntigos, snapshotBetaTesters, snapshotUsuarios] = await Promise.all([
-            db.collection('usuarios').where('apoiador.ativo', '==', true).where('email', '!=', 'golinho412@gmail.com').get(),
-            db.collection('usuarios').where('apoiador.ativo', '==', false).where('titulos', 'array-contains-any', ['Herói do Catarse', 'Herói da Tempestade']).where('email', '!=', 'golinho412@gmail.com').get(),
-            db.collection('usuarios').where('titulos', 'array-contains', 'Beta Tester').where('email', '!=', 'golinho412@gmail.com').get(),
+        const [snapshotBetaTesters, snapshotUsuarios] = await Promise.all([
+            db.collection('usuarios')
+                .where('titulos', 'array-contains', 'Beta Tester')
+                .where('email', '!=', 'golinho412@gmail.com')
+                .get(),
             db.collection('usuarios').get()
         ]);
+        
+        const titulosAntigos = ['Herói do Catarse', 'Herói da Tempestade'];
+        const docsAtivos = [];
+        const docsAntigos = [];
+        
+        snapshotUsuarios.forEach(userDoc => {
+            const d = userDoc.data();
+            if (d.email === 'golinho412@gmail.com') return;
+        
+            if (apoiadorVigente(d.apoiador)) {
+                docsAtivos.push(userDoc);
+            } else if ((d.titulos || []).some(t => titulosAntigos.includes(t))) {
+                docsAntigos.push(userDoc);
+            }
+        });
 
         let homebrewsPublicas = [];
         let todosOsUsuarios = [];
@@ -1042,18 +1167,18 @@ app.get('/comunidade', loginObrigatorio, async (req, res) => {
             });
         });
 
-        const processarDocs = (snapshot) => {
-            return snapshot.docs.map(doc => ({
+        const processarDocs = (docs) => {
+            return docs.map(doc => ({
                 id: doc.id,
                 hashId: Buffer.from(doc.id).toString('base64url'),
                 ...doc.data()
             }));
         };
-
+        
         cacheComunidade.dados = {
-            apoiadores: processarDocs(snapshotAtivos),
-            antigos: processarDocs(snapshotAntigos),
-            betaTesters: processarDocs(snapshotBetaTesters),
+            apoiadores: processarDocs(docsAtivos),
+            antigos: processarDocs(docsAntigos),
+            betaTesters: processarDocs(snapshotBetaTesters.docs),
             homebrews: homebrewsPublicas,
             todosUsuarios: todosOsUsuarios
         };
@@ -1231,8 +1356,8 @@ app.get('/perfil/:id', loginObrigatorio, async (req, res) => {
 
         if (dados.publico === true) { 
             const apoiador = dados.apoiador || {};
-            const ativo = apoiador.ativo || false;
-            const tierNum = parseInt(apoiador.tier) || 0;
+            const ativo = apoiadorVigente(apoiador);
+            const tierNum = tierEfetivo(apoiador);
 
             const perfil = {
                 foto: dados.foto || null,
@@ -1354,7 +1479,7 @@ app.post('/copiar-homebrew', loginObrigatorio, async (req, res) => {
 
     const userDoc = await db.collection('usuarios').doc(uid).get();
     const userData = userDoc.data();
-    const tier = parseInt(userData.apoiador?.tier) || 0;
+    const tier = tierEfetivo(userData.apoiador);
 
     let totalAtual = 0;
         const hbsExistentes = userData.homebrews || {};
@@ -1402,7 +1527,7 @@ app.get('/homebrews', loginObrigatorio, async (req, res) => {
             total: listaHomebrews.length,
             contexto: 'usuario',
             usuario: {
-                tier_original: parseInt(userData.apoiador?.tier) || 0
+                tier_original: tierEfetivo(userData.apoiador)
             }
         });
     } catch (error) {
@@ -1532,7 +1657,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
             const camposMagia = [
                 'circulo', 'escola', 'alcance', 'duracao', 'execucao', 'area',
                 'resistencia', 'resistenciaQntd', 'dano1', 'dano2', 'dano3', 
-                'efeito', 'tamanho', 'alvo', 'classificacao', 
+                'efeito', 'tamanho', 'alvo', 'classificacao'
             ];
 
             const aprimCustos = garantirArray(formBruto['aprimoramento_custo'] || formBruto['aprimoramento_custo[]']);
@@ -1746,7 +1871,7 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
     }
 });
 
-app.get('/personagens', acessoBetaObrigatorio, async (req, res) => {
+app.get('/personagens', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
 
@@ -1787,55 +1912,12 @@ app.get('/personagens', acessoBetaObrigatorio, async (req, res) => {
             personagens: listaPersonagens,
             total: listaPersonagens.length,
             usuario: {
-                tier_original: parseInt(userData.apoiador?.tier) || 0 
+                tier_original: tierEfetivo(userData.apoiador)
             }
         });
     } catch (error) {
         console.error("Erro ao carregar os personagens:", error);
         res.status(500).send("Erro ao processar seus personagens.");
-    }
-});
-
-app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res) => {
-    try {
-        const persoId = req.params.id;
-        const uid = req.session.user;
-
-        const docRef = db.collection('personagens').doc(persoId);
-        const doc = await docRef.get();
-
-        if (!doc.exists) {
-            return res.status(404).json({ success: false, message: 'Personagem não encontrado.' });
-        }
-
-        const dados = doc.data();
-
-        if (dados.usuario !== uid) {
-            return res.status(403).json({ success: false, message: 'Sem permissão para duplicar este personagem.' });
-        }
-
-        const userDoc = await db.collection('usuarios').doc(uid).get();
-        const userData = userDoc.data() || {};
-        const tier = parseInt(userData.apoiador?.tier) || 0;
-
-        const totalSnapshot = await db.collection('personagens').where('usuario', '==', uid).get();
-        if (totalSnapshot.size >= 10 && tier < 2) {
-            return res.status(400).json({ success: false, message: 'Você atingiu o limite de 10 personagens.' });
-        }
-
-        const novoPersonagem = {
-            ...dados,
-            nome: `${dados.nome || 'Personagem'} (Cópia)`,
-            criadoEm: FieldValue.serverTimestamp()
-        };
-
-        await db.collection('personagens').add(novoPersonagem);
-
-        return res.json({ success: true, message: 'Personagem duplicado com sucesso!' });
-
-    } catch (error) {
-        console.error('Erro ao duplicar personagem:', error);
-        return res.status(500).json({ success: false, message: 'Erro interno ao duplicar personagem.' });
     }
 });
 
@@ -1916,7 +1998,7 @@ app.get('/api/livro-oficial/:tipo', (req, res) => {
     res.json(resultado);
 });
 
-app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
+app.get('/personagem/:id', loginObrigatorio, async (req, res) => {
 	try{
 		const persoId = req.params.id;
 		const uid = req.session.user;
@@ -1977,8 +2059,8 @@ app.get('/personagem/:id', acessoBetaObrigatorio, async (req, res) => {
 
             const insignias = dados.insignias || [];
             const apoiador = dados.apoiador || {};
-            const ativo = apoiador.ativo || false;
-            const tierNum = parseInt(apoiador.tier) || 0;
+            const ativo = apoiadorVigente(apoiador);
+            const tierNum = tierEfetivo(apoiador);
 
             const assetsRef = await db.collection('assets').doc('YcQOSbPePDVMkvRgCiff').get();
             let todasMolduras = [];
@@ -2050,7 +2132,7 @@ async function verificarPermissaoEdicao(persoId, uid) {
     return false;
 }
 
-app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/duplicar', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -2084,7 +2166,7 @@ app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res)
 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const userData = userDoc.data() || {};
-        const tier = parseInt(userData.apoiador?.tier) || 0;
+        const tier = tierEfetivo(userData.apoiador);
 
         const totalSnapshot = await db.collection('personagens').where('usuario', '==', uid).get();
         if (totalSnapshot.size >= 10 && tier < 2) {
@@ -2113,7 +2195,7 @@ app.post('/api/personagem/:id/duplicar', acessoBetaObrigatorio, async (req, res)
     }
 });
 
-app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/rolagem', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const pacoteRolagem = req.body;
@@ -2129,7 +2211,7 @@ app.post('/api/personagem/:id/rolagem', acessoBetaObrigatorio, async (req, res) 
     }
 });
 
-app.post('/api/personagem/:id/limpar-historico', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/limpar-historico', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -2150,7 +2232,7 @@ app.post('/api/personagem/:id/limpar-historico', acessoBetaObrigatorio, async (r
     }
 });
 
-app.post('/api/personagem/:id/equipar-item', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/equipar-item', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { nomeItem, equipado } = req.body;
@@ -2260,7 +2342,7 @@ async function atualizarCargaEDefesa(persoRef, personagem, inventarioItens) {
     });
 }
 
-app.post('/api/personagem/:id/salvar-equipamento', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/salvar-equipamento', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { isEdit, idAntigo, nomeAntigo, tipoAntigo, novoItem } = req.body;
@@ -2316,7 +2398,7 @@ app.post('/api/personagem/:id/salvar-equipamento', acessoBetaObrigatorio, async 
     }
 });
 
-app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/excluir-equipamento', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { nome, tipo, id } = req.body;
@@ -2372,7 +2454,7 @@ app.post('/api/personagem/:id/excluir-equipamento', acessoBetaObrigatorio, async
     }
 });
 
-app.post('/api/personagem/:id/salvar-parceiro', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/salvar-parceiro', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const parceiro = req.body;
@@ -2394,7 +2476,7 @@ app.post('/api/personagem/:id/salvar-parceiro', acessoBetaObrigatorio, async (re
     }
 });
 
-app.post('/api/personagem/:id/excluir-parceiro', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/excluir-parceiro', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const { idParceiro } = req.body;
@@ -2416,7 +2498,7 @@ app.post('/api/personagem/:id/excluir-parceiro', acessoBetaObrigatorio, async (r
     }
 });
 
-app.delete('/api/personagem/:id/excluir', acessoBetaObrigatorio, async (req, res) => {
+app.delete('/api/personagem/:id/excluir', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -2466,7 +2548,7 @@ app.delete('/api/personagem/:id/excluir', acessoBetaObrigatorio, async (req, res
     }
 });
 
-app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const dadosParaAtualizar = req.body; 
@@ -2520,7 +2602,7 @@ app.post('/api/personagem/:id/atualizar-status', acessoBetaObrigatorio, async (r
     }
 });
 
-app.post('/personagem/:id/atualizar-multiplos', acessoBetaObrigatorio, async (req, res) => {
+app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const camposParaAtualizar = req.body.campos; 
@@ -2550,7 +2632,7 @@ app.post('/personagem/:id/atualizar-multiplos', acessoBetaObrigatorio, async (re
     }
 });
 
-app.post('/api/personagem/:id/upload-foto', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/upload-foto', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
         const uid = req.session.user;
@@ -2576,8 +2658,8 @@ app.post('/api/personagem/:id/upload-foto', acessoBetaObrigatorio, async (req, r
 
         const dadosUser = userDoc.exists ? userDoc.data() : {};
         const apoiador = dadosUser.apoiador || {};
-        const eApoiador = apoiador.ativo === true;
-        const tier = parseInt(apoiador.tier?.toString() || '0', 10);
+        const eApoiador = apoiadorVigente(apoiador);
+        const tier = tierEfetivo(apoiador);
 
         if (travaAtiva && (!eApoiador || tier < 1)) {
             return res.status(403).json({ 
@@ -2640,7 +2722,7 @@ app.post('/api/personagem/:id/upload-foto', acessoBetaObrigatorio, async (req, r
     }
 });
 
-app.post('/api/personagem/:id/editar-ataque-extra', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/editar-ataque-extra', loginObrigatorio, async (req, res) => {
     try {
         const { ataqueAntigo, ataqueNovo } = req.body;
         const persoId = req.params.id;
@@ -2680,7 +2762,7 @@ app.post('/api/personagem/:id/editar-ataque-extra', acessoBetaObrigatorio, async
     }
 });
 
-app.post('/api/personagem/:id/excluir-ataque-extra', acessoBetaObrigatorio, async (req, res) => {
+app.post('/api/personagem/:id/excluir-ataque-extra', loginObrigatorio, async (req, res) => {
     try {
         const { nomeParaExcluir } = req.body;
         const persoId = req.params.id;
@@ -2774,7 +2856,7 @@ app.get('/campanhas', loginObrigatorio, async (req, res) => {
             campanhas: listaCampanhas, 
             total: total ,
             usuario: {
-                tier_original: parseInt(userData.apoiador?.tier) || 0
+                tier_original: tierEfetivo(userData.apoiador)
             }
         });
 
@@ -2815,8 +2897,9 @@ app.get('/campanha/:id', loginObrigatorio, async (req, res) => {
             usersSnap.forEach(u => {
                 let userData = u.data();
                 userData.hashId = Buffer.from(u.id).toString('base64url');
-                
-                dadosUsuarios[u.id] = userData;
+                userData.apoiadorVigente = apoiadorVigente(userData.apoiador);
+                userData.tierEfetivo = tierEfetivo(userData.apoiador);
+               dadosUsuarios[u.id] = userData;
             });
         }
 
@@ -2900,10 +2983,7 @@ app.post('/api/campanha/:id/entrar', loginObrigatorio, async (req, res) => {
         if (mestreId) {
             const mestreDoc = await db.collection('usuarios').doc(mestreId).get();
             if (mestreDoc.exists) {
-                const mestreData = mestreDoc.data();
-                if (mestreData.apoiador && mestreData.apoiador.ativo) {
-                    mestreTier = parseInt(mestreData.apoiador.tier) || 0;
-                }
+                mestreTier = tierEfetivo(mestreDoc.data().apoiador);
             }
         }
 
@@ -2948,7 +3028,7 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const userData = userDoc.data();
         const apoiadorData = userData.apoiador || {};
-        const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
+        const tierUsuario = tierEfetivo(apoiadorData);
 
         const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
         let travaImagens = true;
@@ -2980,7 +3060,7 @@ app.get('/editar_criar_campanha/:id_doc', loginObrigatorio, async (req, res) => 
         const userDoc = await db.collection('usuarios').doc(uid).get();
         const userData = userDoc.data();
         const apoiadorData = userData.apoiador || {};
-        const tierUsuario = (apoiadorData.ativo) ? parseInt(apoiadorData.tier) : 0;
+        const tierUsuario = tierEfetivo(apoiadorData);
 
         const configDoc = await db.collection('configuracoes_globais').doc('puHYRajKWdwYNIibRTsi').get();
         let travaImagens = true;
@@ -3032,8 +3112,9 @@ app.get('/escudo_mestre/:id', loginObrigatorio, async (req, res) => {
             usersSnap.forEach(u => {
                 let userData = u.data();
                 userData.hashId = Buffer.from(u.id).toString('base64url');
-                
-                dadosUsuarios[u.id] = userData;
+                userData.apoiadorVigente = apoiadorVigente(userData.apoiador);
+                userData.tierEfetivo = tierEfetivo(userData.apoiador);
+               dadosUsuarios[u.id] = userData;
             });
         }
 
@@ -3111,7 +3192,7 @@ app.post('/salvar_campanha', loginObrigatorio, async (req, res) => {
             travaImagens = configDoc.data().travaImagens;
         }
 
-        const isTier1 = userData.apoiador?.ativo && parseInt(userData.apoiador?.tier) >= 1;
+        const isTier1 = tierEfetivo(userData.apoiador) >= 1;
         
         const permiteUpload = !travaImagens || isTier1;
         
@@ -3180,7 +3261,7 @@ app.post('/excluir-campanha/:id', loginObrigatorio, async (req, res) => {
 
         const personagensSnapshot = await db.collection('personagens').where('campanha', '==', idCamp).get();
         personagensSnapshot.forEach(pDoc => {
-            batch.update(pDoc.ref, { campanha: FieldValue.delete() });
+            batch.update(pDoc.ref, { campanha: '' });
         });
 
         batch.delete(campRef);
@@ -3210,7 +3291,7 @@ app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
             .get();
 
         personagemQuery.forEach(pDoc => {
-            batch.update(pDoc.ref, { campanha: FieldValue.delete() });
+            batch.update(pDoc.ref, { campanha: '' });
         });
 
         await batch.commit();
@@ -3218,6 +3299,87 @@ app.post('/sair-campanha/:id', loginObrigatorio, async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ erro: error.message });
+    }
+});
+
+app.get('/api/meus_personagens', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+ 
+        const snapshot = await db.collection('personagens')
+            .where('usuario', '==', uid)
+            .get();
+ 
+        const personagens = snapshot.docs
+            .map(doc => {
+                const d = doc.data();
+                return {
+                    id: doc.id,
+                    nome: d.nome || 'Sem nome',
+                    classe: d.classe || '',
+                    raca: d.raca || '',
+                    campanha: d.campanha || ''
+                };
+            })
+            .filter(p => String(p.campanha).trim() === '');
+ 
+        res.status(200).json(personagens);
+    } catch (error) {
+        console.error('Erro ao buscar personagens:', error);
+        res.status(500).json({ error: 'Erro interno ao buscar seus personagens.' });
+    }
+});
+ 
+app.post('/api/campanha/:idCampanha/adicionar_personagem/:idPersonagem', loginObrigatorio, async (req, res) => {
+    try {
+        const { idCampanha, idPersonagem } = req.params;
+        const uid = req.session.user;
+ 
+        const [campDoc, persoDoc] = await Promise.all([
+            db.collection('campanhas').doc(idCampanha).get(),
+            db.collection('personagens').doc(idPersonagem).get()
+        ]);
+ 
+        if (!campDoc.exists) {
+            return res.status(404).json({ error: 'Campanha não encontrada.' });
+        }
+        if (!persoDoc.exists) {
+            return res.status(404).json({ error: 'Personagem não encontrado.' });
+        }
+ 
+        const campanha = campDoc.data();
+        const personagem = persoDoc.data();
+ 
+        if (personagem.usuario !== uid) {
+            return res.status(403).json({ error: 'Você não tem permissão para alterar este personagem.' });
+        }
+ 
+        const ehMestre = campanha.mestre?.id === uid;
+        const ehJogador = !!(campanha.jogadores && campanha.jogadores[uid]);
+        if (!ehMestre && !ehJogador) {
+            return res.status(403).json({ error: 'Você precisa participar da campanha para adicionar um personagem.' });
+        }
+ 
+        if (personagem.campanha && String(personagem.campanha).trim() !== '') {
+            return res.status(400).json({ error: 'Este personagem já está em uma campanha.' });
+        }
+ 
+        const jaTemNaCampanha = await db.collection('personagens')
+            .where('usuario', '==', uid)
+            .where('campanha', '==', idCampanha)
+            .limit(1)
+            .get();
+
+        if (!jaTemNaCampanha.empty) {
+            return res.status(400).json({ error: 'Você já tem um personagem nesta campanha.' });
+        }
+
+        await persoDoc.ref.update({ campanha: idCampanha });
+ 
+        res.status(200).json({ message: 'Personagem vinculado à campanha com sucesso.' });
+    } catch (error) {
+        console.error('Erro ao adicionar personagem à campanha:', error);
+        res.status(500).json({ error: 'Erro interno ao vincular o personagem.' });
     }
 });
 
@@ -3334,7 +3496,7 @@ app.post('/api/transferir-homebrew', loginObrigatorio, async (req, res) => {
         if (destino === 'usuario') {
             const userDoc = await db.collection('usuarios').doc(uid).get();
             const userData = userDoc.data();
-            const tier = parseInt(userData.apoiador?.tier) || 0;
+            const tier = tierEfetivo(userData.apoiador);
             
             let totalAtual = 0;
             const hbsExistentes = userData.homebrews || {};
@@ -3359,6 +3521,118 @@ app.post('/api/transferir-homebrew', loginObrigatorio, async (req, res) => {
     } catch (error) {
         console.error("Erro ao transferir homebrew cruzada:", error);
         res.status(500).json({ erro: 'Erro interno ao transferir' });
+    }
+});
+
+app.post('/api/sortear_rt', async (req, res) => {
+    try {
+        const userId = typeof req.session?.user === 'string' ? req.session.user : (req.session?.user?.id || req.session?.userId);
+        if (!userId) {
+            console.log('🛑 ERRO: Usuário não autenticado tentou sortear.');
+            return res.status(401).json({ error: 'Não autenticado' });
+        }
+
+        console.log(`[RT Sorteio] Iniciando sorteio para o usuário: ${userId}`);
+
+        const userRef = db.collection('usuarios').doc(userId);
+        const userDoc = await userRef.get();
+        
+        if (!userDoc.exists) {
+            console.log('🛑 ERRO: Documento do usuário não encontrado.');
+            return res.status(404).json({ error: 'Usuário não encontrado' });
+        }
+
+        const data = userDoc.data() || {};
+        
+        const apoiador = data.apoiador || 0; 
+        const tier = typeof tierEfetivo === 'function' ? tierEfetivo(apoiador) : 0;
+
+        const rtDb = data.resquiciosTempestade || {};
+        const rtData = {
+            valorRT: rtDb.valorRT || 0,
+            hojeGanho: rtDb.hojeGanho || 0,
+            ultimaData: rtDb.ultimaData || ''
+        };
+
+        const dataBrasilia = new Date().toLocaleString("en-CA", { timeZone: "America/Sao_Paulo" }).split(',')[0];
+
+        if (rtData.ultimaData !== dataBrasilia) {
+            rtData.hojeGanho = 0;
+            rtData.ultimaData = dataBrasilia;
+        }
+
+        const limites = { 0: 50, 1: 60, 2: 70, 3: 80 };
+        const multiplicadores = { 0: 1.0, 1: 1.2, 2: 1.6, 3: 2.0 };
+        const limiteDiario = limites[tier] || 50;
+        const multiplicador = multiplicadores[tier] || 1.0;
+
+        console.log(`[RT Sorteio] Ganhos de hoje: ${rtData.hojeGanho}/${limiteDiario}`);
+
+        if (rtData.hojeGanho >= limiteDiario) {
+            console.log(`[RT Sorteio] 🛑 BARRADO: Limite diário atingido.`);
+            return res.status(200).json({ status: 'limite', message: 'Limite diário atingido.' });
+        }
+
+        const opcoes = [
+            {'pts': 1, 'peso': 10, 'chance': 80},
+            {'pts': 2, 'peso': 9, 'chance': 70},
+            {'pts': 3, 'peso': 8, 'chance': 60},
+            {'pts': 4, 'peso': 7, 'chance': 50},
+            {'pts': 5, 'peso': 6, 'chance': 40},
+            {'pts': 6, 'peso': 5, 'chance': 30},
+            {'pts': 7, 'peso': 4, 'chance': 20},
+            {'pts': 8, 'peso': 3, 'chance': 15},
+            {'pts': 9, 'peso': 2, 'chance': 10},
+            {'pts': 10, 'peso': 1, 'chance': 5}
+        ];
+
+        const totalPeso = opcoes.reduce((sum, op) => sum + op.peso, 0);
+        let rndPeso = Math.floor(Math.random() * totalPeso);
+        let opcaoEscolhida = opcoes[0];
+        let acumulado = 0;
+
+        for (let op of opcoes) {
+            acumulado += op.peso;
+            if (rndPeso < acumulado) {
+                opcaoEscolhida = op;
+                break;
+            }
+        }
+
+        console.log(`[RT Sorteio] 🎲 Opção em jogo: ${opcaoEscolhida.pts} RT (Chance: ${opcaoEscolhida.chance}%)`);
+
+        const tentativa = Math.floor(Math.random() * 100) + 1;
+        if (tentativa > opcaoEscolhida.chance) {
+            console.log(`[RT Sorteio] 💨 FALHOU: Sorteou ${tentativa}, precisava ser <= ${opcaoEscolhida.chance}.`);
+            return res.status(200).json({ status: 'falhou', message: 'Não ganhou dessa vez.' });
+        }
+
+        let ganhoFinal = Math.floor(opcaoEscolhida.pts * multiplicador);
+        if (ganhoFinal < 1) ganhoFinal = 1;
+
+        if (rtData.hojeGanho + ganhoFinal > limiteDiario) {
+            ganhoFinal = limiteDiario - rtData.hojeGanho;
+        }
+
+        console.log(`[RT Sorteio] ✅ SUCESSO: Ganhou +${ganhoFinal} RT (Multiplicador: ${multiplicador}x)`);
+
+        await userRef.set({
+            resquiciosTempestade: {
+                valorRT: (rtData.valorRT || 0) + ganhoFinal,
+                hojeGanho: rtData.hojeGanho + ganhoFinal,
+                ultimaData: dataBrasilia
+            }
+        }, { merge: true });
+
+        return res.status(200).json({
+            status: 'sucesso',
+            ganho: ganhoFinal,
+            novoTotal: (rtData.valorRT || 0) + ganhoFinal
+        });
+
+    } catch (error) {
+        console.error('🛑 ERRO GRAVE ao sortear RT:', error);
+        res.status(500).json({ error: 'Erro interno no sorteio.' });
     }
 });
 
