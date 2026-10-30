@@ -463,6 +463,21 @@ const itensRPG = {
     'descricao': 'A espada bastarda é uma arma adaptável. É muito grande para ser usada com uma só mão sem treinamento especial; por isso é uma arma exótica. Ela pode ser usada como uma arma marcial de duas mãos.'
   },
 
+  'Espada-Calibre': {
+    'tipo': 'Armas',
+    'espaco': 1.0,
+    'alcance': '-',
+    'categoria': 'Arma Exótica',
+    'dano': '1d8',
+    'empunhadura': 'Uma Mão',
+    'margemAmeaca': 19,
+    'multiplicador': 2,
+    'proposito': 'Corpo a Corpo',
+    'tipoDano': 'Corte',
+    'equipado': false,
+    'descricao': 'Uma blasfêmia para alguns, esta arma é uma espada de lâmina pesada acoplada a uma pistola. A espada-calibre é uma arma híbrida que pode ser usada em dois modos: como uma arma corpo a corpo adaptável (dano 1d8, crítico 19, corte) ou como uma arma de fogo (dano 2d6, crítico 19/x3, perfuração, alcance curto). Quando faz um ataque com a espada-calibre em modo corpo a corpo, você pode acionar seu mecanismo para disparar a bala; se acertar, causa +2d6 pontos de dano de perfuração. Para atacar com ela em modo arma de fogo, você deve também ter proficiência com armas de fogo, ou é considerado não proficiente com ela. Recarregar a espada-calibre é uma ação padrão.'
+  },
+
   'Espada Canora': {
     'tipo': 'Armas',
     'espaco': 1.0,
@@ -2113,6 +2128,17 @@ No segundo caso, ela funciona como a magia de mesmo nome. Nenhum teste de ataque
     'equipado': false,
     'especifico': true,
     'descricao': 'Esta couraça defensora gélida de gelo eterno é coberta por névoa gelada. Quando você usa a habilidade ativada do encanto gélido, recebe 20 PV (em vez de 10). Além disso, pode lançar Área Escorregadia (CD Sab) como uma ação de movimento — o efeito assume a forma de uma fina camada de gelo escorregadio. Caso já conheça essa magia, o custo para lançá-la diminui em –1 PM.'
+  },
+
+  'Armadura dos Espíritos': {
+    'tipo': 'Armaduras',
+    'espaco': 4.0,
+    'bonusDefesa': 13,
+    'categoria': 'Armadura Leve',
+    'penalidadeArmadura': -3,
+    'equipado': false,
+    'especifico': true,
+    'descricao': 'Composta de placas impossivelmente leves, essa meia armadura reforçada guardiã de mitral existe apenas na posse de valorosos heróis presenteados pelos celestiais. Ela conta como uma armadura leve para fins de aplicar sua Destreza na Defesa e para uso de habilidades que normalmente não podem ser usadas com armadura pesada (como Escaramuça e Evasão).'
   },
 
   'Baluarte Anão': {

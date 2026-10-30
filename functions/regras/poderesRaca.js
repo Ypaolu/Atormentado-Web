@@ -492,6 +492,170 @@ Se você aprender uma magia de glamour novamente, pode lançá-la como uma magia
     'descricao': 'Você pode gastar uma ação padrão e 1 PM para soprar um cone de 6m que causa 1d12 pontos de dano do tipo de sua Herança Dracônica (Ref CD Constituição reduz à metade). A cada quatro níveis após o 1°, você pode gastar +1 PM para aumentar o dano do sopro em +1d12.',
     'tag': 'Benção do Deus dos Dragões',
   },
-];
+
+  //Talentos do Bando
+  {
+    'nome': 'Amontoados',
+    'descricao': 'Vocês são considerados uma criatura Grande para efeitos de espaço ocupado e modificadores de manobras de combate. Além disso, podem se organizar em qualquer forma equivalente a quatro cubos de 1,5m, desde cada um tenha pelo menos um lado adjacente a outro. Efeitos que aumentem seu tamanho se acumulam com este poder, e permitem que vocês se organizem em mais cubos (9 cubos de 1,5m para Enorme e 9 cubos de 3m para Colossal). Vocês podem mudar de configuração sempre que fizerem uma ação de movimento para se deslocar.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Armadilha Terrível',
+    'descricao': 'Escolham uma magia de 1° círculo que tenha como alvo uma criatura ou que tenha um efeito em área e que cause dano ou um efeito negativo (como uma condição ou penalidade). Vocês possuem uma armadilha portátil que contém essa magia. Sua armadilha usa as mesmas regras de engenhocas, mas é acionada com Sobrevivência e tem Sabedoria como atributo-chave. Vocês podem escolher esta habilidade mais de uma vez para magias diferentes.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Diferentão',
+    'descricao': 'Escolham um poder de outra classe cujos requisitos vocês cumpram (como um poder de bardo da lista de Poderes de Bardo). Vocês recebem o poder escolhido; para efeitos de nível na classe desse poder, considere seu nível de personagem −4.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Ex-Familiar',
+    'descricao': 'Vocês recebem +2 PM e os benefícios de um tipo de familiar, escolhidos entre os familiares básicos de arcanista. Se não tiverem um atributo-chave para conjuração, para efeitos desta habilidade vocês usam Carisma.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'O Ousado',
+    'descricao': 'Uma vez por cena, vocês podem gastar 1 PM e uma ação de movimento para que um membro do bando se afaste e aja sozinho. Ele age a partir da sua próxima rodada, tem deslocamento 9m e pode gastar uma ação padrão para causar 2d4 pontos de dano de corte em uma criatura adjacente (a cada patamar além de iniciante, cada dado desse dano aumenta em um passo). Ele é Pequeno, tem as mesmas características do restante do bando, 1 PV, e retorna ao bando quando “morto” ou ao fim da cena. Usos criativos para o ousado ficam a critério do mestre.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Os do Fundo',
+    'descricao': 'Vocês conseguem formar o equivalente a um terceiro braço, que pode empunhar um objeto (mas não concede ações extras). Se usarem-no para empunhar uma arma leve, uma vez por rodada, quando usam a ação agredir para atacar com outra arma, podem gastar 1 PM para fazer um ataque corpo a corpo extra com essa arma. Pré-requisito: Organizadinhos.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Organizadinhos',
+    'descricao': 'Vocês podem usar Destreza para estabelecer seu limite de carga (em vez de Força) e podem se beneficiar de um item vestido adicional.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Pestes Oportunistas',
+    'descricao': 'Uma vez por rodada, quando causam dano em uma criatura que já sofreu dano nessa rodada, vocês causam +1d6 pontos de dano do mesmo tipo. A cada patamar além de iniciante, esse dano extra aumenta em um passo.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Somos Explosivos',
+    'descricao': 'Vocês podem gastar uma ação completa, 1 PM e uma quantidade de PV (limitado pelo seu nível) para arremessar um kobold explosivo em um ponto em alcance curto. Criaturas a até 3m desse ponto sofrem 1d6 pontos de dano de impacto por PV gasto (Ref CD Des reduz à metade). Sempre que rolar o valor máximo em um dos dados de dano, o dano aumenta em +1d6.',
+    'tag': 'Talento do Bando',
+  },
+  {
+    'nome': 'Tática de Enxame',
+    'descricao': 'Vocês podem gastar 2 PM para assumir uma forma de enxame com duração sustentada. Nessa forma, vocês podem ocupar o espaço de criaturas inimigas, tornam-se imunes a manobras de combate e sofrem apenas metade do dano de armas. Entretanto, não podem fazer nenhuma ação que exija coordenação e concentração (como usar a perícia Furtividade ou lançar magias). Criaturas dentro do espaço que vocês ocupam são consideradas em condição ruim para lançar magias. Pré-requisito: Amontoados.',
+    'tag': 'Talento do Bando',
+  },
+
+  //Heranças dos Deuses
+  {
+    'nome': 'Herança do Deus do Caos',
+    'descricao': 'Devido à presença do puro caos primordial do Deus do Caos em seu sangue, você recebe +1 em um atributo aleatório.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Natureza',
+    'descricao': 'Como parte do Grande Ciclo do Deus da Natureza, você recebe a habilidade Forma Selvagem para uma única forma, escolhida entre Ágil, Sorrateira e Veloz. Caso adquira essa habilidade novamente, o custo dessa forma diminui em –1 PM.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus dos Monstros',
+    'descricao': 'Pela ferocidade do Deus dos Monstros, você recebe a habilidade Forma Selvagem para uma única forma, escolhida entre Feroz e Resistente. Caso adquira essa habilidade novamente, o custo dessa forma diminui em –1 PM.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança da Morte',
+    'descricao': 'A mudança constante faz parte de sua alma. Você recebe +2 em duas perícias a sua escolha. A cada manhã, você pode trocar essas perícias.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus dos Dragões',
+    'descricao': 'Graças ao poder elemental dos dragões, você recebe +1 PM e redução de ácido, eletricidade, fogo, frio, luz e trevas 5.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança Táurica',
+    'descricao': 'Pelo espírito protetor, mas também opressor, você recebe +2 na Defesa e em testes de manobras de combate.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Magia',
+    'descricao': 'Você aprende e pode lançar uma magia arcana de 1° círculo a sua escolha (atributo-chave Inteligência ou Carisma, a sua escolha). Caso aprenda novamente essa magia, seu custo diminui em –1 PM.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança Élfica',
+    'descricao': 'Mesmo que o Reino Élfico tenha sofrido um destino terrível, a antiga soberania élfica ainda permeia seu sangue. Você recebe +2 em Misticismo e uma habilidade racial dos elfos entre Graça do Deus Élfico e Sangue Mágico.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Ambição',
+    'descricao': 'Sua alma tocada pelo Deus da Ambição está sempre preparada para problemas! Você recebe +2 em Iniciativa e Percepção, e sua capacidade de carga aumenta em 2 espaços.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Justiça',
+    'descricao': 'As forças da lei e ordem do Deus da Justiça afetam suas ações. Você recebe +2 em Intuição, em Investigação e em testes sem rolagens de dados (ao escolher 0, 10 ou 20).',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus dos Mares',
+    'descricao': 'Mesmo nas situações mais desesperadoras, seu espírito se mantém plácido e imperturbável como o próprio Deus dos Mares. Escolha três perícias. Com elas, você pode gastar 1 PM para escolher 10 em qualquer situação, exceto testes de ataque.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Ressurreição',
+    'descricao': 'Em algum lugar dentro de você, sempre existe uma segunda chance. Quando faz um teste de resistência ou um teste de atributo para remover uma condição, você pode gastar 2 PM para rolá-lo novamente.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Trapaça',
+    'descricao': 'Escolha duas perícias entre Acrobacia, Enganação, Furtividade, Jogatina e Ladinagem. Quando faz um teste da perícia escolhida, você pode gastar 2 PM para receber +5 nesse teste.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Paz',
+    'descricao': 'Pela proteção do Deus da Paz, você recebe +2 na Defesa e em testes de resistência contra oponentes aos quais não tenha causado dano, perda de PV ou condições (exceto enfeitiçado, fascinado e pasmo) nessa cena.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança Criativa',
+    'descricao': 'Você carrega a força de criatividade. Quando faz um teste de Ofício, pode gastar 1 PM para ser treinado na perícia em questão ou para rolar dois dados e usar o melhor resultado.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus do Sol',
+    'descricao': 'Pelo poder do Deus do Sol, durante o dia você recebe +1 em todos os testes de perícia. Se estiver diretamente sob a luz do sol, esse bônus aumenta para +2.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus das Trevas',
+    'descricao': 'Pelo poder do Deus das Trevas, durante a noite você recebe +1 em todos os testes de perícia. Se estiver num local sem nenhuma iluminação artificial (como tochas ou magia), esse bônus aumenta para +2.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus Samurai',
+    'descricao': 'Os honrados espíritos ancestrais do Deus Samurai abençoam sua perseverança. Você recebe +2 em Nobreza, Vontade e em testes de perícia estendidos (incluindo contra perigos complexos).',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus do Conhecimento',
+    'descricao': 'Você recebe +2 em Intuição e Vontade, e pode fazer testes dessas perícias contra ilusões automaticamente, sem precisar interagir com elas.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Traição',
+    'descricao': 'Ser escorregadio como o Deus da Traição faz parte de sua natureza, mesmo que você não goste disso. Você recebe +2 em Enganação e em testes para evitar manobras de combate e efeitos de movimento.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Vida',
+    'descricao': 'A força da vida corre intensa em seu sangue. Você recebe +5 PV por patamar e sua recuperação de pontos de vida com descanso aumenta em uma categoria.',
+    'tag': 'Herança dos Deuses',
+  },
+  {
+    'nome': 'Herança do Deus da Guerra',
+    'descricao': 'Você possui um conhecimento intuitivo para armas. Você recebe +1 em testes de ataque com armas e proficiência com armas marciais ou com duas armas exóticas.',
+    'tag': 'Herança dos Deuses',
+  }
+]
 
 module.exports = poderesRacasRPG;

@@ -60,7 +60,7 @@
                 <% } %>
 
                 <button class="p-config-btn" onclick="copiarLinkPersonagem()">
-                    <i class="fa-solid fa-share-from-square" title="Copiar Personagem"></i>
+                    <i class="fa-solid fa-share-from-square" title="Compartilhar Personagem"></i>
                 </button>
                 
                 <button class="p-config-btn" id="btn-historico-rolagens" onclick="toggleHistoricoPopup()">
@@ -486,14 +486,13 @@
                 </div>
 
                 <div class="info-box-bottom">
-                    <input type="number" 
-                        name="pontosExp" 
-                        id="in-exp" 
-                        value="<%= personagem.pontosExp || '0' %>" 
-                        class="input-box-border" 
-                        style="width: 140px;" 
-                        <%= !podeEditar ? 'readonly' : '' %>
-                        onchange="salvarCampoGenerico('pontosExp', parseInt(this.value) || 0)">
+                    <input type="text"
+                        id="in-exp"
+                        value="<%= personagem.pontosExp || 0 %>"
+                        class="input-box-border"
+                        style="width: 140px; text-align: center; cursor: <%= podeEditar ? 'pointer' : 'default' %>;"
+                        readonly
+                        <% if (podeEditar) { %>onclick="abrirModalXp()"<% } %>>
                     <label>PONTOS EXPERIÊNCIA</label>
                 </div>
 
@@ -747,7 +746,7 @@
                             let modoAtaque = atk.modoAtaque || 'Normal';
 
                             let pericia = atk.periciaDiferente;
-                            if (!pericia) {
+                            if (!pericia || String(pericia).toUpperCase() === 'PADRÃO') {
                                 pericia = (proposito === 'Corpo a Corpo') ? 'Luta' : 'Pontaria';
                             }
 
@@ -1133,7 +1132,7 @@
                             itensDaCategoria.forEach(item => {
                                 if(item && item.nome) {
                                     todosItens.push(item);
-                                    dictItens[item.nome] = item;
+                                    dictItens[item.id || item.nome] = item;
                                 }
                             });
                         } 
@@ -1287,8 +1286,9 @@
                                     
                                     <% if (['Armas', 'armas', 'Armaduras', 'armaduras', 'Escudos', 'escudos'].includes(tipoPrincipal)) { %>
                                         <div class="equip-checkbox-wrapper" onclick="event.stopPropagation();" style="flex-shrink: 0;" title="Equipar">
-                                            <input type="checkbox" <%= infoItem.equipado ? 'checked' : '' %> 
-                                                onchange="alternarEquipamento(this, '<%= nome.replace(/'/g, "\\'") %>')" 
+                                            <input type="checkbox"
+                                                <%= (infoItem.equipado === true || String(infoItem.equipado).toLowerCase() === 'true') ? 'checked' : '' %>
+                                                onchange="alternarEquipamento(this, '<%= infoItem.id || nome.replace(/'/g, "\\'") %>')"
                                                 <%= !podeEditar ? 'disabled' : '' %>
                                                 style="transform: scale(1.5); cursor: <%= podeEditar ? 'pointer' : 'default' %>; accent-color: #890000; margin: 0 10px;">
                                         </div>
@@ -1378,9 +1378,10 @@
             <div id="aba-parceiros" class="tab-content-dir" style="display: none;">
                 <% 
                     let parceirosObj = personagem.parceiros || {};
-                    let listaParceiros = Array.isArray(parceirosObj) ? parceirosObj : Object.values(parceirosObj);
+                    let listaParceiros = Array.isArray(parceirosObj)
+                        ? parceirosObj
+                        : Object.entries(parceirosObj).map(([chave, p]) => ({ ...p, id: chave }));
 
-                    // Ordena: Melhor amigo primeiro, depois alfabético
                     listaParceiros.sort((a, b) => {
                         if (a.melhorAmigo && !b.melhorAmigo) return -1;
                         if (!a.melhorAmigo && b.melhorAmigo) return 1;
@@ -1413,7 +1414,7 @@
                                 : (parceiro.tipo === 'Montaria' ? parceiro.montaria 
                                 : (parceiro.tipo === 'Capanga' ? parceiro.capanga : parceiro.tipo));
                             let nivel = parceiro.nivel || 'Iniciante';
-                            let stringParceiro = encodeURIComponent(JSON.stringify(parceiro));
+                            let stringParceiro = encodeURIComponent(JSON.stringify(parceiro)).replace(/'/g, '%27');
                             
                             let pAtual = parseInt(parceiro.pvAtual) || 0;
                             let pMax = parseInt(parceiro.pv) || parseInt(parceiro.pvMax) || 1;
@@ -1449,7 +1450,7 @@
                                             <% ['força', 'destreza', 'constituição', 'inteligência', 'sabedoria', 'carisma'].forEach(attr => { 
                                                 let valor = parceiro.atributos ? (parceiro.atributos[attr] || 0) : 0;
                                             %>
-                                                <div style="text-align: center; cursor: pointer;" onclick="rolarAtributoParceiro('<%= nome %>', '<%= attr %>', <%= valor %>)">
+                                                <div style="text-align: center; cursor: pointer;" onclick="rolarAtributoParceiro('<%= nome.replace(/'/g, "\\'") %>', '<%= attr %>', <%= valor %>)">
                                                     <div style="font-size: 0.65rem; color: #aaa; text-transform: uppercase; font-weight: bold; margin-bottom: 3px;"><%= attr.substring(0,3) %></div>
                                                     <div style="background: rgba(0,0,0,0.3); border: 1px solid #890000; border-radius: 6px; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; color: #fff;">
                                                         <%= valor >= 0 ? '+' + valor : valor %>
@@ -1775,9 +1776,10 @@
     window.podeEditar = <%= podeEditar %>;
     window.visibilidadeAtual = '<%= personagem.visibilidade || 'privado' %>';
     window.permissaoEdicaoAtual = '<%= personagem.permissaoEdicao || 'somente_eu' %>';
-    window.persoIdGlobal = '<%= personagem.id %>';
+    window.persoIdGlobal = '<%= personagem.id_doc %>';
 
     window.parceirosData = <%- JSON.stringify(personagem.parceiros || {}) %>;
+    window.multiclassesData = <%- JSON.stringify(personagem.multiclasses || []) %>;
 
     window.melhoriasDisponiveis = <%- JSON.stringify(melhoriasDisponiveis) %>;
     window.encantamentosDisponiveis = <%- JSON.stringify(encantamentosDisponiveis) %>;

@@ -1,0 +1,16 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.ypaolu.atormentado",
+      "sha256_cert_fingerprints": [
+        "83:B3:94:6A:30:8A:9C:1A:0F:FD:CA:B0:24:17:79:29:9E:F0:2E:E4:20:41:C8:FE:DB:58:46:8C:11:BE:66:37",
+        "25:57:53:B9:D7:DF:7D:01:B8:36:40:74:36:C6:70:20:8B:7B:96:AA:B4:A8:62:B3:07:F5:09:DC:86:A7:2B:01"
+      ]
+    }
+  }
+]

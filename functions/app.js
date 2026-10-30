@@ -632,11 +632,13 @@ app.get('/', async (req, res) => {
             posicao: "1°" 
         },
         */
+       
         {
-            titulo: "Aniversário do Atormentado 🎉🎆",
-            descricao: "Comemore o aniversário do nosso tão amado projeto! Resgate uma moldura especial e aproveite o Atormentado!",
+            titulo: "Halloween 2026 👻🎃",
+            descricao: "Comemore o halloween desse ano com uma moldura especial!",
             resgate: true
         }
+        
     ];
 
     let destaques = [];
@@ -683,7 +685,7 @@ app.get('/', async (req, res) => {
 app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
     try {
         const uid = req.session.user;
-        const insignia = 'aniversario1';
+        const insignia = 'halloween26';
 
         const userRef = db.collection('usuarios').doc(uid);
         const doc = await userRef.get();
@@ -697,20 +699,11 @@ app.post('/api/resgatar-insignia', loginObrigatorio, async (req, res) => {
             return res.json({ status: 'info', mensagem: 'Você já resgatou esta moldura!' });
         }
 
-        let recompensaRT = 500;
-
-        if (insignias.includes('apoiador')) {
-            recompensaRT = 2000;
-        } else if (insignias.includes('betaTester')) {
-            recompensaRT = 1000;
-        }
-
         await userRef.update({
             insignias: FieldValue.arrayUnion(insignia),
-            'resquiciosTempestade.valorRT': FieldValue.increment(recompensaRT)
         });
 
-        return res.json({ status: 'sucesso', mensagem: 'Moldura de aniversário adicionada ao seu Perfil! E recebeu a recompensa de ' + recompensaRT + ' RT' });
+        return res.json({ status: 'sucesso', mensagem: 'Moldura de halloween adicionada ao seu Perfil!' });
 
     } catch (error) {
         console.error('Erro ao resgatar insignia:', error);
@@ -2175,13 +2168,15 @@ app.post('/api/personagem/:id/duplicar', loginObrigatorio, async (req, res) => {
 
         const novoPersonagem = {
             ...dados,
+            id: undefined,
             usuario: uid,
             nome: isCriador ? `${dados.nome || 'Personagem'} (Cópia)` : `${dados.nome || 'Personagem'}`,
             campanha: "",
-            criadoEm: FieldValue.serverTimestamp()
         };
 
         const docCriado = await db.collection('personagens').add(novoPersonagem);
+
+        await docCriado.update({ id: docCriado.id });
 
         return res.json({ 
             success: true, 
@@ -2235,8 +2230,6 @@ app.post('/api/personagem/:id/limpar-historico', loginObrigatorio, async (req, r
 app.post('/api/personagem/:id/equipar-item', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
-        const { nomeItem, equipado } = req.body;
-
         const uid = req.session.user;
 
         const temPermissao = await verificarPermissaoEdicao(persoId, uid);
@@ -2253,27 +2246,15 @@ app.post('/api/personagem/:id/equipar-item', loginObrigatorio, async (req, res) 
         let inventarioItens = personagem.inventario?.itens || {};
         let atualizado = false;
 
+        const { idItem, nomeItem, equipado } = req.body;
+        const bate = (it) => idItem ? it.id === idItem : it.nome === nomeItem;
+
         for (let categoria in inventarioItens) {
+            if (categoria === 'ataquesExtras') continue;
             let itens = inventarioItens[categoria];
-            
-            if (Array.isArray(itens)) {
-                for (let i = 0; i < itens.length; i++) {
-                    if (itens[i].nome === nomeItem) {
-                        itens[i].equipado = equipado;
-                        atualizado = true;
-                        break;
-                    }
-                }
-            } else if (typeof itens === 'object' && itens !== null) {
-                for (let key in itens) {
-                    if (itens[key].nome === nomeItem) {
-                        itens[key].equipado = equipado;
-                        atualizado = true;
-                        break;
-                    }
-                }
-            }
-            if (atualizado) break;
+            const lista = Array.isArray(itens) ? itens : Object.values(itens || {});
+            const alvo = lista.find(bate);
+            if (alvo) { alvo.equipado = equipado; atualizado = true; break; }
         }
 
         if (atualizado) {

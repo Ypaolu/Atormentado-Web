@@ -365,7 +365,7 @@ const melhoriasDisponiveis = [
     tiposPermitidos: ["Armaduras", "Escudos"],
     automa: [
 { campo: "bonusDefesa", operacao: "soma", valor: 1 },
-{ campo: "penalidadeArmadura", operacao: "soma", valor: 1 }
+{ campo: "penalidadeArmadura", operacao: "soma", valor: -1 }
 ]
   },
 {

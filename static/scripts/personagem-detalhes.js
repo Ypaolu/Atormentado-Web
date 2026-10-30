@@ -514,6 +514,7 @@ async function rolarTestePericia(nomePericia, totalEstatico) {
     });
 
     await registrarRolagemHistorico(`Teste de ${nomePericia}`, `${d20} ${sinal} ${totalReal} = ${resultado}`);
+    await sortearRT();
 }
 
 function abrirInfoCondicao(nome, descricao) {
@@ -775,6 +776,10 @@ function salvarNovaOrdem(atualizacoes) {
 
 window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, danoBase, danoSecundario, atributoRef, margemAmeacaStr, multiplicadorStr, modoAtaque) {
     
+    if (!pericia || String(pericia).toUpperCase() === 'PADRÃO') {
+        pericia = 'Luta';
+    }
+
     let safePericiaId = 'total-' + pericia.replace(/[\*\+]/g, '').toUpperCase();
     let elPericia = document.getElementById(safePericiaId);
     let bonusPericia = elPericia ? parseInt(elPericia.innerText) || 0 : 0;
@@ -909,6 +914,7 @@ window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, da
 
     let sufixo = modoAtaque === 'Apenas Teste' ? ' (Teste)' : modoAtaque === 'Apenas Dano' ? ' (Dano)' : '';
     await registrarRolagemHistorico(`${nomeAtaque}${sufixo}`, stringHistorico);
+    await sortearRT();
 };
 
 function filtrarAtaques() {
@@ -1125,6 +1131,7 @@ window.rolarDanoMagia = async function(nomeMagia, expressaoDano) {
     const detalhes = `Dano: ${resultDano.total} <br> <small>${resultDano.texto.replace(/<[^>]*>/g, '')}</small>`;
     
     await registrarRolagemHistorico(`${nomeMagia}`, detalhes);
+    await sortearRT();
 };
 
 function criarMagia() {
@@ -1610,6 +1617,7 @@ async function rolarDadoCustom(idPassado, nomePassado, nomeRolagem) {
     const persoNome = document.getElementById('hidden-perso-nome')?.value || nomePassado;
 
     await registrarRolagemHistorico(nomeRolagem, `${expressao}: ${resultado.textoFinal}`);
+    await sortearRT();
 }
 
 function criarHabilidade() {
@@ -2770,47 +2778,54 @@ async function registrarRolagemHistorico(nomeRolagem, detalhes) {
     await Promise.all(requests);
 }
 
-window.alternarEquipamento = async function(checkboxEl, nome) {
+window.alternarEquipamento = async function(checkboxEl, chave) {
     const isEquipado = checkboxEl.checked;
-    const item = window.inventarioData[nome];
-    
+    const item = window.inventarioData[chave];
+
     if (!item) return;
 
     item.equipado = isEquipado;
-    
+
     atualizarDefesaLocal();
-    
+
     const cardEl = checkboxEl.closest('.item-card');
-    if(cardEl) {
+    if (cardEl) {
         cardEl.style.transition = "background 0.3s";
-        cardEl.style.backgroundColor = isEquipado ? "#332222" : "#222"; 
+        cardEl.style.backgroundColor = isEquipado ? "#332222" : "#222";
     }
 
     const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
 
-    fetch(`/api/personagem/${persoId}/equipar-item`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nomeItem: nome, equipado: isEquipado })
-    })
-    .then(async () => {
+    try {
+        const res = await fetch(`/api/personagem/${persoId}/equipar-item`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                idItem: item.id,
+                nomeItem: item.nome,
+                equipado: isEquipado
+            })
+        });
+
+        if (!res.ok) throw new Error(`Falha ao equipar (${res.status})`);
+
         const tipoItem = (item.tipo || item.categoria || '').toLowerCase();
         if (['armas', 'arma', 'escudos', 'escudo'].includes(tipoItem)) {
             await recarregarAbaDinamicamente('aba-ataques');
         }
-    })
-    .catch(err => {
+    } catch (err) {
         console.error("Erro ao equipar item:", err);
         checkboxEl.checked = !isEquipado;
         item.equipado = !isEquipado;
         atualizarDefesaLocal();
+        if (cardEl) cardEl.style.backgroundColor = !isEquipado ? "#332222" : "#222";
         Swal.fire({
             title: 'Ops!',
             text: 'Falha ao salvar no servidor. Verifique sua conexão.',
             icon: 'error',
             background: '#111', color: '#fff'
         });
-    });
+    }
 };
 
 function atualizarDefesaLocal() {
@@ -3459,6 +3474,7 @@ async function rolarAtributoParceiro(nomeParceiro, atributo, valor) {
     });
     
     await registrarRolagemHistorico(`Teste de ${atributo.toUpperCase()} (${nomeParceiro})`, `${d20} ${sinal} ${Math.abs(valor)} = ${total}`);
+    await sortearRT();
 }
 
 async function rolarPericiaParceiro(nomeParceiro, nomePericia, totalPericia) {
@@ -3477,6 +3493,7 @@ async function rolarPericiaParceiro(nomeParceiro, nomePericia, totalPericia) {
     });
     
     await registrarRolagemHistorico(`Teste de ${nomePericia} (${nomeParceiro})`, `${d20} ${sinal} ${Math.abs(totalPericia)} = ${resultado}`);
+    await sortearRT();
 }
 
 async function rolarAtaqueParceiro(parceiroJSON, nomeAtaque) {
@@ -3542,6 +3559,7 @@ async function rolarAtaqueParceiro(parceiroJSON, nomeAtaque) {
     });
 
     await registrarRolagemHistorico(`${nomeAtaque} (${p.nome})`, `Teste: ${d20} = ${resultadoAtaque} | Dano: ${danoFinal}`);
+    await sortearRT();
 }
 
 window.salvarVidaParceiroDireto = async function(parceiroString, campo, novoValor, elementoOrigem) {
@@ -3858,6 +3876,21 @@ window.validarPericiasAmigo = function(chk) {
 
 let quillParceiro;
 
+function obterNivelEfetivoAmigo(tipoCalculo) {
+    const nivelPersonagem = parseInt(document.getElementById('texto-nivel-estatico')?.innerText) || 1;
+    if (tipoCalculo === 'Nível do Personagem') return nivelPersonagem;
+
+    const nivelClassePrincipal = parseInt(document.getElementById('input-nivel')?.value) || 1;
+    const classe = (document.getElementById('hidden-classe-nome')?.value || '').trim().toLowerCase();
+    if (classe === 'treinador') return nivelClassePrincipal;
+
+    const multis = Array.isArray(window.multiclassesData) ? window.multiclassesData : [];
+    const treinador = multis.find(m => (m.classe || '').toString().trim().toLowerCase() === 'treinador');
+    if (treinador) return parseInt(treinador.nivel) || 1;
+
+    return nivelClassePrincipal;
+}
+
 function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
     let p = parceiroJSON ? JSON.parse(decodeURIComponent(parceiroJSON)) : { tipo: 'Adepto', nivel: 'Iniciante' };
     let isEditando = !!idAtual;
@@ -3949,8 +3982,9 @@ function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
                         <select id="amigo-tipo-nivel-edicao" style="${inputStyle}">${optionsTipoNivel}</select>
                     </div>
                     <div>
-                        <label style="${labelStyle}">Nível Efetivo</label>
-                        <input type="number" id="amigo-nivel-num" style="${inputStyle}" value="${p.nivelSalvo || 1}">
+                        <label style="${labelStyle}">Bônus na Defesa</label>
+                        <input type="number" id="amigo-bonus-def" style="${inputStyle}" value="${p.bonusDefesa || 0}">
+                        <small id="amigo-def-preview" style="color: #aaa;"></small>
                     </div>
                     <div style="flex: 1;">
                         <label style="${labelStyle}">Deslocamento</label>
@@ -4001,24 +4035,19 @@ function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
                 quillParceiro.root.innerHTML = p.descricao || '';
 
                 if (p.melhorAmigo) {
-                    const amigoFor = document.getElementById('amigo-for');
-                    const amigoDes = document.getElementById('amigo-des');
-                    const amigoCon = document.getElementById('amigo-con');
-                    const amigoNivelNum = document.getElementById('amigo-nivel-num');
+                    const atualizarDefPreview = () => {
+                        const nEfetivo = obterNivelEfetivoAmigo(document.getElementById('amigo-tipo-nivel-edicao').value);
+                        const d = parseInt(document.getElementById('amigo-des').value) || 0;
+                        const bonus = parseInt(document.getElementById('amigo-bonus-def').value) || 0;
+                        const car = parseInt(document.getElementById('span-attr-carisma')?.innerText) || 0;
+                        document.getElementById('amigo-def-preview').innerText =
+                            `Defesa: ${10 + d + car + Math.floor(nEfetivo / 2) + bonus}`;
+                    };
 
-                    function calcularHpDef() {
-                        let nEfetivo = parseInt(amigoNivelNum.value) || 1;
-                        let c = parseInt(amigoCon.value) || 0;
-                        let d = parseInt(amigoDes.value) || 0;
-                        let carDonoEl = document.getElementById('span-attr-carisma');
-                        let carismaPersonagem = carDonoEl ? (parseInt(carDonoEl.innerText) || 0) : 0;
-
-                        amigoPv.value = (16 + c) + ((4 + c) * (nEfetivo - 1));
-                        amigoDef.value = 10 + d + carismaPersonagem + Math.floor(nEfetivo / 2);
-                    }
-
-                    document.querySelectorAll('.amigo-attr').forEach(el => el.addEventListener('input', calcularHpDef));
-                    amigoNivelNum.addEventListener('input', calcularHpDef);
+                    ['amigo-des', 'amigo-bonus-def'].forEach(id =>
+                        document.getElementById(id).addEventListener('input', atualizarDefPreview));
+                    document.getElementById('amigo-tipo-nivel-edicao').addEventListener('change', atualizarDefPreview);
+                    atualizarDefPreview();
                 }
             } else {
                 const tipoSelect = document.getElementById('parc-tipo');
@@ -4130,22 +4159,30 @@ function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
                 }
 
                 let tipoCalculoNivel = isEditando ? document.getElementById('amigo-tipo-nivel-edicao').value : document.getElementById('amigo-tipo-nivel-criacao').value;
-                let nEfetivo = 1;
-                
-                if (isEditando) {
-                    nEfetivo = parseInt(document.getElementById('amigo-nivel-num').value) || 1;
-                } else {
-                    nEfetivo = parseInt(document.getElementById('texto-nivel-estatico')?.innerText) || 1;
-                }
+                let nEfetivo = obterNivelEfetivoAmigo(tipoCalculoNivel);
 
-                let elPv = document.getElementById('amigo-pv');
-                let novoPvMax = (isEditando && elPv) ? (parseInt(elPv.value) || 16) : (16 + attrs.constituição + ((4 + attrs.constituição) * (nEfetivo - 1)));
-                let pvAtualSalvar = novoPvMax;
+                const pvBase = (con, n) => (16 + con) + ((4 + con) * (n - 1));
+                let novoPvMax, pvAtualSalvar;
+
+                if (isEditando) {
+                    const conAntiga = p.atributos?.constituição ?? 1;
+                    const nAntigo = p.nivelSalvo || 1;
+                    const baseAntiga = pvBase(conAntiga, nAntigo);
+                    const bonusManualPv = (p.pvMax ?? baseAntiga) - baseAntiga;
+
+                    novoPvMax = pvBase(attrs.constituição, nEfetivo) + bonusManualPv;
+                    const dano = Math.max(0, (p.pvMax ?? novoPvMax) - (p.pvAtual ?? p.pvMax ?? novoPvMax));
+                    pvAtualSalvar = Math.max(0, novoPvMax - dano);
+                } else {
+                    novoPvMax = pvBase(attrs.constituição, nEfetivo);
+                    pvAtualSalvar = novoPvMax;
+                }
 
                 let carDonoEl = document.getElementById('span-attr-carisma');
                 let carismaPersonagem = carDonoEl ? (parseInt(carDonoEl.innerText) || 0) : 0;
 
-                let defCalc = 10 + attrs.destreza + carismaPersonagem + Math.floor(nEfetivo / 2);
+                let bonusDef = isEditando ? (parseInt(document.getElementById('amigo-bonus-def').value) || 0) : 0;
+                let defCalc = 10 + attrs.destreza + carismaPersonagem + Math.floor(nEfetivo / 2) + bonusDef;
 
                 let tamanho = isEditando ? document.getElementById('amigo-tamanho-edicao').value : document.getElementById('amigo-tamanho-criacao').value;
 
@@ -4153,9 +4190,11 @@ function abrirModalParceiro(idAtual = null, parceiroJSON = null) {
                     tipoCalculoNivel: tipoCalculoNivel,
                     tipoAmigo: tipoAmigoSel,
                     tamanho: tamanho,
-                    defesa: defCalc,
+                    defesa: String(defCalc),
+                    bonusDefesa: bonusDef,
                     pvMax: novoPvMax,
                     pvAtual: pvAtualSalvar,
+                    pvTemp: p.pvTemp || 0,
                     nivelSalvo: nEfetivo,
                     carismaPersonagem: carismaPersonagem,
                     atributos: attrs,
@@ -4779,6 +4818,38 @@ function obterPoderesGeraisLivro(tag) {
     return normalizarListaLivro(window.poderesRPG).filter(p => (p.tag || '') === tag);
 }
 
+function tagCombina(tagItem, alvo) {
+    if (Array.isArray(tagItem)) return tagItem.includes(alvo);
+    if (typeof tagItem === 'string') return tagItem === alvo;
+    return false;
+}
+
+function resolverTagHabilidade(item) {
+    const st = window._livroHabState;
+
+    if (st.aba === 'Poderes') {
+        if (st.tag === 'Raça') return st.raca;
+        if (st.tag === 'Concedidos') return st.divindade;
+        if (st.tag === 'Complicações') {
+            if (st.complicacao === 'Classes') {
+                const t = Array.isArray(item.tag) ? item.tag.join(', ') : (item.tag || '');
+                return `Complicação ${t}`.trim();
+            }
+            return st.complicacao;
+        }
+    }
+
+    const tagRaw = item.tag;
+    const fallback = st.aba === 'Classes' ? st.classe : st.tag;
+
+    if (Array.isArray(tagRaw)) {
+        if (tagRaw.includes(st.classe)) return st.classe;
+        return tagRaw.length ? String(tagRaw[0]) : fallback;
+    }
+    if (!tagRaw) return fallback;
+    return String(tagRaw);
+}
+
 function obterListaPoderesLivroHab() {
     const st = window._livroHabState;
     if (st.tag === 'Raça') {
@@ -4786,6 +4857,8 @@ function obterListaPoderesLivroHab() {
         let usandoSubtipo = false;
         if (st.raca === 'Duende' && st.tipoDuende === 'Presentes Duende') { racaAlvo = 'Presentes Duende'; usandoSubtipo = true; }
         else if (st.raca === 'Kallyanach' && st.tipoKally === 'Benção do Deus dos Dragões') { racaAlvo = 'Benção do Deus dos Dragões'; usandoSubtipo = true; }
+        else if (st.raca === 'Suraggel' && st.tipoSuraggel === 'Herança dos Deuses') { racaAlvo = 'Herança dos Deuses'; usandoSubtipo = true; }
+        else if (st.raca === 'Kobolds' && st.tipoKobolds === 'Talento do Bando') { racaAlvo = 'Talento do Bando'; usandoSubtipo = true; }
         return obterPoderesRacaLivro(racaAlvo, usandoSubtipo);
     }
     if (st.tag === 'Concedidos') return obterPoderesDivindadeLivro(st.divindade);
@@ -4810,28 +4883,27 @@ function obterListaClassesLivroHab() {
     }
 
     const habClasseLista = normalizarListaLivro(window.habilidadesClassesRPG)
-        .filter(h => (h.tag || '') === tagAlvo)
+        .filter(h => tagCombina(h.tag, tagAlvo))
         .map(h => ({ ...h, nome: (h.nome || '').includes('|') ? h.nome.split('|')[0].trim() : h.nome }));
 
-    const todasHabilidades = [...iniciais, ...habClasseLista].sort((a, b) => (parseInt(a.nvl) || 0) - (parseInt(b.nvl) || 0));
+    const todasHabilidades = [...iniciais, ...habClasseLista]
+        .sort((a, b) => (parseInt(a.nvl) || 0) - (parseInt(b.nvl) || 0));
 
     const poderesClasseLista = normalizarListaLivro(window.poderesClassesRPG)
-        .filter(p => (p.tag || '') === tagAlvo || (tagAlvo !== 'Truques' && p.nome === 'Aumento de Atributo'));
+        .filter(p => tagCombina(p.tag, tagAlvo) || (tagAlvo !== 'Truques' && p.nome === 'Aumento de Atributo'));
 
     return { habilidades: todasHabilidades, poderes: poderesClasseLista };
 }
 
 function opcoesClassesLivroHab() {
-    const classesRPGObj = window.classesRPG || {};
-    const lista = Object.keys(classesRPGObj)
-        .filter(c => c !== 'Truques'.includes(c));
-    
-    return lista;
+    return Object.keys(window.classesRPG || {}).filter(c => c !== 'Truques');
 }
 
 function opcoesRacasLivroHab() {
-    return Object.keys(window.racasRPG || {}).filter(r => r !== 'Presentes Duende' && r !== 'Benção do Deus dos Dragões');
+    const subtipos = ['Presentes Duende', 'Benção do Deus dos Dragões', 'Herança dos Deuses', 'Talento do Bando'];
+    return Object.keys(window.racasRPG || {}).filter(r => !subtipos.includes(r));
 }
+
 function opcoesDivindadesLivroHab() {
     return Object.keys(window.deusesRPG || {});
 }
@@ -4888,6 +4960,20 @@ function renderizarControlesLivroHab() {
                     </select>
                 `;
             }
+            if (st.raca === 'Suraggel') {
+                html += `
+                    <select style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.tipoSuraggel=this.value; renderizarListaLivroHab();">
+                        <option value="Poderes de Suraggel" ${st.tipoSuraggel === 'Poderes de Suraggel' ? 'selected' : ''}>Poderes de Suraggel</option>
+                        <option value="Herança dos Deuses" ${st.tipoSuraggel === 'Herança dos Deuses' ? 'selected' : ''}>Herança dos Deuses</option>
+                    </select>`;
+            }
+            if (st.raca === 'Kobolds') {
+                html += `
+                    <select style="${swalInputDarkStyle}; margin-top:8px;" onchange="window._livroHabState.tipoKobolds=this.value; renderizarListaLivroHab();">
+                        <option value="Poderes de Kobolds" ${st.tipoKobolds === 'Poderes de Kobolds' ? 'selected' : ''}>Poderes de Kobolds</option>
+                        <option value="Talento do Bando" ${st.tipoKobolds === 'Talento do Bando' ? 'selected' : ''}>Talento do Bando</option>
+                    </select>`;
+            }
         }
      } else {
         html += `
@@ -4924,6 +5010,8 @@ window.mudarRacaLivroHab = function(raca) {
     window._livroHabState.raca = raca;
     window._livroHabState.tipoDuende = 'Poderes de Duende';
     window._livroHabState.tipoKally = 'Poderes de Kallyanach';
+    window._livroHabState.tipoSuraggel = 'Poderes de Suraggel';
+    window._livroHabState.tipoKobolds = 'Poderes de Kobolds';
     document.getElementById('filtros-livrohab').innerHTML = renderizarControlesLivroHab();
     renderizarListaLivroHab();
 };
@@ -4971,7 +5059,8 @@ window.renderizarListaLivroHab = function() {
         const itens = obterListaPoderesLivroHab().map((p, idx) => ({
             ...p,
             tipo: 'Habilidade',
-            id_doc: `livro-hab-poder-${idx}-${p.nome}`
+            id_doc: `livro-hab-poder-${idx}-${p.nome}`,
+            tag: resolverTagHabilidade(p)
         }));
         window.livroOficialGlobais = itens;
         container.innerHTML = itens.length
@@ -4979,8 +5068,12 @@ window.renderizarListaLivroHab = function() {
             : '<p style="text-align:center; color:#888; font-style:italic;">Nenhuma habilidade encontrada com esse filtro.</p>';
     } else {
         const { habilidades, poderes } = obterListaClassesLivroHab();
-        const habsComTipo = habilidades.map((h, idx) => ({ ...h, tipo: 'Habilidade', id_doc: `livro-hab-classehab-${idx}-${h.nome}` }));
-        const poderesComTipo = poderes.map((p, idx) => ({ ...p, tipo: 'Habilidade', id_doc: `livro-hab-classepoder-${idx}-${p.nome}` }));
+        const habsComTipo = habilidades.map((h, idx) => ({
+            ...h, tipo: 'Habilidade', id_doc: `livro-hab-classehab-${idx}-${h.nome}`, tag: resolverTagHabilidade(h)
+        }));
+        const poderesComTipo = poderes.map((p, idx) => ({
+            ...p, tipo: 'Habilidade', id_doc: `livro-hab-classepoder-${idx}-${p.nome}`, tag: resolverTagHabilidade(p)
+        }));
         window.livroOficialGlobais = [...habsComTipo, ...poderesComTipo];
 
         let html = '';
@@ -5004,6 +5097,8 @@ window.abrirModalLivroHabilidades = function() {
         raca: null,
         tipoDuende: 'Poderes de Duende',
         tipoKally: 'Poderes de Kallyanach',
+        tipoSuraggel: 'Poderes de Suraggel',
+        tipoKobolds: 'Poderes de Kobolds',
         complicacao: 'Comportamental',
         classe: null,
         tipoTreinador: 'Poder de Treinador'
@@ -5202,6 +5297,16 @@ function obterListaItensLivro() {
             if (st.tipo !== 'Itens Mágicos') {
                 return false;
             }
+        }
+
+        if (st.tipo !== 'Itens Mágicos') {
+            const categoriaItem = (i.categoria || '').toString().toLowerCase();
+
+            const ehEspecifico = i.especifico === true || String(i.especifico).toLowerCase() === 'true';
+            const ehArtefato = i.artefato === true || String(i.artefato).toLowerCase() === 'true' || categoriaItem === 'artefato';
+            const ehLiturgico = i.liturgico === true || String(i.liturgico).toLowerCase() === 'true' || categoriaItem === 'litúrgico';
+
+            if (ehEspecifico || ehArtefato || ehLiturgico) return false;
         }
 
         if (st.tipo === 'Itens Mágicos') {
@@ -5735,5 +5840,227 @@ async function salvarStatus(campo, valor) {
         });
     } catch (error) {
         console.error("Erro ao salvar status:", error);
+    }
+}
+
+const TABELA_XP = {
+    1: 0, 
+    2: 1000, 
+    3: 3000, 
+    4: 6000, 
+    5: 10000, 
+    6: 15000, 
+    7: 21000, 
+    8: 28000, 
+    9: 36000, 
+    10: 45000,
+    11: 55000, 
+    12: 66000, 
+    13: 78000, 
+    14: 91000, 
+    15: 105000, 
+    16: 120000, 
+    17: 136000, 
+    18: 153000,
+    19: 171000, 
+    20: 190000
+};
+
+function calcularNivelPorXp(xp) {
+    let nivel = 1;
+    for (let n = 1; n <= 20; n++) {
+        if (xp >= TABELA_XP[n]) nivel = n;
+    }
+    return nivel;
+}
+
+window.abrirModalXp = async function() {
+    const xpAtual = parseInt(document.getElementById('in-exp').value) || 0;
+    const nivelTotal = parseInt(document.getElementById('texto-nivel-estatico').innerText) || 1;
+
+    const mensagem = nivelTotal >= 20
+        ? 'Nível Máximo atingido!'
+        : `Faltam ${TABELA_XP[nivelTotal + 1] - xpAtual} XP para o nível ${nivelTotal + 1}`;
+
+    const result = await Swal.fire({
+        title: 'Pontos de Experiência',
+        html: `
+            <input type="number" id="swal-xp-input" value="${xpAtual}"
+                   style="${swalInputDarkStyle}; width: 150px; text-align: center;">
+            <div style="color: #aaa; font-size: 0.9rem; margin-top: 10px;">${mensagem}</div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            const v = parseInt(document.getElementById('swal-xp-input').value);
+            if (isNaN(v)) {
+                Swal.showValidationMessage('Digite um número válido.');
+                return false;
+            }
+            return v;
+        }
+    });
+
+    if (result.isConfirmed) await processarNovoXp(result.value);
+};
+
+async function processarNovoXp(novoExp) {
+    const nivelPeloNovoXp = calcularNivelPorXp(novoExp);
+    const nivelTotalAtual = parseInt(document.getElementById('texto-nivel-estatico').innerText) || 1;
+
+    if (nivelPeloNovoXp <= nivelTotalAtual) {
+        document.getElementById('in-exp').value = novoExp;
+        await salvarCampoGenerico('pontosExp', novoExp);
+        return;
+    }
+
+    const niveisGanhos = nivelPeloNovoXp - nivelTotalAtual;
+    const multis = Array.isArray(window.multiclassesData) ? window.multiclassesData : [];
+
+    let ganhos;
+    if (multis.length === 0) {
+        ganhos = { principal: niveisGanhos };
+    } else {
+        ganhos = await escolherClassesParaUpar(niveisGanhos, multis);
+        if (!ganhos) return;
+    }
+
+    await salvarUpDeNivel(novoExp, ganhos);
+}
+
+async function escolherClassesParaUpar(niveisGanhos, multis) {
+    const classePrincipal = document.getElementById('hidden-classe-nome')?.value || 'Classe';
+    const nivelPrincipal = parseInt(document.getElementById('input-nivel').value) || 1;
+
+    const opcoes = [{ chave: 'principal', nome: classePrincipal, nivel: nivelPrincipal }]
+        .concat(multis.map((m, i) => ({ chave: String(i), nome: m.classe, nivel: parseInt(m.nivel) || 1 })));
+
+    const selects = Array.from({ length: niveisGanhos }, (_, i) => `
+        <div style="text-align: left; margin-bottom: 10px;">
+            <label style="${labelStyle}">Nível ${i + 1} de ${niveisGanhos}</label>
+            <select class="swal-up-classe" style="${swalInputDarkStyle}">
+                ${opcoes.map(o => `<option value="${o.chave}">${o.nome} (${o.nivel}°)</option>`).join('')}
+            </select>
+        </div>
+    `).join('');
+
+    const result = await Swal.fire({
+        title: 'Subiu de nível!',
+        html: `<div style="color: #aaa; margin-bottom: 15px;">Escolha em qual classe cada nível será aplicado.</div>${selects}`,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Confirmar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#333',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => {
+            const ganhos = {};
+            document.querySelectorAll('.swal-up-classe').forEach(sel => {
+                ganhos[sel.value] = (ganhos[sel.value] || 0) + 1;
+            });
+            return ganhos;
+        }
+    });
+
+    return result.isConfirmed ? result.value : null;
+}
+
+async function salvarUpDeNivel(novoExp, ganhos) {
+    const classePrincipal = document.getElementById('hidden-classe-nome')?.value || '';
+    const con = parseInt(document.getElementById('span-attr-constituicao').innerText) || 0;
+    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+    const multis = (Array.isArray(window.multiclassesData) ? window.multiclassesData : [])
+        .map(m => ({ classe: String(m.classe), nivel: parseInt(m.nivel) || 1 }));
+
+    const nivelPrincipalNovo = (parseInt(document.getElementById('input-nivel').value) || 1) + (ganhos.principal || 0);
+    multis.forEach((m, i) => { m.nivel += ganhos[String(i)] || 0; });
+
+    const nivelTotalNovo = nivelPrincipalNovo + multis.reduce((soma, m) => soma + m.nivel, 0);
+
+    let variacaoVida = 0, variacaoPM = 0;
+    const somarClasse = (nomeClasse, qtd) => {
+        const dados = (window.classesRPG || {})[nomeClasse];
+        if (!dados || !qtd) return;
+        variacaoVida += ((dados.vidaPorNivel || 0) + con) * qtd;
+        variacaoPM += (dados.mpPorNivel || 0) * qtd;
+    };
+    somarClasse(classePrincipal, ganhos.principal);
+    multis.forEach((m, i) => somarClasse(m.classe, ganhos[String(i)]));
+
+    const vidaMaxAntiga = lerMaximo('vida');
+    const pmMaxAntigo = lerMaximo('mana');
+
+    let vidaAtualAntiga = parseInt(document.getElementById('in-vida-atual').value);
+    if (isNaN(vidaAtualAntiga)) vidaAtualAntiga = vidaMaxAntiga;
+    let pmAtualAntigo = parseInt(document.getElementById('in-mana-atual').value);
+    if (isNaN(pmAtualAntigo)) pmAtualAntigo = pmMaxAntigo;
+
+    const vidaTotal = vidaMaxAntiga + variacaoVida;
+    const pmTotal = pmMaxAntigo + variacaoPM;
+
+    const dano = vidaMaxAntiga - vidaAtualAntiga;
+    const gastoPm = pmMaxAntigo - pmAtualAntigo;
+
+    const novaVidaAtual = clamp(vidaTotal - dano, 0, vidaTotal);
+    const novoPmAtual = clamp(pmTotal - gastoPm, 0, pmTotal);
+
+    const inVidaMax = document.getElementById('in-vida-max');
+    inVidaMax.value = vidaTotal;
+    inVidaMax.dataset.oldMax = vidaTotal;
+    document.getElementById('in-vida-atual').value = novaVidaAtual;
+
+    const inManaMax = document.getElementById('in-mana-max');
+    inManaMax.value = pmTotal;
+    inManaMax.dataset.oldMax = pmTotal;
+    document.getElementById('in-mana-atual').value = novoPmAtual;
+
+    document.getElementById('in-exp').value = novoExp;
+    document.getElementById('texto-nivel').innerText = nivelPrincipalNovo;
+    document.getElementById('input-nivel').value = nivelPrincipalNovo;
+    document.getElementById('texto-nivel-estatico').innerText = nivelTotalNovo;
+    window.multiclassesData = multis;
+
+    recalcularBarrasVisuais();
+    atualizarTodasAsPericias();
+    if (document.getElementById('span-magia-cd')) atualizarCDMagia();
+
+    const persoId = window.location.pathname.split('/').pop();
+    try {
+        await fetch(`/api/personagem/${persoId}/atualizar-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pontosExp: novoExp,
+                nivel: String(nivelPrincipalNovo),
+                multiclasses: multis,
+                nivelPersonagem: String(nivelTotalNovo),
+                vida: vidaTotal,
+                vidaAtual: novaVidaAtual,
+                pontosMecanica: pmTotal,
+                pontosMecanicaAtual: novoPmAtual
+            })
+        });
+        Swal.fire({
+            icon: 'success',
+            title: `Nível ${nivelTotalNovo}!`,
+            background: '#111',
+            color: '#fff',
+            showConfirmButton: false,
+            timer: 1500,
+            customClass: { popup: 'popup-borda-vermelha' }
+        });
+    } catch (error) {
+        console.error('Erro ao salvar up de nível:', error);
     }
 }
