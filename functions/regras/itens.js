@@ -5270,6 +5270,13 @@ Além de seus usos tradicionais, água benta pode ser usada como um catalisador.
     'descricao': 'Fornece 3 PM temporários. CD 15.'
   },
 
+  'Alforje': {
+    'tipo': 'Gerais',
+    'categoria': 'Animais',
+    'espaco': 0,
+    'descricao': 'Sacos de couro feitos para serem presos em uma sela. Permitem que um parceiro montaria carregue até 10 espaços de item para você.'
+  },
+
   'Arreios da Irmandade': {
     'tipo': 'Gerais',
     'categoria': 'Animais',

@@ -1669,3 +1669,63 @@
     width: 45px;
     outline: none;
 }
+
+.gaveta-card {
+    background-color: #1a1a1a;
+    border: 2px solid var(--cor-gaveta, #890000);
+    border-radius: 5px;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+}
+.gaveta-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 15px;
+    cursor: pointer;
+}
+.gaveta-header h4 {
+    flex: 1;
+    margin: 0;
+    color: #fff;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+}
+.gaveta-qtd { color: #aaa; font-size: 0.8rem; }
+.gaveta-conteudo { padding: 0 10px 10px; }
+.gaveta-card.buscando .gaveta-conteudo { display: block !important; }
+
+.remover-da-gaveta { color: #aaa; cursor: pointer; padding: 5px; }
+.remover-da-gaveta:hover { color: #ff4d4d; }
+
+.change-position { touch-action: none; user-select: none; }
+body.dnd-ativo { user-select: none; cursor: grabbing; }
+
+.dnd-ghost {
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    background: #890000;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    opacity: 0.9;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+.habilidade-card.arrastando { opacity: 0.35; }
+.habilidade-card.drop-engavetar,
+.gaveta-card.drop-engavetar { outline: 2px solid #fff; outline-offset: 2px; }
+.habilidade-card.drop-antes  { box-shadow: 0 -4px 0 0 #fff; }
+.habilidade-card.drop-depois { box-shadow: 0 4px 0 0 #fff; }
+
+.gaveta-cor-opcao {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+}
+.gaveta-cor-opcao.selecionada { border-color: #fff; }

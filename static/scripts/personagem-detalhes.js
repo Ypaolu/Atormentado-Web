@@ -310,6 +310,74 @@ document.addEventListener('click', () => {
     document.getElementById('dropdown-tamanho').style.display = 'none';
 });
 
+window.abrirModalDivindade = async function() {
+    if (!window.podeEditar) return;
+
+    const deusAtual = document.getElementById('input-divindade').value || 'Nenhum';
+    const nomesDeuses = ['Nenhum', ...Object.keys(window.deusesRPG || {})];
+
+    if (!nomesDeuses.includes(deusAtual)) nomesDeuses.push(deusAtual);
+
+    const result = await Swal.fire({
+        title: 'Divindade',
+        html: `
+            <div style="text-align: left;">
+                <select id="swal-deus-select" style="${swalInputDarkStyle}">
+                    ${mapOptions(nomesDeuses, deusAtual)}
+                </select>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        preConfirm: () => document.getElementById('swal-deus-select').value
+    });
+
+    if (!result.isConfirmed) return;
+
+    const deusSelecionado = result.value;
+    const dadosDeus = (window.deusesRPG || {})[deusSelecionado];
+    const campos = {};
+
+    campos['deus'] = deusSelecionado === 'Nenhum' ? null : deusSelecionado;
+
+    if (deusSelecionado !== 'Nenhum' && dadosDeus) {
+        const obrigacao = (dadosDeus['Obrigações e Restrições'] || '').toString();
+        campos['habilidades.Obrigações e Restrições'] = {
+            descricao: `<p>${obrigacao.replace(/\n/g, '<br>')}</p>`,
+            tag: deusSelecionado
+        };
+    } else if (deusSelecionado === 'Nenhum') {
+        campos['habilidades.Obrigações e Restrições'] = null;
+    }
+
+    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+
+    try {
+        await salvarCamposPersonagem(campos);
+
+        document.getElementById('texto-divindade').innerText = deusSelecionado === 'Nenhum' ? 'Nenhuma' : deusSelecionado;
+        document.getElementById('input-divindade').value = deusSelecionado === 'Nenhum' ? '' : deusSelecionado;
+
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) {
+        console.error('Erro ao salvar divindade:', err);
+        Swal.fire({
+            icon: 'error',
+            title: 'Erro ao salvar',
+            background: '#111',
+            color: '#fff',
+            customClass: { popup: 'popup-borda-vermelha' }
+        });
+    }
+};
+
 function mudarAbaEsq(aba) {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
@@ -715,64 +783,379 @@ function toggleDescricao(headerElement) {
     }
 }
 
-let sortableHabilidades = null;
+const CORES_GAVETA = [
+    '#FFFFFF',
+    '#E53935',
+    '#FB8C00',
+    '#FDD835',
+    '#C9FF00',
+    '#43A047',
+    '#00ACC1',
+    '#1E88E5',
+    '#8E24AA',
+    '#FF009D',
+    '#C25278',
+    '#804F34'
+];
 
-function inicializarSortableHabilidades() {
-    const listaHabilidades = document.getElementById('lista-habilidades-sortable');
-    if (listaHabilidades) {
-        if (sortableHabilidades) sortableHabilidades.destroy();
-        
-        sortableHabilidades = new Sortable(listaHabilidades, {
-            handle: '.change-position',
-            animation: 150,
-            ghostClass: 'sortable-ghost',
-            scroll: true,
-            scrollSensitivity: 60,
-            scrollSpeed: 15,
-            forceFallback: true,
-            bubbleScroll: true,
-            onEnd: function (evt) {
-                if (evt.oldIndex === evt.newIndex) return;
+window._gavetasAbertas = window._gavetasAbertas || new Set();
 
-                let cards = listaHabilidades.querySelectorAll('.habilidade-card');
-                let atualizacoes = {};
+function corHexParaInt(hex) { return 0xFF000000 + parseInt(hex.replace('#', ''), 16); }
 
-                cards.forEach((card, index) => {
-                    let posAntiga = parseInt(card.getAttribute('data-posicao'));
-                    if (posAntiga !== index) {
-                        let nomeHab = card.getAttribute('data-nome-hab');
-                        atualizacoes[`habilidades.${nomeHab}.posicao`] = index;
-                        card.setAttribute('data-posicao', index);
-                    }
-                });
-
-                if (Object.keys(atualizacoes).length > 0) {
-                    salvarNovaOrdem(atualizacoes);
-                }
-            }
-        });
-    }
-}
-
-document.addEventListener('DOMContentLoaded', inicializarSortableHabilidades);
-
-function salvarNovaOrdem(atualizacoes) {
-    console.log("Enviando novas posições para o banco:", atualizacoes);
-    
-    const persoId = document.getElementById('personagem-id').value;
-    fetch(`/personagem/${persoId}/atualizar-multiplos`, {
+async function salvarCamposPersonagem(campos) {
+    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
+    const res = await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ campos: atualizacoes })
-    })
-    .then(res => {
-        if (!res.ok) throw new Error("Falha ao salvar a nova ordem");
-        console.log("Ordem salva com sucesso!");
-    })
-    .catch(err => {
-        console.error(err);
+        body: JSON.stringify({ campos })
+    });
+    if (!res.ok) throw new Error('Falha ao salvar');
+}
+
+function listaHab() { return document.getElementById('lista-habilidades-sortable'); }
+function cardsRaiz() { return Array.from(listaHab()?.querySelectorAll(':scope > .habilidade-card') || []); }
+function gavetasDom() { return Array.from(listaHab()?.querySelectorAll(':scope > .gaveta-card') || []); }
+function gavetaExiste(nome) { return gavetasDom().some(g => g.dataset.gaveta === nome); }
+
+window.toggleGaveta = function(header) {
+    const card = header.closest('.gaveta-card');
+    const conteudo = card.querySelector('.gaveta-conteudo');
+    const seta = header.querySelector('.seta-expandir');
+    const nome = card.dataset.gaveta;
+    const abrir = conteudo.style.display === 'none' || conteudo.style.display === '';
+
+    conteudo.style.display = abrir ? 'block' : 'none';
+    seta.style.transform = abrir ? 'rotate(180deg)' : 'rotate(0deg)';
+    if (abrir) _gavetasAbertas.add(nome); else _gavetasAbertas.delete(nome);
+};
+
+function restaurarGavetasAbertas() {
+    gavetasDom().forEach(card => {
+        if (_gavetasAbertas.has(card.dataset.gaveta)) {
+            card.querySelector('.gaveta-conteudo').style.display = 'block';
+            card.querySelector('.gaveta-header .seta-expandir').style.transform = 'rotate(180deg)';
+        }
     });
 }
+document.addEventListener('DOMContentLoaded', restaurarGavetasAbertas);
+
+async function abrirModalGaveta({ titulo, nomeInicial = '', corInicial = null }) {
+    const corAtual = (corInicial || CORES_GAVETA[0]).toUpperCase();
+    const paleta = CORES_GAVETA.includes(corAtual) ? CORES_GAVETA : [corAtual, ...CORES_GAVETA];
+
+    const result = await Swal.fire({
+        title: titulo,
+        html: `
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="${labelStyle}">Nome da gaveta</label>
+                <input id="swal-gav-nome" value="${nomeInicial.replace(/"/g, '&quot;')}" style="${swalInputDarkStyle}" placeholder="Ex: Magias de Fogo">
+            </div>
+            <div style="text-align: left;">
+                <label style="${labelStyle}">Cor</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;">
+                    ${paleta.map(c => `<div class="gaveta-cor-opcao ${c === corAtual ? 'selecionada' : ''}" data-cor="${c}" style="background: ${c};"></div>`).join('')}
+                </div>
+            </div>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            const opcoes = document.querySelectorAll('.gaveta-cor-opcao');
+            opcoes.forEach(el => el.addEventListener('click', () => {
+                opcoes.forEach(o => o.classList.remove('selecionada'));
+                el.classList.add('selecionada');
+            }));
+        },
+        preConfirm: () => {
+            const nome = document.getElementById('swal-gav-nome').value.trim();
+            if (!nome) { Swal.showValidationMessage('O nome da gaveta é obrigatório!'); return false; }
+            if (nome.includes('.')) { Swal.showValidationMessage('O nome não pode conter ponto.'); return false; }
+            const sel = document.querySelector('.gaveta-cor-opcao.selecionada');
+            return { nome, cor: sel ? sel.dataset.cor : CORES_GAVETA[0] };
+        }
+    });
+
+    return result.isConfirmed ? result.value : null;
+}
+
+function erroGaveta(err) {
+    console.error(err);
+    Swal.fire({ icon: 'error', title: 'Erro ao salvar', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
+}
+
+async function perguntarEngavetar(nomeA, nomeB) {
+    const conf = await Swal.fire({
+        title: 'Engavetar habilidades?',
+        text: `Deseja engavetar "${nomeA}" e "${nomeB}"?`,
+        icon: 'question',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Sim',
+        cancelButtonText: 'Não',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+    if (!conf.isConfirmed) return;
+
+    const dados = await abrirModalGaveta({ titulo: 'Nova Gaveta' });
+    if (!dados) return;
+
+    const existente = gavetaExiste(dados.nome);
+
+    const campos = {
+        [`habilidades.${nomeA}.gaveta`]: dados.nome,
+        [`habilidades.${nomeB}.gaveta`]: dados.nome
+    };
+    if (!existente) campos[`gavetas.${dados.nome}`] = { cor: corHexParaInt(dados.cor) };
+
+    try {
+        await salvarCamposPersonagem(campos);
+        _gavetasAbertas.add(dados.nome);
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) { erroGaveta(err); }
+}
+
+async function adicionarNaGaveta(nomeHab, gaveta) {
+    try {
+        await salvarCamposPersonagem({ [`habilidades.${nomeHab}.gaveta`]: gaveta });
+        _gavetasAbertas.add(gaveta);
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) { erroGaveta(err); }
+}
+
+window.tirarDaGaveta = async function(nomeHab) {
+    try {
+        await salvarCamposPersonagem({ [`habilidades.${nomeHab}.gaveta`]: null });
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) { erroGaveta(err); }
+};
+
+window.editarGaveta = async function(botao) {
+    const card = botao.closest('.gaveta-card');
+    const nomeOriginal = card.dataset.gaveta;
+
+    const dados = await abrirModalGaveta({
+        titulo: 'Editar Gaveta',
+        nomeInicial: nomeOriginal,
+        corInicial: card.dataset.cor
+    });
+    if (!dados) return;
+
+    if (dados.nome !== nomeOriginal && gavetaExiste(dados.nome)) {
+        Swal.fire({ icon: 'warning', title: 'Já existe uma gaveta com esse nome', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
+        return;
+    }
+
+    const novaCor = corHexParaInt(dados.cor);
+    const campos = {};
+
+    if (dados.nome === nomeOriginal) {
+        campos[`gavetas.${nomeOriginal}.cor`] = novaCor;
+    } else {
+        campos[`gavetas.${dados.nome}`] = { cor: novaCor };
+        campos[`gavetas.${nomeOriginal}`] = null;
+        card.querySelectorAll('.habilidade-card').forEach(c => {
+            campos[`habilidades.${c.dataset.nomeHab}.gaveta`] = dados.nome;
+        });
+    }
+
+    try {
+        await salvarCamposPersonagem(campos);
+        if (dados.nome !== nomeOriginal) {
+            _gavetasAbertas.delete(nomeOriginal);
+            _gavetasAbertas.add(dados.nome);
+        }
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) { erroGaveta(err); }
+};
+
+window.excluirGaveta = async function(botao) {
+    const card = botao.closest('.gaveta-card');
+    const nome = card.dataset.gaveta;
+
+    const conf = await Swal.fire({
+        title: `Apagar a gaveta "${nome}"?`,
+        text: 'As habilidades dentro dela voltam para a listagem normal.',
+        icon: 'warning',
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Sim, apagar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' }
+    });
+    if (!conf.isConfirmed) return;
+
+    const campos = { [`gavetas.${nome}`]: null };
+    card.querySelectorAll('.habilidade-card').forEach(c => {
+        campos[`habilidades.${c.dataset.nomeHab}.gaveta`] = null;
+    });
+
+    try {
+        await salvarCamposPersonagem(campos);
+        _gavetasAbertas.delete(nome);
+        await recarregarAbaDinamicamente('aba-habilidades');
+    } catch (err) { erroGaveta(err); }
+};
+
+async function reordenarRaiz(nome, nomeRef, depois) {
+    const raiz = cardsRaiz();
+    const card = raiz.find(c => c.dataset.nomeHab === nome);
+    const ref = raiz.find(c => c.dataset.nomeHab === nomeRef);
+    if (!card || !ref) return;
+
+    const slots = raiz.map(c => parseInt(c.dataset.posicao));
+    const validos = slots.every(n => !isNaN(n)) && new Set(slots).size === slots.length;
+    const valores = validos ? slots.slice().sort((a, b) => a - b) : raiz.map((_, i) => i);
+
+    if (depois) ref.after(card); else ref.before(card);
+
+    const campos = {};
+    cardsRaiz().forEach((c, i) => {
+        c.dataset.posicao = valores[i];
+        campos[`habilidades.${c.dataset.nomeHab}.posicao`] = valores[i];
+    });
+
+    try { await salvarCamposPersonagem(campos); }
+    catch (err) { erroGaveta(err); }
+}
+
+(function iniciarDragHabilidades() {
+    if (window._dragHabIniciado) return;
+    window._dragHabIniciado = true;
+
+    let estado = null;
+
+    function moverGhost() {
+        estado.ghost.style.left = (estado.x + 12) + 'px';
+        estado.ghost.style.top = (estado.y + 12) + 'px';
+    }
+
+    function limparIndicadores() {
+        document.querySelectorAll('.drop-antes, .drop-depois, .drop-engavetar')
+            .forEach(el => el.classList.remove('drop-antes', 'drop-depois', 'drop-engavetar'));
+    }
+
+    function atualizarAlvo() {
+        limparIndicadores();
+        estado.alvo = null;
+
+        const el = document.elementFromPoint(estado.x, estado.y);
+        const lista = listaHab();
+        if (!el || !lista || !lista.contains(el)) return;
+
+        const gaveta = el.closest('.gaveta-card');
+        if (gaveta) {
+            gaveta.classList.add('drop-engavetar');
+            estado.alvo = { tipo: 'gaveta', el: gaveta };
+            return;
+        }
+
+        const alvoCard = el.closest('#lista-habilidades-sortable > .habilidade-card');
+        if (!alvoCard || alvoCard === estado.card) return;
+
+        const r = alvoCard.getBoundingClientRect();
+        const borda = Math.min(r.height * 0.25, 22);
+        const y = estado.y - r.top;
+
+        if (y < borda) {
+            alvoCard.classList.add('drop-antes');
+            estado.alvo = { tipo: 'antes', el: alvoCard };
+        } else if (y > r.height - borda) {
+            alvoCard.classList.add('drop-depois');
+            estado.alvo = { tipo: 'depois', el: alvoCard };
+        } else {
+            alvoCard.classList.add('drop-engavetar');
+            estado.alvo = { tipo: 'engavetar', el: alvoCard };
+        }
+    }
+
+    function autoScroll() {
+        if (!estado) return;
+        const aba = document.getElementById('aba-habilidades');
+        let rolou = false;
+
+        if (aba) {
+            const r = aba.getBoundingClientRect();
+            if (estado.y < r.top + 50)         { aba.scrollTop -= 12; rolou = true; }
+            else if (estado.y > r.bottom - 50) { aba.scrollTop += 12; rolou = true; }
+        }
+        if (estado.y < 50)                          { window.scrollBy(0, -12); rolou = true; }
+        else if (estado.y > window.innerHeight - 50) { window.scrollBy(0, 12);  rolou = true; }
+
+        if (rolou) atualizarAlvo();
+    }
+
+    function encerrar() {
+        if (!estado) return null;
+        const { card, ghost, scrollTimer, alvo } = estado;
+        clearInterval(scrollTimer);
+        ghost.remove();
+        card.classList.remove('arrastando');
+        document.body.classList.remove('dnd-ativo');
+        limparIndicadores();
+        estado = null;
+        return { card, alvo };
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('#lista-habilidades-sortable > .habilidade-card .change-position');
+        if (!handle || !window.podeEditar) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (document.getElementById('buscaHabilidades')?.value.trim()) return; // sem arrastar durante a busca
+
+        e.preventDefault();
+        const card = handle.closest('.habilidade-card');
+
+        const ghost = document.createElement('div');
+        ghost.className = 'dnd-ghost';
+        ghost.textContent = card.dataset.nomeHab;
+        document.body.appendChild(ghost);
+
+        card.classList.add('arrastando');
+        document.body.classList.add('dnd-ativo');
+
+        estado = { card, ghost, alvo: null, x: e.clientX, y: e.clientY, scrollTimer: setInterval(autoScroll, 16) };
+        moverGhost();
+        if (handle.setPointerCapture) { try { handle.setPointerCapture(e.pointerId); } catch (_) {} }
+    });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!estado) return;
+        e.preventDefault();
+        estado.x = e.clientX;
+        estado.y = e.clientY;
+        moverGhost();
+        atualizarAlvo();
+    });
+
+    document.addEventListener('pointerup', async () => {
+        const fim = encerrar();
+        if (!fim || !fim.alvo) return;
+
+        const nome = fim.card.dataset.nomeHab;
+        const { tipo, el } = fim.alvo;
+
+        if (tipo === 'gaveta')         await adicionarNaGaveta(nome, el.dataset.gaveta);
+        else if (tipo === 'engavetar') await perguntarEngavetar(nome, el.dataset.nomeHab);
+        else                           await reordenarRaiz(nome, el.dataset.nomeHab, tipo === 'depois');
+    });
+
+    document.addEventListener('pointercancel', () => { encerrar(); });
+})();
 
 window.rolarAtaqueCompleto = async function(nomeAtaque, pericia, bonusAtkStr, danoBase, danoSecundario, atributoRef, margemAmeacaStr, multiplicadorStr, modoAtaque) {
     
@@ -953,33 +1336,47 @@ function filtrarAtaques() {
 }
 
 function filtrarHabilidades() {
-    let input = document.getElementById('buscaHabilidades').value.toLowerCase();
-    let container = document.getElementById('lista-habilidades-sortable');
-    
-    if (!container) return; 
-    
-    let cards = container.querySelectorAll('.habilidade-card');
+    const termo = document.getElementById('buscaHabilidades').value.toLowerCase().trim();
+    const container = document.getElementById('lista-habilidades-sortable');
+    if (!container) return;
+
+    const buscando = termo !== '';
     let encontrou = 0;
 
-    let msgAntiga = document.getElementById('msg-vazia-habs');
+    const msgAntiga = document.getElementById('msg-vazia-habs');
     if (msgAntiga) msgAntiga.remove();
 
-    cards.forEach(card => {
-        let nome = card.querySelector('h4').innerText.toLowerCase();
-        
-        let tagEl = card.querySelector('.nome-tag-hab span');
-        let tag = tagEl ? tagEl.innerText.toLowerCase() : '';
+    const bate = (card) => {
+        const nome = card.querySelector('h4').innerText.toLowerCase();
+        const tagEl = card.querySelector('.nome-tag-hab span');
+        const tag = tagEl ? tagEl.innerText.toLowerCase() : '';
+        return nome.includes(termo) || tag.includes(termo);
+    };
 
-        if (nome.includes(input) || tag.includes(input)) {
-            card.style.display = "block";
-            encontrou++;
-        } else {
-            card.style.display = "none";
-        }
+    container.querySelectorAll(':scope > .habilidade-card').forEach(card => {
+        const ok = bate(card);
+        card.style.display = ok ? 'block' : 'none';
+        if (ok) encontrou++;
     });
 
-    if (encontrou === 0 && cards.length > 0) {
-        let msg = document.createElement('p');
+    container.querySelectorAll(':scope > .gaveta-card').forEach(g => {
+        const nomeBate = (g.dataset.gaveta || '').toLowerCase().includes(termo);
+        let visiveis = 0;
+
+        g.querySelectorAll('.habilidade-card').forEach(card => {
+            const ok = nomeBate || bate(card);
+            card.style.display = ok ? 'block' : 'none';
+            if (ok) visiveis++;
+        });
+
+        const mostrar = !buscando || visiveis > 0;
+        g.style.display = mostrar ? 'block' : 'none';
+        g.classList.toggle('buscando', buscando && visiveis > 0);
+        if (mostrar) encontrou++;
+    });
+
+    if (encontrou === 0 && container.children.length > 0) {
+        const msg = document.createElement('p');
         msg.id = 'msg-vazia-habs';
         msg.style.textAlign = 'center';
         msg.style.marginTop = '20px';
@@ -1622,26 +2019,27 @@ async function rolarDadoCustom(idPassado, nomePassado, nomeRolagem) {
 
 function criarHabilidade() {
     const posicoesHabs = Array.from(document.querySelectorAll('#lista-habilidades-sortable .habilidade-card'))
-                              .map(c => parseInt(c.dataset.posicao) || 0);
+                          .map(c => parseInt(c.dataset.posicao) || 0);
     const novaPosicao = posicoesHabs.length > 0 ? Math.max(...posicoesHabs) + 1 : 0;
-    
-    abrirModalHabilidade(false, '', '', '', novaPosicao);
+
+    abrirModalHabilidade(false, '', '', '', novaPosicao, '');
 }
 
 function editarHabilidade(nomeAtual, tagAtual, botaoElemento) {
     const card = botaoElemento.closest('.habilidade-card');
-    
+
     const divDescricao = card.querySelector('.texto-desc-hab');
     const descAtual = divDescricao ? divDescricao.innerHTML : '';
-    
-    const posicaoReal = card ? card.getAttribute('data-posicao') : 0;
 
-    abrirModalHabilidade(true, nomeAtual, tagAtual, descAtual, posicaoReal);
+    const posicaoReal = card ? card.getAttribute('data-posicao') : 0;
+    const gavetaAtual = card ? (card.dataset.gaveta || '') : '';
+
+    abrirModalHabilidade(true, nomeAtual, tagAtual, descAtual, posicaoReal, gavetaAtual);
 }
 
 let quillHab;
 
-function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtual) {
+function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtual, gavetaAtual = '') {
 
     const classeAtual = document.getElementById('hidden-classe-nome')?.value || 'Classe';
     const opcoesTag = ['Combate', 'Destino', 'Magia', 'Concedidos', 'Tormenta', 'Grupo', `Poder de ${classeAtual}`];
@@ -1737,6 +2135,10 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
             const pos = parseInt(posicaoAtual);
             if (!isNaN(pos)) {
                 novaHabilidadeData.posicao = pos;
+            }
+
+            if (gavetaAtual) {
+                novaHabilidadeData.gaveta = gavetaAtual;
             }
 
             atualizacoes[`habilidades.${dados.novoNome}`] = novaHabilidadeData;
@@ -2118,8 +2520,8 @@ async function recarregarAbaDinamicamente(abaId) {
                 }
             });
 
-            if (abaId === 'aba-habilidades' && typeof inicializarSortableHabilidades === 'function') {
-                inicializarSortableHabilidades();
+            if (abaId === 'aba-habilidades') {
+                restaurarGavetasAbertas();
             }
         }
     } catch (error) {
@@ -3200,6 +3602,9 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
     const visToUse = window.visibilidadeAtual !== undefined ? window.visibilidadeAtual : visibilidadeAtual;
     const edicaoToUse = window.permissaoEdicaoAtual !== undefined ? window.permissaoEdicaoAtual : edicaoAtual;
 
+    const classeHb = window.classeHomebrewAtual === true;
+    const usaHb = classeHb || window.usaHomebrewAtual === true;
+
     const { value: formValues } = await Swal.fire({
         title: 'Configurações do Personagem',
         background: '#111',
@@ -3222,6 +3627,16 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
                     <option value="qualquer_um" ${edicaoToUse === 'qualquer_um' ? 'selected' : ''}>Qualquer um</option>
                 </select>
             </div>
+
+            <div style="text-align: left; font-family: sans-serif; margin-top: 20px;">
+                <label style="display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px; cursor: ${classeHb ? 'not-allowed' : 'pointer'};">
+                    <input type="checkbox" id="swal-usa-homebrew"
+                           ${usaHb ? 'checked' : ''} ${classeHb ? 'disabled' : ''}
+                           style="transform: scale(1.3); accent-color: #890000; cursor: ${classeHb ? 'not-allowed' : 'pointer'};">
+                    Usa Homebrews
+                </label>
+                ${classeHb ? '<small style="display: block; margin-top: 6px; color: #888;">Sempre ativo: este personagem tem uma classe homebrew.</small>' : ''}
+            </div>
         `,
         focusConfirm: false,
         showCancelButton: true,
@@ -3233,7 +3648,8 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
         preConfirm: () => {
             return {
                 visibilidade: document.getElementById('swal-visibilidade').value,
-                permissaoEdicao: document.getElementById('swal-edicao').value
+                permissaoEdicao: document.getElementById('swal-edicao').value,
+                usaHomebrew: classeHb ? true : document.getElementById('swal-usa-homebrew').checked
             }
         }
     });
@@ -3254,6 +3670,7 @@ window.abrirConfiguracoesPersonagem = async function(persId, visibilidadeAtual =
                 });
                 window.visibilidadeAtual = formValues.visibilidade;
                 window.permissaoEdicaoAtual = formValues.permissaoEdicao;
+                window.usaHomebrewAtual = formValues.usaHomebrew;
             } else {
                 throw new Error('Falha no servidor');
             }

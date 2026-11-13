@@ -1,0 +1,50 @@
+<div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>" data-posicao="<%= posicao %>" data-gaveta="<%= dentroGaveta ? gaveta : '' %>">
+
+    <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
+
+        <% if (podeEditar && !dentroGaveta) { %>
+        <div class="change-position" title="Arraste para reordenar ou solte sobre outra habilidade para engavetar" style="color: #666; cursor: grab; padding: 5px;" onclick="event.stopPropagation()">
+            <i class="fa-solid fa-grip-vertical"></i>
+        </div>
+        <% } %>
+
+        <% if (podeEditar && dentroGaveta) { %>
+        <div class="remover-da-gaveta" title="Tirar da gaveta" onclick="event.stopPropagation(); tirarDaGaveta('<%= nome.replace(/'/g, "\\'") %>')">
+            <i class="fa-solid fa-xmark"></i>
+        </div>
+        <% } %>
+
+        <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
+            <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
+
+            <% if (infoHab.tag) { %>
+                <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;"><%= infoHab.tag %></span>
+            <% } %>
+
+            <% if (typeof qtdTormenta !== 'undefined' && String(infoHab.tag || '').toLowerCase() === 'tormenta') { %>
+                <span class="contagem-tormenta" style="color: #ff5722; font-size: 0.65rem; font-weight: bold; font-style: italic;">
+                    Você tem <%= qtdTormenta %> poder<%= qtdTormenta === 1 ? '' : 'es' %> da Tormenta
+                </span>
+            <% } %>
+        </div>
+
+        <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
+            <i class="fa-solid fa-chevron-down"></i>
+        </div>
+    </div>
+
+    <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
+        <div class="texto-desc-hab"><%- infoHab.descricao || 'Sem descrição.' %></div>
+
+        <% if (podeEditar) { %>
+        <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
+            <button class="btn-editar-item" onclick="editarHabilidade('<%= nome.replace(/'/g, "\\'") %>', '<%= (infoHab.tag || '').replace(/'/g, "\\'") %>', this)">
+                Editar
+            </button>
+            <button class="btn-excluir-item" onclick="excluirHabilidade('<%= nome.replace(/'/g, "\\'") %>')">
+                Excluir
+            </button>
+        </div>
+        <% } %>
+    </div>
+</div>

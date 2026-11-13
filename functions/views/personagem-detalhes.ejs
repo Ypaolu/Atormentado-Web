@@ -305,12 +305,10 @@
                     </div>
                     <div class="info-group" style="position: relative;">
                         <label>DIVINDADE</label>
-                        <div class="dropdown-trigger input-personagem" <% if(podeEditar){ %>onclick="toggleDropdownDivindade(event)"<% } %>>
+                        <div class="dropdown-trigger input-personagem" <% if(podeEditar){ %>onclick="abrirModalDivindade()"<% } %>>
                             <span id="texto-divindade">
                                 <%= personagem.deus || 'Nenhuma' %>
                             </span>
-                        </div>
-                        <div id="dropdown-divindade" class="dropdown-menu-custom" style="display: none;">
                         </div>
                         <input type="hidden" name="divindade" id="input-divindade" value="<%= personagem.deus || '' %>">
                     </div>
@@ -834,108 +832,97 @@
             </div>
 
             <div id="aba-habilidades" class="tab-content-dir">
-            <% 
-                let habs = personagem.habilidades || {};
-                let nomesHabs = Object.keys(habs);
+                <% 
+                    let habs = personagem.habilidades || {};
+                    let gavetasObj = personagem.gavetas || {};
+                    let nomesHabs = Object.keys(habs);
 
-                nomesHabs.sort((a, b) => {
-                    let habA = habs[a];
-                    let habB = habs[b];
-                    
-                    let temPosA = habA && habA.posicao !== undefined;
-                    let temPosB = habB && habB.posicao !== undefined;
-                    
-                    if (temPosA && temPosB) {
-                        return parseInt(habA.posicao) - parseInt(habB.posicao);
-                    }
-                    
-                    if (temPosA && !temPosB) {
-                        return -1;
-                    }
-                    
-                    if (!temPosA && temPosB) {
-                        return 1;
-                    }
-                    
-                    return a.localeCompare(b, 'pt-BR');
-                });
+                    nomesHabs.sort((a, b) => {
+                        let habA = habs[a];
+                        let habB = habs[b];
+                        
+                        let temPosA = habA && habA.posicao !== undefined;
+                        let temPosB = habB && habB.posicao !== undefined;
+                        
+                        if (temPosA && temPosB) return parseInt(habA.posicao) - parseInt(habB.posicao);
+                        if (temPosA && !temPosB) return -1;
+                        if (!temPosA && temPosB) return 1;
+                        return a.localeCompare(b, 'pt-BR');
+                    });
 
-                if (nomesHabs.length === 0) {
-            %>
-                <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
-            <% } else { %>
-                <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
-                    <div class="hb-search-bar" style="flex: 1;">
-                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                        <input type="text" id="buscaHabilidades" placeholder="Pesquisar habilidade..." onkeyup="filtrarHabilidades()">
-                    </div>
-                    <% if (podeEditar) { %>
-                    <div class="add-buttons-wrapper">
-                        <button onclick="criarHabilidade()" class="btn-principal-add">Criar</button>
-                        <button onclick="toggleSubMenuAdd(event, 'menu-add-hab')" class="btn-dropdown-toggle">Adicionar</button>
-                        <div id="menu-add-hab" class="dropdown-add-menu" style="display: none;">
-                            <button onclick="adicionarDoLivro('Habilidade')" class="btn-dropdown-item">
-                                <i class="fa-solid fa-book" style="margin-right: 5px;"></i> Livro
-                            </button>
-                            
-                            <button onclick="abrirModalHomebrews('Habilidade', 'usuario')" class="btn-dropdown-item">
-                                <i class="fa-solid fa-flask" style="margin-right: 5px;"></i> Suas Homebrews
-                            </button>
-                            
-                            <button onclick="abrirModalHomebrews('Habilidade', 'campanha')" class="btn-dropdown-item">
-                                <i class="fa-solid fa-users" style="margin-right: 5px;"></i> Homebrews da Campanha
-                            </button>
+                    const corGavetaHex = (v) => '#' + ((parseInt(v) || 0x890000) & 0xFFFFFF).toString(16).padStart(6, '0').toUpperCase();
+
+                    let nomesGavetas = Object.keys(gavetasObj).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+                    let habsRaiz = nomesHabs.filter(n => !(habs[n] && habs[n].gaveta && gavetasObj[habs[n].gaveta]));
+
+                    const posHab = (n, i) => (habs[n] && habs[n].posicao != null) ? parseInt(habs[n].posicao) : i;
+                    const qtdTormenta = nomesHabs.filter(n => String((habs[n] && habs[n].tag) || '').toLowerCase() === 'tormenta').length;
+
+                    if (nomesHabs.length === 0) {
+                %>
+                    <span style="color: #888; font-style: italic; font-size: 0.9rem; text-align: center; margin-top: 20px;">Nenhuma habilidade cadastrada.</span>
+                <% } else { %>
+                    <div class="search-group" style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
+                        <div class="hb-search-bar" style="flex: 1;">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="buscaHabilidades" placeholder="Pesquisar habilidade..." onkeyup="filtrarHabilidades()">
                         </div>
+                        <% if (podeEditar) { %>
+                        <div class="add-buttons-wrapper">
+                            <button onclick="criarHabilidade()" class="btn-principal-add">Criar</button>
+                            <button onclick="toggleSubMenuAdd(event, 'menu-add-hab')" class="btn-dropdown-toggle">Adicionar</button>
+                            <div id="menu-add-hab" class="dropdown-add-menu" style="display: none;">
+                                <button onclick="adicionarDoLivro('Habilidade')" class="btn-dropdown-item">
+                                    <i class="fa-solid fa-book" style="margin-right: 5px;"></i> Livro
+                                </button>
+                                <button onclick="abrirModalHomebrews('Habilidade', 'usuario')" class="btn-dropdown-item">
+                                    <i class="fa-solid fa-flask" style="margin-right: 5px;"></i> Suas Homebrews
+                                </button>
+                                <button onclick="abrirModalHomebrews('Habilidade', 'campanha')" class="btn-dropdown-item">
+                                    <i class="fa-solid fa-users" style="margin-right: 5px;"></i> Homebrews da Campanha
+                                </button>
+                            </div>
+                        </div>
+                        <% } %>
                     </div>
-                    <% } %>
-                </div>
 
-                <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
-                    <% nomesHabs.forEach((nome, indexDaTela) => { 
-                        let infoHab = habs[nome] || {};
-                    %>
-                        <div class="habilidade-card" style="margin-bottom: 10px;" data-nome-hab="<%= nome %>" data-posicao="<%= indexDaTela %>">
-                            
-                            <div class="header-habilidade" onclick="toggleDescricao(this)" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 15px;">
-                                
-                                <% if (podeEditar) { %>
-                                <div class="change-position" title="Arraste para reordenar" style="color: #666; cursor: grab; padding: 5px;" onclick="event.stopPropagation()">
-                                    <i class="fa-solid fa-grip-vertical"></i>
+                    <div id="lista-habilidades-sortable" style="display: flex; flex-direction: column; width: 100%;">
+
+                        <%# Gavetas primeiro, em ordem alfabética %>
+                        <% nomesGavetas.forEach(g => {
+                            let itensG = nomesHabs.filter(n => habs[n] && habs[n].gaveta === g);
+                            let corG = corGavetaHex((gavetasObj[g] || {}).cor);
+                        %>
+                            <div class="gaveta-card" data-gaveta="<%= g %>" data-cor="<%= corG %>" style="--cor-gaveta: <%= corG %>;">
+                                <div class="gaveta-header" onclick="toggleGaveta(this)">
+                                    <i class="fa-solid fa-folder" style="color: var(--cor-gaveta);"></i>
+                                    <h4><%= g %></h4>
+                                    <span class="gaveta-qtd"><%= itensG.length %></span>
+                                    <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
+                                        <i class="fa-solid fa-chevron-down"></i>
+                                    </div>
                                 </div>
-                                <% } %>
-                                
-                                <div class="nome-tag-hab" style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1;">
-                                    <h4 style="color: #ffffff; margin: 0; font-size: 1.1rem; text-transform: uppercase;"><%= nome %></h4>
-                                    <% if (infoHab.tag) { %>
-                                        <span style="color: #aaa; font-size: 0.65rem; text-transform: uppercase;">
-                                            <%= infoHab.tag %>
-                                        </span>
+
+                                <div class="gaveta-conteudo" style="display: none;">
+                                    <% itensG.forEach((nome, i) => { %>
+                                        <%- include('partials/card-habilidade', { nome: nome, infoHab: habs[nome] || {}, posicao: posHab(nome, i), dentroGaveta: true, gaveta: g, podeEditar: podeEditar, qtdTormenta: qtdTormenta }) %>                                    <% }); %>
+
+                                    <% if (podeEditar) { %>
+                                    <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 5px;">
+                                        <button class="btn-editar-item" onclick="editarGaveta(this)">Editar</button>
+                                        <button class="btn-excluir-item" onclick="excluirGaveta(this)">Excluir</button>
+                                    </div>
                                     <% } %>
                                 </div>
-                                
-                                <div class="seta-expandir" style="color: #890000; transition: transform 0.3s;">
-                                    <i class="fa-solid fa-chevron-down"></i>
-                                </div>
-                                
                             </div>
+                        <% }); %>
 
-                            <div class="descricao-habilidade" style="display: none; margin-top: 15px; color: #ddd; font-size: 0.9rem; line-height: 1.5; border-top: 1px dashed #890000; padding-top: 12px;">
-                                <div class="texto-desc-hab"><%- infoHab.descricao || 'Sem descrição.' %></div>
-                                
-                                <% if (podeEditar) { %>
-                                <div class="botoes-edicao" style="display: flex; justify-content: space-between; margin-top: 15px;">
-                                    <button class="btn-editar-item" onclick="editarHabilidade('<%= nome.replace(/'/g, "\\'") %>', '<%= (infoHab.tag || '').replace(/'/g, "\\'") %>', this)">
-                                        Editar
-                                    </button>
-                                    <button class="btn-excluir-item" onclick="excluirHabilidade('<%= nome.replace(/'/g, "\\'") %>')">
-                                        Excluir
-                                    </button>
-                                </div>
-                                <% } %>
-                            </div>
-                        </div>
-                    <% }); %>
-                </div> <% } %>
+                        <%# Habilidades soltas %>
+                        <% habsRaiz.forEach((nome, i) => { %>
+                            <%- include('partials/card-habilidade', { nome: nome, infoHab: habs[nome] || {}, posicao: posHab(nome, i), dentroGaveta: false, gaveta: '', podeEditar: podeEditar, qtdTormenta: qtdTormenta }) %>
+                        <% }); %>
+                    </div>
+                <% } %>
             </div>
 
             <div id="aba-magias" class="tab-content-dir">
@@ -1797,13 +1784,15 @@
     window.classesRPG = <%- JSON.stringify(dadosLivro.classesRPG || {}) %>;
     window.racasRPG = <%- JSON.stringify(dadosLivro.racasRPG || {}) %>;
     window.deusesRPG = <%- JSON.stringify(dadosLivro.deusesRPG || {}) %>;
+
+    window.classeHomebrewAtual = <%= personagem.classeHomebrew === true %>;
+    window.usaHomebrewAtual = <%= personagem.usaHomebrew === true %>;
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="/scripts/sorteioRT.js"></script>
 <script src="/scripts/personagem-detalhes.js"></script>
 <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
 <% } %>
 <%- include('partials/rodape') %>

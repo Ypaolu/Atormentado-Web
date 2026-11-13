@@ -1,0 +1,23 @@
+.grid-cards { 
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    width: 100%;
+}
+
+.card-item { 
+    background: rgba(20,20,20,0.8); 
+    padding: 20px 40px;
+    border-radius: 12px; 
+    display: flex; 
+    align-items: center; 
+    min-height: 160px;
+    width: calc(33.333% - 20px); 
+    min-width: 310px;
+    height: auto;
+    gap: 30px; 
+    border: 1px solid #890000;
+    box-sizing: border-box;
+    position: relative;
+}

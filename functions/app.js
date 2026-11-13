@@ -633,11 +633,11 @@ app.get('/', async (req, res) => {
         },
         */
        
-        {
+        /*{
             titulo: "Halloween 2026 👻🎃",
             descricao: "Comemore o halloween desse ano com uma moldura especial!",
             resgate: true
-        }
+        }*/
         
     ];
 
@@ -1321,6 +1321,113 @@ app.post('/api/comercio/comprar', loginObrigatorio, async (req, res) => {
     }
 });
 
+const tentativasResgate = new Map();
+
+function resgateLimitado(uid) {
+    const agora = Date.now();
+    const recentes = (tentativasResgate.get(uid) || []).filter(t => agora - t < 60 * 1000);
+    if (recentes.length >= 5) {
+        tentativasResgate.set(uid, recentes);
+        return true;
+    }
+    recentes.push(agora);
+    tentativasResgate.set(uid, recentes);
+    return false;
+}
+
+const paraLista = (v) =>
+    (Array.isArray(v) ? v : (v ? [v] : []))
+        .map(x => String(x).trim())
+        .filter(Boolean);
+
+app.post('/api/comercio/resgatar', loginObrigatorio, async (req, res) => {
+    try {
+        const uid = req.session.user;
+        const codigo = String(req.body?.codigo || '').trim().toLowerCase();
+
+        if (!codigo || codigo.length > 100 || codigo.includes('/') || /^(\.{1,2}|__.*__)$/.test(codigo)) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Código inválido.' });
+        }
+
+        if (resgateLimitado(uid)) {
+            return res.status(429).json({ status: 'erro', mensagem: 'Muitas tentativas. Aguarde um minuto.' });
+        }
+
+        const codRef = db.collection('codiguins').doc(codigo);
+        const userRef = db.collection('usuarios').doc(uid);
+
+        const resultado = await db.runTransaction(async (t) => {
+            const [codDoc, userDoc] = await Promise.all([t.get(codRef), t.get(userRef)]);
+
+            if (!codDoc.exists) throw new Error('CODIGO_INVALIDO');
+            if (!userDoc.exists) throw new Error('USUARIO_NAO_ENCONTRADO');
+
+            const cod = codDoc.data();
+            const user = userDoc.data();
+
+            if ((user.codigosResgatados || []).includes(codigo)) {
+                throw new Error('JA_RESGATOU');
+            }
+
+            const limite = Number(cod.limite) || 0;
+            const resgatado = Number(cod.resgatado) || 0;
+            if (limite > 0 && resgatado >= limite) throw new Error('ESGOTADO');
+
+            const insigniasUsuario = user.insignias || [];
+            const titulosUsuario = user.titulos || [];
+
+            const novasInsignias = [...new Set(paraLista(cod.insignia))]
+                .filter(i => !insigniasUsuario.includes(i));
+            const novosTitulos = [...new Set(paraLista(cod.titulo))]
+                .filter(tt => !titulosUsuario.includes(tt));
+            const rt = Math.max(0, Number(cod.valorRT) || 0);
+
+            if (!novasInsignias.length && !novosTitulos.length && rt === 0) {
+                throw new Error('NADA_NOVO');
+            }
+
+            const saldoAtual = Number(user.resquiciosTempestade?.valorRT) || 0;
+            const novoSaldo = saldoAtual + rt;
+
+            const upd = { codigosResgatados: FieldValue.arrayUnion(codigo) };
+            if (novasInsignias.length) upd.insignias = FieldValue.arrayUnion(...novasInsignias);
+            if (novosTitulos.length) upd.titulos = FieldValue.arrayUnion(...novosTitulos);
+            if (rt > 0) upd['resquiciosTempestade.valorRT'] = novoSaldo;
+
+            t.update(userRef, upd);
+
+            const totalResgates = resgatado + 1;
+            if (limite > 0 && totalResgates >= limite) {
+                t.delete(codRef);
+            } else {
+                t.update(codRef, { resgatado: totalResgates });
+            }
+
+            return {
+                novoSaldo,
+                recompensas: { insignias: novasInsignias, titulos: novosTitulos, rt }
+            };
+        });
+
+        return res.json({ status: 'sucesso', ...resultado });
+    } catch (error) {
+        const mensagens = {
+            'CODIGO_INVALIDO': 'Código inválido ou expirado.',
+            'USUARIO_NAO_ENCONTRADO': 'Usuário não encontrado.',
+            'JA_RESGATOU': 'Você já resgatou este código.',
+            'ESGOTADO': 'Este código já atingiu o limite de resgates.',
+            'NADA_NOVO': 'Você já possui todas as recompensas deste código.'
+        };
+
+        if (mensagens[error.message]) {
+            return res.status(400).json({ status: 'erro', mensagem: mensagens[error.message] });
+        }
+
+        console.error('Erro ao resgatar código:', error);
+        return res.status(500).json({ status: 'erro', mensagem: 'Erro ao processar o código. Tente novamente.' });
+    }
+});
+
 app.get('/api/busca-usuarios', loginObrigatorio, (req, res) => {
     const q = req.query.q || '';
     if (!q || !cacheComunidade.dados || !cacheComunidade.dados.todosUsuarios) {
@@ -1862,6 +1969,10 @@ app.post('/salvar-homebrew/:categoria/:id_doc', loginObrigatorio, async (req, re
         console.error("Erro ao salvar homebrew:", error);
         res.status(500).send("Erro ao salvar os dados.");
     }
+});
+
+app.get('/novo-personagem', loginObrigatorio, async (req, res) => {
+    res.render('novo-personagem');
 });
 
 app.get('/personagens', loginObrigatorio, async (req, res) => {
@@ -2562,7 +2673,7 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
             'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 
             'magia.atributoChaveInfo.modificador', 'carga.cargaExtra', 'carga.cargaMaxima',
-            'inventario.tibares', 'inventario.tibaresCobre', 'inventario.tibaresOuro', 'visibilidade', 'permissaoEdicao'
+            'inventario.tibares', 'inventario.tibaresCobre', 'inventario.tibaresOuro', 'visibilidade', 'permissaoEdicao', 'usaHomebrew'
         ];
         const updates = {};
 

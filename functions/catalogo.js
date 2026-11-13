@@ -12,6 +12,12 @@ const tabelaPrecos = {
         'Raro': 400,
         'Épico': 500,
         'Lendário': 1000
+    },
+    'Caixa': {
+        'Raro': 1200,
+        'Épico': 1800,
+        'Lendário': 3000,
+        'Paranormal': 3000
     }
 };
 
@@ -59,6 +65,15 @@ const catalogoBruto = [
 
     { id: 'm19', tipo: 'Moldura', raridade: 'Lendário', nome: '4 Elementos', img: 'assets/molduras/moldura_insignia_4elementos.png', criador: null, desc: 'Inspirado nos elementos de Fogo, Gelo, Água e Terra' },
     { id: 't12', tipo: 'Título', raridade: 'Lendário', nome: 'Lenda dos Campeões', img: null, criador: null },
+
+    { id: 'c1', tipo: 'Caixa', raridade: 'Raro', nome: 'Caixa Rara', img: null, criador: null },
+    { id: 'c2', tipo: 'Caixa', raridade: 'Épico', nome: 'Caixa Épica', img: null, criador: null },
+    { id: 'c3', tipo: 'Caixa', raridade: 'Lendário', nome: 'Caixa Lendária', img: null, criador: null },
+    { id: 'c4', tipo: 'Caixa', raridade: 'Paranormal', nome: 'Caixa Sangrenta', img: null, criador: null },
+    { id: 'c5', tipo: 'Caixa', raridade: 'Paranormal', nome: 'Caixa de Lodo', img: null, criador: null },
+    { id: 'c6', tipo: 'Caixa', raridade: 'Paranormal', nome: 'Caixa Dourada', img: null, criador: null },
+    { id: 'c7', tipo: 'Caixa', raridade: 'Paranormal', nome: 'Caixa RGB', img: null, criador: null },
+    { id: 'c8', tipo: 'Caixa', raridade: 'Paranormal', nome: 'Caixa Impossível', img: null, criador: null },
 ];
 
 const catalogoCosmeticos = catalogoBruto.map(item => ({

@@ -33,38 +33,53 @@ function usuarioJaPossuiItem(item) {
     return false;
 }
 
+let filtroTipoAtual = 'Moldura'; 
+let raridadeAtual = 'Comum';
+
 function abrirAba(raridadeDesejada) {
+    raridadeAtual = raridadeDesejada;
+    
     document.querySelectorAll('.aba-btn').forEach(btn => {
         btn.classList.toggle('ativa', btn.innerText === raridadeDesejada);
     });
 
-    renderizarItens(raridadeDesejada);
+    renderizarLoja();
 }
 
-function renderizarItens(raridade) {
+function ativarFiltro(tipoDesejado) {
+    filtroTipoAtual = tipoDesejado;
+
+    document.querySelectorAll('.filtro-btn').forEach(btn => {
+        btn.classList.toggle('ativo', btn.innerText.includes(tipoDesejado));
+    });
+
+    const abas = document.querySelector('.abas-container');
+    if (abas) abas.style.display = tipoDesejado === 'Resgate' ? 'none' : 'flex';
+
+    renderizarLoja();
+}
+
+function renderizarLoja() {
+    if (filtroTipoAtual === 'Resgate') {
+        renderizarResgate();
+        return;
+    }
     const container = document.getElementById('loja-conteudo');
     
-    const itensDaAba = catalogoCosmeticos.filter(item => item.raridade === raridade);
-    
-    const molduras = itensDaAba.filter(item => item.tipo === 'Moldura');
-    const titulos = itensDaAba.filter(item => item.tipo === 'Título');
+    const itensFiltrados = catalogoCosmeticos.filter(item => {
+        const correspondeTipo = item.tipo === filtroTipoAtual;
+        const correspondeRaridade = item.raridade === raridadeAtual;
+        return correspondeTipo && correspondeRaridade;
+    });
 
     let html = '';
 
-    if (molduras.length > 0) {
-        html += `<h2 class="categoria-titulo">Molduras</h2><div class="grid-itens">`;
-        molduras.forEach(item => html += criarCardItem(item));
+    if (itensFiltrados.length > 0) {
+        html += `<h2 class="categoria-titulo">${filtroTipoAtual}s</h2><div class="grid-itens">`;
+        itensFiltrados.forEach(item => html += criarCardItem(item));
         html += `</div>`;
-    }
-
-    if (titulos.length > 0) {
-        html += `<h2 class="categoria-titulo" style="margin-top: 30px;">Títulos</h2><div class="grid-itens">`;
-        titulos.forEach(item => html += criarCardItem(item));
-        html += `</div>`;
-    }
-
-    if (html === '') {
-        html = '<p class="vazio">Nenhum item desta raridade disponível no momento.</p>';
+    } else {
+        html = `<p class="vazio">Nenhum item do tipo "${filtroTipoAtual}" com raridade "${raridadeAtual}" disponível no momento.</p>`;
     }
 
     container.innerHTML = html;
@@ -211,7 +226,7 @@ async function comprarItem(id, preco) {
             });
 
             const abaAtiva = document.querySelector('.aba-btn.ativa')?.innerText || 'Rara';
-            renderizarItens(abaAtiva);
+            renderizarLoja(); 
         } else {
             Swal.fire({
                 icon: 'error', title: 'Não foi possível comprar', text: data.mensagem,
@@ -228,4 +243,96 @@ async function comprarItem(id, preco) {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => abrirAba('Comum'));
+const estiloSwal = {
+    background: '#222',
+    color: '#fff',
+    confirmButtonColor: '#890000',
+    customClass: { popup: 'popup-borda-vermelha' }
+};
+
+function escaparHTML(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto;
+    return div.innerHTML;
+}
+
+function atualizarSaldoNaTela(saldo) {
+    window.USUARIO_RT = saldo;
+    document.getElementById('rt-valor-display').textContent = `${saldo} RT`;
+}
+
+function renderizarResgate() {
+    const container = document.getElementById('loja-conteudo');
+    container.innerHTML = `
+        <h2 class="categoria-titulo">Resgatar código</h2>
+        <p class="resgate-texto">Tem um código? Digite abaixo para receber sua recompensa.</p>
+        <form class="resgate-box" onsubmit="event.preventDefault(); resgatarCodigo();">
+            <input type="text" id="codigo-resgate" class="resgate-input"
+                   placeholder="Digite seu código" maxlength="100"
+                   autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="submit" id="btn-resgatar" class="btn-comprar">Resgatar</button>
+        </form>
+    `;
+}
+
+async function resgatarCodigo() {
+    const input = document.getElementById('codigo-resgate');
+    const btn = document.getElementById('btn-resgatar');
+    const codigo = input.value.trim();
+    if (!codigo) return;
+
+    btn.disabled = true;
+
+    try {
+        const resposta = await fetch('/api/comercio/resgatar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codigo })
+        });
+        const data = await resposta.json();
+
+        if (data.status !== 'sucesso') {
+            await Swal.fire({
+                icon: 'error',
+                title: 'Não foi possível resgatar',
+                text: data.mensagem,
+                ...estiloSwal
+            });
+            return;
+        }
+
+        const { insignias = [], titulos = [], rt = 0 } = data.recompensas;
+
+        insignias.forEach(i => window.USUARIO_INSIGNIAS.push(i));
+        titulos.forEach(t => window.USUARIO_TITULOS.push(t));
+        if (rt > 0) atualizarSaldoNaTela(data.novoSaldo);
+
+        const linhas = [];
+        if (rt > 0) linhas.push(`+${rt} RT`);
+        insignias.forEach(i => linhas.push(`Moldura: ${escaparHTML(i)}`));
+        titulos.forEach(t => linhas.push(`Título: ${escaparHTML(t)}`));
+
+        input.value = '';
+
+        await Swal.fire({
+            icon: 'success',
+            title: 'Código resgatado!',
+            html: linhas.map(l => `<p>${l}</p>`).join(''),
+            ...estiloSwal
+        });
+    } catch (e) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Erro de conexão',
+            text: 'Tente novamente.',
+            ...estiloSwal
+        });
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    ativarFiltro('Moldura');
+    abrirAba('Comum');
+});
