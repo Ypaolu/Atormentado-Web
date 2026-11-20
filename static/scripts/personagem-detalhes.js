@@ -167,7 +167,7 @@ window.toggleEditAtributos = async function() {
 
         const difCon = atributosAtualizados["atributos.constituição"] - conAntiga;
         if (difCon !== 0) {
-            const nivelClasse = parseInt(document.getElementById('input-nivel').value) || 1;
+            const nivelClasse = parseInt(document.getElementById('texto-nivel-estatico').innerText) || 1;
             const novaVidaMax = Math.max(1, lerMaximo('vida') + difCon * nivelClasse);
 
             const v = aplicarNovoMaximo('vida', novaVidaMax);
@@ -314,8 +314,12 @@ window.abrirModalDivindade = async function() {
     if (!window.podeEditar) return;
 
     const deusAtual = document.getElementById('input-divindade').value || 'Nenhum';
-    const nomesDeuses = ['Nenhum', ...Object.keys(window.deusesRPG || {})];
-
+    const hbDivindades = usaHomebrewAgora() ? Object.keys(coletarHomebrewsPorTipo('Divindade')) : [];
+    const nomesDeuses = [
+        'Nenhum',
+        ...Object.keys(window.deusesRPG || {}),
+        ...hbDivindades.filter(n => !(window.deusesRPG || {})[n])
+    ];
     if (!nomesDeuses.includes(deusAtual)) nomesDeuses.push(deusAtual);
 
     const result = await Swal.fire({
@@ -342,39 +346,29 @@ window.abrirModalDivindade = async function() {
     if (!result.isConfirmed) return;
 
     const deusSelecionado = result.value;
-    const dadosDeus = (window.deusesRPG || {})[deusSelecionado];
-    const campos = {};
+    const campos = { deus: deusSelecionado === 'Nenhum' ? null : deusSelecionado };
 
-    campos['deus'] = deusSelecionado === 'Nenhum' ? null : deusSelecionado;
+    const obrigacao = deusSelecionado === 'Nenhum' ? '' : obterObrigacaoDoDeus(deusSelecionado);
+    const chaveObrigacao = cam('habilidades', 'Obrigações e Restrições');
 
-    if (deusSelecionado !== 'Nenhum' && dadosDeus) {
-        const obrigacao = (dadosDeus['Obrigações e Restrições'] || '').toString();
-        campos['habilidades.Obrigações e Restrições'] = {
-            descricao: `<p>${obrigacao.replace(/\n/g, '<br>')}</p>`,
+    if (obrigacao.trim()) {
+        const jaTemHtml = /<[a-z][\s\S]*>/i.test(obrigacao);
+        campos[chaveObrigacao] = {
+            descricao: jaTemHtml ? obrigacao : `<p>${obrigacao.replace(/\n/g, '<br>')}</p>`,
             tag: deusSelecionado
         };
-    } else if (deusSelecionado === 'Nenhum') {
-        campos['habilidades.Obrigações e Restrições'] = null;
+    } else {
+        campos[chaveObrigacao] = null;
     }
-
-    const persoId = document.getElementById('personagem-id')?.value || window.location.pathname.split('/').pop();
 
     try {
         await salvarCamposPersonagem(campos);
-
         document.getElementById('texto-divindade').innerText = deusSelecionado === 'Nenhum' ? 'Nenhuma' : deusSelecionado;
         document.getElementById('input-divindade').value = deusSelecionado === 'Nenhum' ? '' : deusSelecionado;
-
         await recarregarAbaDinamicamente('aba-habilidades');
     } catch (err) {
         console.error('Erro ao salvar divindade:', err);
-        Swal.fire({
-            icon: 'error',
-            title: 'Erro ao salvar',
-            background: '#111',
-            color: '#fff',
-            customClass: { popup: 'popup-borda-vermelha' }
-        });
+        Swal.fire({ icon: 'error', title: 'Erro ao salvar', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
     }
 };
 
@@ -783,22 +777,73 @@ function toggleDescricao(headerElement) {
     }
 }
 
-const CORES_GAVETA = [
-    '#FFFFFF',
-    '#E53935',
-    '#FB8C00',
-    '#FDD835',
-    '#C9FF00',
-    '#43A047',
-    '#00ACC1',
-    '#1E88E5',
-    '#8E24AA',
-    '#FF009D',
-    '#C25278',
-    '#804F34'
-];
+function coletarHomebrewsPorTipo(tipo) {
+    const mapa = {};
+    (window.hbsUsuarioGlobais || []).forEach(h => {
+        if (h && h.tipo === tipo && h.nome) mapa[h.nome] = h;
+    });
+    (window.hbsCampanhaGlobais || []).forEach(h => {
+        if (h && h.tipo === tipo && h.nome && (h.visivel === true || h.visivel === 'true')) mapa[h.nome] = h;
+    });
+    return mapa;
+}
 
-window._gavetasAbertas = window._gavetasAbertas || new Set();
+function usaHomebrewAgora() {
+    return window.classeHomebrewAtual === true || window.usaHomebrewAtual === true;
+}
+
+function ganhoVidaPorNivelEfetivo(vidaPorNivel, con) {
+    return Math.max(1, vidaPorNivel + con);
+}
+
+function obterGanhoClasse(nomeClasse, { mc = null, principal = false } = {}) {
+    const n = v => parseInt(v) || 0;
+
+    if (principal && window.classeHomebrewAtual === true) {
+        return { vpn: n(window.vidaPorNivelBaseAtual), mpn: n(window.manaPorNivelBaseAtual) };
+    }
+    const rpg = (window.classesRPG || {})[nomeClasse];
+    if (rpg) return { vpn: n(rpg.vidaPorNivel), mpn: n(rpg.mpPorNivel) };
+
+    if (mc && mc.homebrew === true) return { vpn: n(mc.vidaPorNivel), mpn: n(mc.mpPorNivel) };
+
+    const hb = coletarHomebrewsPorTipo('Classe')[nomeClasse];
+    if (hb) return { vpn: n(hb.vidaNivel), mpn: n(hb.mana) };
+
+    return null;
+}
+
+function marcarHomebrewNaMulticlasse(mc, hbClasses) {
+    if ((window.classesRPG || {})[mc.classe] || mc.homebrew === true) return;
+    const hb = hbClasses[mc.classe];
+    if (hb) {
+        mc.homebrew = true;
+        mc.vidaPorNivel = parseInt(hb.vidaNivel) || 0;
+        mc.mpPorNivel = parseInt(hb.mana) || 0;
+    }
+}
+
+function obterObrigacaoDoDeus(nome) {
+    const livro = (window.deusesRPG || {})[nome];
+    if (livro) return String(livro['Obrigações e Restrições'] || '');
+    const hb = coletarHomebrewsPorTipo('Divindade')[nome];
+    return hb ? String(hb.obrigacoes || '') : '';
+}
+
+const SEP_CAMINHO = '\u001f';
+const cam = (...partes) => partes.join(SEP_CAMINHO);
+
+const GAVETAS_CFG = {
+    habilidades: { campo: 'habilidades', abaId: 'aba-habilidades', listaId: 'lista-habilidades-sortable', buscaId: 'buscaHabilidades', plural: 'habilidades' },
+    magias:      { campo: 'magia',        abaId: 'aba-magias',       listaId: 'lista-magias-sortable',       buscaId: 'buscaMagias',       plural: 'magias' }
+};
+
+window._gavetasAbertas = { habilidades: new Set(), magias: new Set() };
+
+const caminhoItem = (tipo, nome, campo) =>
+    campo ? cam(GAVETAS_CFG[tipo].campo, nome, campo) : cam(GAVETAS_CFG[tipo].campo, nome);
+const caminhoGaveta = (tipo, nome, campo) =>
+    campo ? cam(GAVETAS_CFG[tipo].campo, '_gavetas', nome, campo) : cam(GAVETAS_CFG[tipo].campo, '_gavetas', nome);
 
 function corHexParaInt(hex) { return 0xFF000000 + parseInt(hex.replace('#', ''), 16); }
 
@@ -812,13 +857,18 @@ async function salvarCamposPersonagem(campos) {
     if (!res.ok) throw new Error('Falha ao salvar');
 }
 
-function listaHab() { return document.getElementById('lista-habilidades-sortable'); }
-function cardsRaiz() { return Array.from(listaHab()?.querySelectorAll(':scope > .habilidade-card') || []); }
-function gavetasDom() { return Array.from(listaHab()?.querySelectorAll(':scope > .gaveta-card') || []); }
-function gavetaExiste(nome) { return gavetasDom().some(g => g.dataset.gaveta === nome); }
+function tipoDaLista(el) {
+    const lista = el.closest('.lista-gavetas');
+    return (lista && lista.dataset.tipo) || 'habilidades';
+}
+function listaGav(tipo) { return document.getElementById(GAVETAS_CFG[tipo].listaId); }
+function cardsRaiz(tipo) { return Array.from(listaGav(tipo)?.querySelectorAll(':scope > .habilidade-card') || []); }
+function gavetasDom(tipo) { return Array.from(listaGav(tipo)?.querySelectorAll(':scope > .gaveta-card') || []); }
+function gavetaExiste(tipo, nome) { return gavetasDom(tipo).some(g => g.dataset.gaveta === nome); }
 
 window.toggleGaveta = function(header) {
     const card = header.closest('.gaveta-card');
+    const tipo = tipoDaLista(card);
     const conteudo = card.querySelector('.gaveta-conteudo');
     const seta = header.querySelector('.seta-expandir');
     const nome = card.dataset.gaveta;
@@ -826,22 +876,22 @@ window.toggleGaveta = function(header) {
 
     conteudo.style.display = abrir ? 'block' : 'none';
     seta.style.transform = abrir ? 'rotate(180deg)' : 'rotate(0deg)';
-    if (abrir) _gavetasAbertas.add(nome); else _gavetasAbertas.delete(nome);
+    if (abrir) _gavetasAbertas[tipo].add(nome); else _gavetasAbertas[tipo].delete(nome);
 };
 
-function restaurarGavetasAbertas() {
-    gavetasDom().forEach(card => {
-        if (_gavetasAbertas.has(card.dataset.gaveta)) {
+function restaurarGavetasAbertas(tipo) {
+    if (!tipo) { Object.keys(GAVETAS_CFG).forEach(restaurarGavetasAbertas); return; }
+    gavetasDom(tipo).forEach(card => {
+        if (_gavetasAbertas[tipo].has(card.dataset.gaveta)) {
             card.querySelector('.gaveta-conteudo').style.display = 'block';
             card.querySelector('.gaveta-header .seta-expandir').style.transform = 'rotate(180deg)';
         }
     });
 }
-document.addEventListener('DOMContentLoaded', restaurarGavetasAbertas);
+document.addEventListener('DOMContentLoaded', () => restaurarGavetasAbertas());
 
 async function abrirModalGaveta({ titulo, nomeInicial = '', corInicial = null }) {
-    const corAtual = (corInicial || CORES_GAVETA[0]).toUpperCase();
-    const paleta = CORES_GAVETA.includes(corAtual) ? CORES_GAVETA : [corAtual, ...CORES_GAVETA];
+    const corAtual = (corInicial || '#890000').toLowerCase();
 
     const result = await Swal.fire({
         title: titulo,
@@ -851,10 +901,9 @@ async function abrirModalGaveta({ titulo, nomeInicial = '', corInicial = null })
                 <input id="swal-gav-nome" value="${nomeInicial.replace(/"/g, '&quot;')}" style="${swalInputDarkStyle}" placeholder="Ex: Magias de Fogo">
             </div>
             <div style="text-align: left;">
-                <label style="${labelStyle}">Cor</label>
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;">
-                    ${paleta.map(c => `<div class="gaveta-cor-opcao ${c === corAtual ? 'selecionada' : ''}" data-cor="${c}" style="background: ${c};"></div>`).join('')}
-                </div>
+                <label style="${labelStyle}">Cor da gaveta</label>
+                <input type="color" id="swal-gav-cor" value="${corAtual}"
+                       style="display: block; width: 100%; height: 40px; margin-top: 5px; padding: 2px; background: #222; border: 1px solid #444; border-radius: 4px; cursor: pointer;">
             </div>
         `,
         background: '#111',
@@ -866,19 +915,11 @@ async function abrirModalGaveta({ titulo, nomeInicial = '', corInicial = null })
         confirmButtonColor: '#890000',
         cancelButtonColor: '#444',
         customClass: { popup: 'popup-borda-vermelha' },
-        didOpen: () => {
-            const opcoes = document.querySelectorAll('.gaveta-cor-opcao');
-            opcoes.forEach(el => el.addEventListener('click', () => {
-                opcoes.forEach(o => o.classList.remove('selecionada'));
-                el.classList.add('selecionada');
-            }));
-        },
         preConfirm: () => {
             const nome = document.getElementById('swal-gav-nome').value.trim();
             if (!nome) { Swal.showValidationMessage('O nome da gaveta é obrigatório!'); return false; }
-            if (nome.includes('.')) { Swal.showValidationMessage('O nome não pode conter ponto.'); return false; }
-            const sel = document.querySelector('.gaveta-cor-opcao.selecionada');
-            return { nome, cor: sel ? sel.dataset.cor : CORES_GAVETA[0] };
+            const cor = document.getElementById('swal-gav-cor').value;
+            return { nome, cor };
         }
     });
 
@@ -890,9 +931,10 @@ function erroGaveta(err) {
     Swal.fire({ icon: 'error', title: 'Erro ao salvar', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
 }
 
-async function perguntarEngavetar(nomeA, nomeB) {
+async function perguntarEngavetar(tipo, nomeA, nomeB) {
+    const plural = GAVETAS_CFG[tipo].plural;
     const conf = await Swal.fire({
-        title: 'Engavetar habilidades?',
+        title: `Engavetar ${plural}?`,
         text: `Deseja engavetar "${nomeA}" e "${nomeB}"?`,
         icon: 'question',
         background: '#111',
@@ -910,38 +952,37 @@ async function perguntarEngavetar(nomeA, nomeB) {
     const dados = await abrirModalGaveta({ titulo: 'Nova Gaveta' });
     if (!dados) return;
 
-    const existente = gavetaExiste(dados.nome);
-
     const campos = {
-        [`habilidades.${nomeA}.gaveta`]: dados.nome,
-        [`habilidades.${nomeB}.gaveta`]: dados.nome
+        [caminhoItem(tipo, nomeA, 'gaveta')]: dados.nome,
+        [caminhoItem(tipo, nomeB, 'gaveta')]: dados.nome
     };
-    if (!existente) campos[`gavetas.${dados.nome}`] = { cor: corHexParaInt(dados.cor) };
+    if (!gavetaExiste(tipo, dados.nome)) campos[caminhoGaveta(tipo, dados.nome)] = { cor: corHexParaInt(dados.cor) };
 
     try {
         await salvarCamposPersonagem(campos);
-        _gavetasAbertas.add(dados.nome);
-        await recarregarAbaDinamicamente('aba-habilidades');
+        _gavetasAbertas[tipo].add(dados.nome);
+        await recarregarAbaDinamicamente(GAVETAS_CFG[tipo].abaId);
     } catch (err) { erroGaveta(err); }
 }
 
-async function adicionarNaGaveta(nomeHab, gaveta) {
+async function adicionarNaGaveta(tipo, nomeItem, gaveta) {
     try {
-        await salvarCamposPersonagem({ [`habilidades.${nomeHab}.gaveta`]: gaveta });
-        _gavetasAbertas.add(gaveta);
-        await recarregarAbaDinamicamente('aba-habilidades');
+        await salvarCamposPersonagem({ [caminhoItem(tipo, nomeItem, 'gaveta')]: gaveta });
+        _gavetasAbertas[tipo].add(gaveta);
+        await recarregarAbaDinamicamente(GAVETAS_CFG[tipo].abaId);
     } catch (err) { erroGaveta(err); }
 }
 
-window.tirarDaGaveta = async function(nomeHab) {
+window.tirarDaGaveta = async function(nomeItem, tipo = 'habilidades') {
     try {
-        await salvarCamposPersonagem({ [`habilidades.${nomeHab}.gaveta`]: null });
-        await recarregarAbaDinamicamente('aba-habilidades');
+        await salvarCamposPersonagem({ [caminhoItem(tipo, nomeItem, 'gaveta')]: null });
+        await recarregarAbaDinamicamente(GAVETAS_CFG[tipo].abaId);
     } catch (err) { erroGaveta(err); }
 };
 
 window.editarGaveta = async function(botao) {
     const card = botao.closest('.gaveta-card');
+    const tipo = tipoDaLista(card);
     const nomeOriginal = card.dataset.gaveta;
 
     const dados = await abrirModalGaveta({
@@ -951,7 +992,7 @@ window.editarGaveta = async function(botao) {
     });
     if (!dados) return;
 
-    if (dados.nome !== nomeOriginal && gavetaExiste(dados.nome)) {
+    if (dados.nome !== nomeOriginal && gavetaExiste(tipo, dados.nome)) {
         Swal.fire({ icon: 'warning', title: 'Já existe uma gaveta com esse nome', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
         return;
     }
@@ -960,32 +1001,33 @@ window.editarGaveta = async function(botao) {
     const campos = {};
 
     if (dados.nome === nomeOriginal) {
-        campos[`gavetas.${nomeOriginal}.cor`] = novaCor;
+        campos[caminhoGaveta(tipo, nomeOriginal, 'cor')] = novaCor;
     } else {
-        campos[`gavetas.${dados.nome}`] = { cor: novaCor };
-        campos[`gavetas.${nomeOriginal}`] = null;
+        campos[caminhoGaveta(tipo, dados.nome)] = { cor: novaCor };
+        campos[caminhoGaveta(tipo, nomeOriginal)] = null;
         card.querySelectorAll('.habilidade-card').forEach(c => {
-            campos[`habilidades.${c.dataset.nomeHab}.gaveta`] = dados.nome;
+            campos[caminhoItem(tipo, c.dataset.nomeHab, 'gaveta')] = dados.nome;
         });
     }
 
     try {
         await salvarCamposPersonagem(campos);
         if (dados.nome !== nomeOriginal) {
-            _gavetasAbertas.delete(nomeOriginal);
-            _gavetasAbertas.add(dados.nome);
+            _gavetasAbertas[tipo].delete(nomeOriginal);
+            _gavetasAbertas[tipo].add(dados.nome);
         }
-        await recarregarAbaDinamicamente('aba-habilidades');
+        await recarregarAbaDinamicamente(GAVETAS_CFG[tipo].abaId);
     } catch (err) { erroGaveta(err); }
 };
 
 window.excluirGaveta = async function(botao) {
     const card = botao.closest('.gaveta-card');
+    const tipo = tipoDaLista(card);
     const nome = card.dataset.gaveta;
 
     const conf = await Swal.fire({
         title: `Apagar a gaveta "${nome}"?`,
-        text: 'As habilidades dentro dela voltam para a listagem normal.',
+        text: `As ${GAVETAS_CFG[tipo].plural} dentro dela voltam para a listagem normal.`,
         icon: 'warning',
         background: '#111',
         color: '#fff',
@@ -999,20 +1041,20 @@ window.excluirGaveta = async function(botao) {
     });
     if (!conf.isConfirmed) return;
 
-    const campos = { [`gavetas.${nome}`]: null };
+    const campos = { [caminhoGaveta(tipo, nome)]: null };
     card.querySelectorAll('.habilidade-card').forEach(c => {
-        campos[`habilidades.${c.dataset.nomeHab}.gaveta`] = null;
+        campos[caminhoItem(tipo, c.dataset.nomeHab, 'gaveta')] = null;
     });
 
     try {
         await salvarCamposPersonagem(campos);
-        _gavetasAbertas.delete(nome);
-        await recarregarAbaDinamicamente('aba-habilidades');
+        _gavetasAbertas[tipo].delete(nome);
+        await recarregarAbaDinamicamente(GAVETAS_CFG[tipo].abaId);
     } catch (err) { erroGaveta(err); }
 };
 
-async function reordenarRaiz(nome, nomeRef, depois) {
-    const raiz = cardsRaiz();
+async function reordenarRaiz(tipo, nome, nomeRef, depois) {
+    const raiz = cardsRaiz(tipo);
     const card = raiz.find(c => c.dataset.nomeHab === nome);
     const ref = raiz.find(c => c.dataset.nomeHab === nomeRef);
     if (!card || !ref) return;
@@ -1024,18 +1066,18 @@ async function reordenarRaiz(nome, nomeRef, depois) {
     if (depois) ref.after(card); else ref.before(card);
 
     const campos = {};
-    cardsRaiz().forEach((c, i) => {
+    cardsRaiz(tipo).forEach((c, i) => {
         c.dataset.posicao = valores[i];
-        campos[`habilidades.${c.dataset.nomeHab}.posicao`] = valores[i];
+        campos[caminhoItem(tipo, c.dataset.nomeHab, 'posicao')] = valores[i];
     });
 
     try { await salvarCamposPersonagem(campos); }
     catch (err) { erroGaveta(err); }
 }
 
-(function iniciarDragHabilidades() {
-    if (window._dragHabIniciado) return;
-    window._dragHabIniciado = true;
+(function iniciarDragGavetas() {
+    if (window._dragGavIniciado) return;
+    window._dragGavIniciado = true;
 
     let estado = null;
 
@@ -1045,47 +1087,96 @@ async function reordenarRaiz(nome, nomeRef, depois) {
     }
 
     function limparIndicadores() {
-        document.querySelectorAll('.drop-antes, .drop-depois, .drop-engavetar')
-            .forEach(el => el.classList.remove('drop-antes', 'drop-depois', 'drop-engavetar'));
+        document.querySelectorAll('.drop-engavetar')
+            .forEach(el => el.classList.remove('drop-engavetar'));
+    }
+
+    function removerPlaceholder() {
+        if (estado && estado.ph) estado.ph.remove();
+    }
+
+    function posicionarPlaceholder(refCard, depois) {
+        const ph = estado.ph;
+        const jaNoLugar = ph.isConnected &&
+            (depois ? refCard.nextElementSibling === ph : refCard.previousElementSibling === ph);
+        if (jaNoLugar) return;
+        if (depois) refCard.after(ph); else refCard.before(ph);
     }
 
     function atualizarAlvo() {
         limparIndicadores();
         estado.alvo = null;
 
-        const el = document.elementFromPoint(estado.x, estado.y);
-        const lista = listaHab();
-        if (!el || !lista || !lista.contains(el)) return;
+        const lista = listaGav(estado.tipoLista);
+        const aba = document.getElementById(GAVETAS_CFG[estado.tipoLista].abaId);
+        if (!lista || !aba) return;
 
-        const gaveta = el.closest('.gaveta-card');
-        if (gaveta) {
+        const ar = aba.getBoundingClientRect();
+        if (estado.x < ar.left || estado.x > ar.right || estado.y < ar.top || estado.y > ar.bottom) {
+            removerPlaceholder();
+            return;
+        }
+
+        const el = document.elementFromPoint(estado.x, estado.y);
+        const gaveta = el && el.closest('.gaveta-card');
+        if (gaveta && lista.contains(gaveta)) {
+            removerPlaceholder();
             gaveta.classList.add('drop-engavetar');
             estado.alvo = { tipo: 'gaveta', el: gaveta };
             return;
         }
 
-        const alvoCard = el.closest('#lista-habilidades-sortable > .habilidade-card');
-        if (!alvoCard || alvoCard === estado.card) return;
+        const ph = estado.ph;
+        const alturaPh = ph.isConnected ? ph.offsetHeight + 10 : 0;
 
-        const r = alvoCard.getBoundingClientRect();
-        const borda = Math.min(r.height * 0.25, 22);
-        const y = estado.y - r.top;
+        const naturais = cardsRaiz(estado.tipoLista)
+            .filter(c => c !== estado.card)
+            .map(c => {
+                const r = c.getBoundingClientRect();
+                const depoisDoPh = ph.isConnected &&
+                    (ph.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+                const top = r.top - (depoisDoPh ? alturaPh : 0);
+                return { c, top, bottom: top + r.height, h: r.height };
+            });
 
-        if (y < borda) {
-            alvoCard.classList.add('drop-antes');
-            estado.alvo = { tipo: 'antes', el: alvoCard };
-        } else if (y > r.height - borda) {
-            alvoCard.classList.add('drop-depois');
-            estado.alvo = { tipo: 'depois', el: alvoCard };
+        if (!naturais.length) { removerPlaceholder(); return; }
+
+        const y = estado.y;
+        const dentro = naturais.find(n => y >= n.top && y <= n.bottom);
+
+        if (dentro) {
+            const borda = Math.min(dentro.h * 0.25, 22);
+            const rel = y - dentro.top;
+
+            if (rel < borda) {
+                posicionarPlaceholder(dentro.c, false);
+                estado.alvo = { tipo: 'antes', el: dentro.c };
+            } else if (rel > dentro.h - borda) {
+                posicionarPlaceholder(dentro.c, true);
+                estado.alvo = { tipo: 'depois', el: dentro.c };
+            } else {
+                removerPlaceholder();
+                dentro.c.classList.add('drop-engavetar');
+                estado.alvo = { tipo: 'engavetar', el: dentro.c };
+            }
+            return;
+        }
+
+        const idx = naturais.filter(n => (n.top + n.bottom) / 2 < y).length;
+        if (idx >= naturais.length) {
+            const ultimo = naturais[naturais.length - 1].c;
+            posicionarPlaceholder(ultimo, true);
+            estado.alvo = { tipo: 'depois', el: ultimo };
         } else {
-            alvoCard.classList.add('drop-engavetar');
-            estado.alvo = { tipo: 'engavetar', el: alvoCard };
+            const proximo = naturais[idx].c;
+            posicionarPlaceholder(proximo, false);
+            estado.alvo = { tipo: 'antes', el: proximo };
         }
     }
 
     function autoScroll() {
         if (!estado) return;
-        const aba = document.getElementById('aba-habilidades');
+        const aba = document.getElementById(GAVETAS_CFG[estado.tipoLista].abaId);
         let rolou = false;
 
         if (aba) {
@@ -1093,7 +1184,7 @@ async function reordenarRaiz(nome, nomeRef, depois) {
             if (estado.y < r.top + 50)         { aba.scrollTop -= 12; rolou = true; }
             else if (estado.y > r.bottom - 50) { aba.scrollTop += 12; rolou = true; }
         }
-        if (estado.y < 50)                          { window.scrollBy(0, -12); rolou = true; }
+        if (estado.y < 50)                           { window.scrollBy(0, -12); rolou = true; }
         else if (estado.y > window.innerHeight - 50) { window.scrollBy(0, 12);  rolou = true; }
 
         if (rolou) atualizarAlvo();
@@ -1101,24 +1192,33 @@ async function reordenarRaiz(nome, nomeRef, depois) {
 
     function encerrar() {
         if (!estado) return null;
-        const { card, ghost, scrollTimer, alvo } = estado;
+        const { card, ghost, ph, scrollTimer, alvo, tipoLista } = estado;
         clearInterval(scrollTimer);
         ghost.remove();
+        ph.remove();
         card.classList.remove('arrastando');
         document.body.classList.remove('dnd-ativo');
         limparIndicadores();
         estado = null;
-        return { card, alvo };
+        return { card, alvo, tipoLista };
     }
 
     document.addEventListener('pointerdown', (e) => {
-        const handle = e.target.closest('#lista-habilidades-sortable > .habilidade-card .change-position');
+        const handle = e.target.closest('.lista-gavetas > .habilidade-card .change-position');
         if (!handle || !window.podeEditar) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (document.getElementById('buscaHabilidades')?.value.trim()) return; // sem arrastar durante a busca
+
+        const tipoLista = tipoDaLista(handle);
+        if (document.getElementById(GAVETAS_CFG[tipoLista].buscaId)?.value.trim()) return;
 
         e.preventDefault();
         const card = handle.closest('.habilidade-card');
+
+        const header = card.querySelector('.header-habilidade');
+        const ph = document.createElement('div');
+        ph.className = 'dnd-placeholder';
+        ph.style.height = ((header ? header.offsetHeight : 40) + 32) + 'px';
+        card.after(ph);
 
         const ghost = document.createElement('div');
         ghost.className = 'dnd-ghost';
@@ -1128,7 +1228,7 @@ async function reordenarRaiz(nome, nomeRef, depois) {
         card.classList.add('arrastando');
         document.body.classList.add('dnd-ativo');
 
-        estado = { card, ghost, alvo: null, x: e.clientX, y: e.clientY, scrollTimer: setInterval(autoScroll, 16) };
+        estado = { tipoLista, card, ghost, ph, alvo: null, x: e.clientX, y: e.clientY, scrollTimer: setInterval(autoScroll, 16) };
         moverGhost();
         if (handle.setPointerCapture) { try { handle.setPointerCapture(e.pointerId); } catch (_) {} }
     });
@@ -1147,11 +1247,12 @@ async function reordenarRaiz(nome, nomeRef, depois) {
         if (!fim || !fim.alvo) return;
 
         const nome = fim.card.dataset.nomeHab;
+        const t = fim.tipoLista;
         const { tipo, el } = fim.alvo;
 
-        if (tipo === 'gaveta')         await adicionarNaGaveta(nome, el.dataset.gaveta);
-        else if (tipo === 'engavetar') await perguntarEngavetar(nome, el.dataset.nomeHab);
-        else                           await reordenarRaiz(nome, el.dataset.nomeHab, tipo === 'depois');
+        if (tipo === 'gaveta')         await adicionarNaGaveta(t, nome, el.dataset.gaveta);
+        else if (tipo === 'engavetar') await perguntarEngavetar(t, nome, el.dataset.nomeHab);
+        else                           await reordenarRaiz(t, nome, el.dataset.nomeHab, tipo === 'depois');
     });
 
     document.addEventListener('pointercancel', () => { encerrar(); });
@@ -1335,91 +1436,53 @@ function filtrarAtaques() {
     }
 }
 
-function filtrarHabilidades() {
-    const termo = document.getElementById('buscaHabilidades').value.toLowerCase().trim();
-    const container = document.getElementById('lista-habilidades-sortable');
-    if (!container) return;
+function filtrarListaComGavetas(tipo, msgId, msgTexto) {
+    const cfg = GAVETAS_CFG[tipo];
+    const termo = document.getElementById(cfg.buscaId).value.toLowerCase().trim();
+    const lista = listaGav(tipo);
+    if (!lista) return;
+
+    const idResultados = 'busca-resultados-' + tipo;
+    let resultados = document.getElementById(idResultados);
+    if (!resultados) {
+        resultados = document.createElement('div');
+        resultados.id = idResultados;
+        resultados.style.cssText = 'display: none; flex-direction: column; width: 100%;';
+        lista.after(resultados);
+    }
 
     const buscando = termo !== '';
-    let encontrou = 0;
+    lista.style.display = buscando ? 'none' : 'flex';
+    resultados.style.display = buscando ? 'flex' : 'none';
+    resultados.innerHTML = '';
+    if (!buscando) return;
 
-    const msgAntiga = document.getElementById('msg-vazia-habs');
-    if (msgAntiga) msgAntiga.remove();
+    const cards = Array.from(lista.querySelectorAll('.habilidade-card'))
+        .filter(c => c.querySelector('h4').innerText.toLowerCase().includes(termo));
 
-    const bate = (card) => {
-        const nome = card.querySelector('h4').innerText.toLowerCase();
-        const tagEl = card.querySelector('.nome-tag-hab span');
-        const tag = tagEl ? tagEl.innerText.toLowerCase() : '';
-        return nome.includes(termo) || tag.includes(termo);
-    };
-
-    container.querySelectorAll(':scope > .habilidade-card').forEach(card => {
-        const ok = bate(card);
-        card.style.display = ok ? 'block' : 'none';
-        if (ok) encontrou++;
-    });
-
-    container.querySelectorAll(':scope > .gaveta-card').forEach(g => {
-        const nomeBate = (g.dataset.gaveta || '').toLowerCase().includes(termo);
-        let visiveis = 0;
-
-        g.querySelectorAll('.habilidade-card').forEach(card => {
-            const ok = nomeBate || bate(card);
-            card.style.display = ok ? 'block' : 'none';
-            if (ok) visiveis++;
-        });
-
-        const mostrar = !buscando || visiveis > 0;
-        g.style.display = mostrar ? 'block' : 'none';
-        g.classList.toggle('buscando', buscando && visiveis > 0);
-        if (mostrar) encontrou++;
-    });
-
-    if (encontrou === 0 && container.children.length > 0) {
+    if (!cards.length) {
         const msg = document.createElement('p');
-        msg.id = 'msg-vazia-habs';
-        msg.style.textAlign = 'center';
-        msg.style.marginTop = '20px';
-        msg.style.color = '#888';
-        msg.style.fontStyle = 'italic';
-        msg.innerText = 'Nenhuma habilidade encontrada com esse nome ou tag.';
-        container.appendChild(msg);
+        msg.id = msgId;
+        msg.style.cssText = 'text-align:center; margin-top:20px; color:#888; font-style:italic;';
+        msg.innerText = msgTexto;
+        resultados.appendChild(msg);
+        return;
     }
+
+    cards.forEach(card => {
+        const clone = card.cloneNode(true);
+        clone.querySelectorAll('.change-position, .remover-da-gaveta').forEach(el => el.remove());
+        clone.style.display = '';
+        resultados.appendChild(clone);
+    });
+}
+
+function filtrarHabilidades() {
+    filtrarListaComGavetas('habilidades', 'msg-vazia-habs', 'Nenhuma habilidade encontrada');
 }
 
 function filtrarMagias() {
-    let input = document.getElementById('buscaMagias').value.toLowerCase();
-    let container = document.getElementById('lista-magias-container');
-    
-    if (!container) return; 
-    
-    let cards = container.querySelectorAll('.habilidade-card');
-    let encontrou = 0;
-
-    let msgAntiga = document.getElementById('msg-vazia-magias');
-    if (msgAntiga) msgAntiga.remove();
-
-    cards.forEach(card => {
-        let nome = card.querySelector('h4').innerText.toLowerCase();
-        
-        if (nome.includes(input)) {
-            card.style.display = "block";
-            encontrou++;
-        } else {
-            card.style.display = "none";
-        }
-    });
-
-    if (encontrou === 0 && cards.length > 0) {
-        let msg = document.createElement('p');
-        msg.id = 'msg-vazia-magias';
-        msg.style.textAlign = 'center';
-        msg.style.marginTop = '20px';
-        msg.style.color = '#888';
-        msg.style.fontStyle = 'italic';
-        msg.innerText = 'Nenhuma magia encontrada com esse nome.';
-        container.appendChild(msg);
-    }
+    filtrarListaComGavetas('magias', 'msg-vazia-magias', 'Nenhuma magia encontrada');
 }
 
 async function atualizarCDMagia() {
@@ -1773,6 +1836,11 @@ function abrirModalMagia(isEdit, nomeAtual, info) {
                 return false;
             }
 
+            if (['_gavetas', 'atributoChaveInfo'].includes(nomeDigitado)) {
+                Swal.showValidationMessage('Esse nome é reservado.');
+                return false;
+            }
+
             let vDur = document.getElementById('swal-mag-dur').value;
             let durFinal = vDur === 'Outras' ? document.getElementById('swal-mag-dur-perso').value : vDur;
 
@@ -1825,13 +1893,18 @@ function abrirModalMagia(isEdit, nomeAtual, info) {
         if (result.isConfirmed) {
             const dataRetorno = result.value;
             const persoId = document.getElementById('personagem-id').value || window.location.pathname.split('/').pop();
-            let atualizacoes = {};
-            
+            const atualizacoes = {};
+
             if (isEdit && nomeAtual !== dataRetorno.nome) {
-                atualizacoes[`magia.${nomeAtual}`] = null; 
+                atualizacoes[cam('magia', nomeAtual)] = null;
             }
-            
-            atualizacoes[`magia.${dataRetorno.nome}`] = dataRetorno.dados;
+
+            const novaMagia = dataRetorno.dados;
+            if (isEdit) {
+                if (info.posicao != null) novaMagia.posicao = info.posicao;
+                if (info.gaveta) novaMagia.gaveta = info.gaveta;
+            }
+            atualizacoes[cam('magia', dataRetorno.nome)] = novaMagia;
 
             fetch(`/personagem/${persoId}/atualizar-multiplos`, {
                 method: 'POST',
@@ -1839,14 +1912,10 @@ function abrirModalMagia(isEdit, nomeAtual, info) {
                 body: JSON.stringify({ campos: atualizacoes })
             }).then(() => {
                 Swal.fire({
-                    icon: 'success', 
-                    title: 'Magia Salva!', 
-                    background: '#111', 
-                    color: '#fff', 
+                    icon: 'success', title: 'Magia Salva!', background: '#111', color: '#fff',
                     customClass: { popup: 'popup-borda-vermelha' },
-                    showConfirmButton: false, 
-                    timer: 1500})
-                .then(() => recarregarAbaDinamicamente('aba-magias')); 
+                    showConfirmButton: false, timer: 1500
+                }).then(() => recarregarAbaDinamicamente('aba-magias'));
             });
         }
     });
@@ -1892,7 +1961,7 @@ function excluirMagia(nome) {
             fetch(`/personagem/${persoId}/atualizar-multiplos`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: { [`magia.${nome}`]: null } })
+                body: JSON.stringify({ campos: { [cam('magia', nome)]: null } })
             }).then(() => {
                 Swal.fire({
                     icon: 'success',
@@ -2109,6 +2178,11 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
                 return false;
             }
             
+            if (['_gavetas'].includes(nomeDigitado)) {
+                Swal.showValidationMessage('Esse nome é reservado.');
+                return false;
+            }
+
             return {
                 novoNome: nomeDigitado,
                 novaTag: document.getElementById('swal-hab-tag-select').value === 'Outros' 
@@ -2124,7 +2198,7 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
             let atualizacoes = {};
             
             if (isEdit && nomeAtual !== dados.novoNome) {
-                atualizacoes[`habilidades.${nomeAtual}`] = null; 
+                atualizacoes[cam('habilidades', nomeAtual)] = null;
             }
             
             let novaHabilidadeData = {
@@ -2141,7 +2215,7 @@ function abrirModalHabilidade(isEdit, nomeAtual, tagAtual, descAtual, posicaoAtu
                 novaHabilidadeData.gaveta = gavetaAtual;
             }
 
-            atualizacoes[`habilidades.${dados.novoNome}`] = novaHabilidadeData;
+            atualizacoes[cam('habilidades', dados.novoNome)] = novaHabilidadeData;
 
             fetch(`/personagem/${persoId}/atualizar-multiplos`, {
                 method: 'POST',
@@ -2185,7 +2259,7 @@ function excluirHabilidade(nome) {
             fetch(`/personagem/${persoId}/atualizar-multiplos`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ campos: { [`habilidades.${nome}`]: null } })
+                body: JSON.stringify({ campos: { [cam('habilidades', nome)]: null } })
             }).then(() => {
                 Swal.fire({
                     icon: 'success',
@@ -2520,9 +2594,8 @@ async function recarregarAbaDinamicamente(abaId) {
                 }
             });
 
-            if (abaId === 'aba-habilidades') {
-                restaurarGavetasAbertas();
-            }
+            if (abaId === 'aba-habilidades') restaurarGavetasAbertas('habilidades');
+            if (abaId === 'aba-magias') restaurarGavetasAbertas('magias');
         }
     } catch (error) {
         console.error("Erro ao recarregar a aba dinamicamente:", error);
@@ -4982,8 +5055,13 @@ window.adicionarItemNaFicha = async function(idItem, origem = 'oficial', fonteHo
   try {
     Swal.close();
 
+    if (['_gavetas', 'atributoChaveInfo'].includes(item.nome)) {
+        Swal.fire({ icon: 'warning', title: 'Esse nome é reservado.', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
+        return;
+    }
+
     if (item.tipo === 'Magia') {
-      atualizacoes[`magia.${item.nome}`] = item;
+      atualizacoes[cam('magia', item.nome)] = item;
 
       await fetch(`/personagem/${persoId}/atualizar-multiplos`, {
         method: 'POST',
@@ -4993,7 +5071,7 @@ window.adicionarItemNaFicha = async function(idItem, origem = 'oficial', fonteHo
       await recarregarAbaDinamicamente('aba-magias');
     } 
     else if (item.tipo === 'Habilidade' || !item.tipo) { 
-      atualizacoes[`habilidades.${item.nome}`] = {
+      atualizacoes[cam('habilidades', item.nome)] = {
         descricao: item.descricao || '',
         tag: item.tag || item.classe || 'Outros'
       };
@@ -6020,22 +6098,29 @@ function toggleDropdownNivel(event) {
     event.stopPropagation();
     const dropdown = document.getElementById('dropdown-nivel');
 
-    if (dropdown.innerHTML.trim() === '') {
-        for (let n = 1; n <= 20; n++) {
-            const div = document.createElement('div');
-            div.className = 'dropdown-item';
-            div.innerText = n;
-            div.style.padding = '8px';
-            div.style.cursor = 'pointer';
-            div.style.color = 'white';
-            div.onmouseover = () => div.style.backgroundColor = '#333';
-            div.onmouseout = () => div.style.backgroundColor = 'transparent';
-            div.onclick = () => selecionarNivel(n);
-            dropdown.appendChild(div);
-        }
+    if (dropdown.style.display !== 'none') {
+        dropdown.style.display = 'none';
+        return;
     }
 
-    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    const somaMulti = (Array.isArray(window.multiclassesData) ? window.multiclassesData : [])
+        .reduce((s, m) => s + (parseInt(m.nivel) || 0), 0);
+    const maximo = Math.max(1, 20 - somaMulti);
+
+    dropdown.innerHTML = '';
+    for (let n = 1; n <= maximo; n++) {
+        const div = document.createElement('div');
+        div.className = 'dropdown-item';
+        div.innerText = n;
+        div.style.padding = '8px';
+        div.style.cursor = 'pointer';
+        div.style.color = 'white';
+        div.onmouseover = () => div.style.backgroundColor = '#333';
+        div.onmouseout = () => div.style.backgroundColor = 'transparent';
+        div.onclick = () => selecionarNivel(n);
+        dropdown.appendChild(div);
+    }
+    dropdown.style.display = 'block';
 }
 
 document.addEventListener('click', () => {
@@ -6089,16 +6174,16 @@ async function selecionarNivel(novoNivel) {
     updates.nivelPersonagem = nivelPersoNovo;
 
     const classe = document.getElementById('hidden-classe-nome')?.value;
-    const dadosClasse = (window.classesRPG || {})[classe];
+    const ganho = obterGanhoClasse(classe, { principal: true });
 
-    if (dadosClasse) {
+    if (ganho) {
         const con = parseInt(document.getElementById('span-attr-constituicao').innerText) || 0;
 
         const vidaMaxAntiga = lerMaximo('vida');
         const mpMaxAntigo = lerMaximo('mana');
 
-        const novaVidaMax = Math.max(1, vidaMaxAntiga + ((dadosClasse.vidaPorNivel || 0) + con) * dif);
-        const novoMpMax = Math.max(1, mpMaxAntigo + (dadosClasse.mpPorNivel || 0) * dif);
+        const novaVidaMax = Math.max(1, vidaMaxAntiga + ganhoVidaPorNivelEfetivo(ganho.vpn, con) * dif);
+        const novoMpMax = Math.max(1, mpMaxAntigo + ganho.mpn * dif);
 
         const v = aplicarNovoMaximo('vida', novaVidaMax);
         const m = aplicarNovoMaximo('mana', novoMpMax);
@@ -6398,7 +6483,7 @@ async function salvarUpDeNivel(novoExp, ganhos) {
     const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
     const multis = (Array.isArray(window.multiclassesData) ? window.multiclassesData : [])
-        .map(m => ({ classe: String(m.classe), nivel: parseInt(m.nivel) || 1 }));
+        .map(m => ({ ...m, classe: String(m.classe), nivel: parseInt(m.nivel) || 1 }));
 
     const nivelPrincipalNovo = (parseInt(document.getElementById('input-nivel').value) || 1) + (ganhos.principal || 0);
     multis.forEach((m, i) => { m.nivel += ganhos[String(i)] || 0; });
@@ -6406,14 +6491,13 @@ async function salvarUpDeNivel(novoExp, ganhos) {
     const nivelTotalNovo = nivelPrincipalNovo + multis.reduce((soma, m) => soma + m.nivel, 0);
 
     let variacaoVida = 0, variacaoPM = 0;
-    const somarClasse = (nomeClasse, qtd) => {
-        const dados = (window.classesRPG || {})[nomeClasse];
-        if (!dados || !qtd) return;
-        variacaoVida += ((dados.vidaPorNivel || 0) + con) * qtd;
-        variacaoPM += (dados.mpPorNivel || 0) * qtd;
+    const somarClasse = (g, qtd) => {
+        if (!g || !qtd) return;
+        variacaoVida += ganhoVidaPorNivelEfetivo(g.vpn, con) * qtd;
+        variacaoPM += g.mpn * qtd;
     };
-    somarClasse(classePrincipal, ganhos.principal);
-    multis.forEach((m, i) => somarClasse(m.classe, ganhos[String(i)]));
+    somarClasse(obterGanhoClasse(classePrincipal, { principal: true }), ganhos.principal);
+    multis.forEach((m, i) => somarClasse(obterGanhoClasse(m.classe, { mc: m }), ganhos[String(i)]));
 
     const vidaMaxAntiga = lerMaximo('vida');
     const pmMaxAntigo = lerMaximo('mana');
@@ -6448,6 +6532,9 @@ async function salvarUpDeNivel(novoExp, ganhos) {
     document.getElementById('texto-nivel-estatico').innerText = nivelTotalNovo;
     window.multiclassesData = multis;
 
+    const elMulti = document.getElementById('texto-multiclasses');
+    if (elMulti) elMulti.innerText = multis.length ? multis.map(m => `${m.classe} ${m.nivel}°`).join(', ') : 'Nenhuma';
+
     recalcularBarrasVisuais();
     atualizarTodasAsPericias();
     if (document.getElementById('span-magia-cd')) atualizarCDMagia();
@@ -6480,4 +6567,231 @@ async function salvarUpDeNivel(novoExp, ganhos) {
     } catch (error) {
         console.error('Erro ao salvar up de nível:', error);
     }
+}
+
+window.abrirModalMulticlasses = async function() {
+    if (!window.podeEditar) return;
+
+    const classesRPG = window.classesRPG || {};
+    const hbClasses = usaHomebrewAgora() ? coletarHomebrewsPorTipo('Classe') : {};
+    const classePrincipal = document.getElementById('hidden-classe-nome')?.value || '';
+    const nivelPrincipal = () => parseInt(document.getElementById('input-nivel').value) || 1;
+
+    const todasClasses = [
+        ...Object.keys(classesRPG).filter(c => c !== 'Truques'),
+        ...Object.keys(hbClasses).filter(n => !classesRPG[n])
+    ];
+
+    const lista = (Array.isArray(window.multiclassesData) ? window.multiclassesData : [])
+        .map(m => ({ ...m, classe: String(m.classe), nivel: parseInt(m.nivel) || 1, salvo: true }));
+
+    const somaOutras = (mc) => lista.filter(m => m !== mc).reduce((s, m) => s + (parseInt(m.nivel) || 0), 0);
+    const nivelTotal = () => nivelPrincipal() + lista.reduce((s, m) => s + (parseInt(m.nivel) || 0), 0);
+
+    const render = () => {
+        const box = document.getElementById('multi-lista');
+        const btnAdd = document.getElementById('multi-btn-add');
+        if (!box) return;
+        box.innerHTML = '';
+
+        if (!lista.length) {
+            box.innerHTML = '<p style="color:#888; font-style:italic; text-align:center;">Nenhuma multiclasse adicionada.</p>';
+        }
+
+        lista.forEach((mc, idx) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; gap:10px; align-items:center; background:#1a1a1a; border:1px solid #890000; border-radius:8px; padding:10px; margin-bottom:10px;';
+
+            const colClasse = document.createElement('div');
+            colClasse.style.flex = '3';
+            if (mc.salvo) {
+                colClasse.innerHTML = `<strong style="color:#fff; text-transform:uppercase;">${mc.classe}</strong>`;
+            } else {
+                const sel = document.createElement('select');
+                sel.style.cssText = swalInputDarkStyle;
+                const opcoes = todasClasses.filter(c => c !== classePrincipal && !lista.some(m => m !== mc && m.classe === c));
+                if (!opcoes.includes(mc.classe)) opcoes.push(mc.classe);
+                sel.innerHTML = mapOptions(opcoes, mc.classe);
+                sel.onchange = () => { mc.classe = sel.value; };
+                colClasse.appendChild(sel);
+            }
+
+            const colNivel = document.createElement('div');
+            colNivel.style.flex = '2';
+            const selNivel = document.createElement('select');
+            selNivel.style.cssText = swalInputDarkStyle;
+            const limite = Math.max(1, 20 - nivelPrincipal() - somaOutras(mc), mc.nivel);
+            selNivel.innerHTML = Array.from({ length: limite }, (_, i) => i + 1)
+                .map(n => `<option value="${n}" ${n === mc.nivel ? 'selected' : ''}>${n}°</option>`).join('');
+            selNivel.onchange = () => { mc.nivel = parseInt(selNivel.value) || 1; render(); };
+            colNivel.appendChild(selNivel);
+
+            row.appendChild(colClasse);
+            row.appendChild(colNivel);
+
+            if (!mc.salvo) {
+                const btnX = document.createElement('button');
+                btnX.type = 'button';
+                btnX.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                btnX.style.cssText = 'background:none; border:none; color:#890000; font-size:1.2rem; cursor:pointer;';
+                btnX.onclick = () => { lista.splice(idx, 1); render(); };
+                row.appendChild(btnX);
+            }
+            box.appendChild(row);
+        });
+
+        if (btnAdd) btnAdd.style.display = nivelTotal() < 20 ? 'block' : 'none';
+    };
+
+    const result = await Swal.fire({
+        title: 'Multiclasses',
+        width: '600px',
+        html: `
+            <div id="multi-lista" style="text-align:left; max-height:50vh; overflow-y:auto;"></div>
+            <button type="button" id="multi-btn-add"
+                style="margin-top:10px; background:#890000; color:#fff; border:none; padding:10px 18px; border-radius:4px; font-weight:bold; cursor:pointer;">
+                Adicionar Nova Classe
+            </button>
+        `,
+        background: '#111',
+        color: '#fff',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Salvar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#890000',
+        cancelButtonColor: '#444',
+        customClass: { popup: 'popup-borda-vermelha' },
+        didOpen: () => {
+            render();
+            document.getElementById('multi-btn-add').onclick = () => {
+                const livre = todasClasses.find(c => c !== classePrincipal && !lista.some(m => m.classe === c));
+                if (!livre) { Swal.showValidationMessage('Não há mais classes disponíveis!'); return; }
+                lista.push({ classe: livre, nivel: 1, salvo: false });
+                render();
+            };
+        },
+        preConfirm: () => {
+            if (nivelTotal() > 20) {
+                Swal.showValidationMessage('O nível total não pode passar de 20.');
+                return false;
+            }
+            return true;
+        }
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        await salvarMulticlasses(lista, hbClasses);
+    } catch (err) {
+        console.error('Erro ao salvar multiclasses:', err);
+        Swal.fire({ icon: 'error', title: 'Erro ao salvar', background: '#111', color: '#fff', customClass: { popup: 'popup-borda-vermelha' } });
+    }
+};
+
+async function salvarMulticlasses(lista, hbClasses) {
+    const con = parseInt(document.getElementById('span-attr-constituicao').innerText) || 0;
+    const nivelPrincipal = parseInt(document.getElementById('input-nivel').value) || 1;
+    const antigas = Array.isArray(window.multiclassesData) ? window.multiclassesData : [];
+    const campos = {};
+    let variacaoVida = 0, variacaoPM = 0;
+    let adicionouHabilidades = false;
+
+    lista.forEach(mc => marcarHomebrewNaMulticlasse(mc, hbClasses));
+
+    lista.forEach(mc => {
+        const antiga = antigas.find(m => String(m.classe) === mc.classe);
+
+        if (!antiga) {
+            const dadosClasse = (window.classesRPG || {})[mc.classe];
+            if (dadosClasse && dadosClasse.habilidadesIniciais) {
+                Object.entries(dadosClasse.habilidadesIniciais).forEach(([nomeHab, desc]) => {
+                    if (nomeHab === '_gavetas') return;
+                    campos[cam('habilidades', nomeHab)] = {
+                        descricao: `<p>${String(desc).replace(/\n/g, '<br>')}</p>`,
+                        tag: mc.classe
+                    };
+                    adicionouHabilidades = true;
+                });
+            } else if (mc.homebrew === true) {
+                const hbHabs = hbClasses[mc.classe]?.habilidades;
+                if (Array.isArray(hbHabs)) {
+                    hbHabs.forEach(h => {
+                        const nomeHab = String(h?.nome || '').trim();
+                        if (!nomeHab || nomeHab === '_gavetas') return;
+                        campos[cam('habilidades', nomeHab)] = {
+                            descricao: String(h.descricao || ''),
+                            tag: mc.classe
+                        };
+                        adicionouHabilidades = true;
+                    });
+                }
+            }
+        }
+
+        const nivelAntigo = antiga ? (parseInt(antiga.nivel) || 0) : 0;
+        const dif = mc.nivel - nivelAntigo;
+        if (dif !== 0) {
+            const g = obterGanhoClasse(mc.classe, { mc });
+            if (g) {
+                variacaoVida += ganhoVidaPorNivelEfetivo(g.vpn, con) * dif;
+                variacaoPM += g.mpn * dif;
+            }
+        }
+    });
+
+    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+    const vidaMaxAntiga = lerMaximo('vida');
+    const pmMaxAntigo = lerMaximo('mana');
+    let vidaAtualAntiga = parseInt(document.getElementById('in-vida-atual').value);
+    if (isNaN(vidaAtualAntiga)) vidaAtualAntiga = vidaMaxAntiga;
+    let pmAtualAntigo = parseInt(document.getElementById('in-mana-atual').value);
+    if (isNaN(pmAtualAntigo)) pmAtualAntigo = pmMaxAntigo;
+
+    const novaVidaMax = Math.max(1, vidaMaxAntiga + variacaoVida);
+    const novoPmMax = Math.max(1, pmMaxAntigo + variacaoPM);
+    const novaVidaAtual = clamp(vidaAtualAntiga + variacaoVida, 0, novaVidaMax);
+    const novoPmAtual = clamp(pmAtualAntigo + variacaoPM, 0, novoPmMax);
+
+    const somaMulti = lista.reduce((s, m) => s + (parseInt(m.nivel) || 0), 0);
+    const nivelTotalFinal = nivelPrincipal + somaMulti;
+    const paraSalvar = lista.map(({ salvo, ...resto }) => resto);
+
+    campos.multiclasses = paraSalvar;
+    campos.vida = novaVidaMax;
+    campos.vidaAtual = novaVidaAtual;
+    campos.pontosMecanica = novoPmMax;
+    campos.pontosMecanicaAtual = novoPmAtual;
+    campos.nivel = String(nivelPrincipal);
+    campos.nivelPersonagem = String(nivelTotalFinal);
+
+    await salvarCamposPersonagem(campos);
+
+    const inVidaMax = document.getElementById('in-vida-max');
+    inVidaMax.value = novaVidaMax;
+    inVidaMax.dataset.oldMax = novaVidaMax;
+    document.getElementById('in-vida-atual').value = novaVidaAtual;
+
+    const inManaMax = document.getElementById('in-mana-max');
+    inManaMax.value = novoPmMax;
+    inManaMax.dataset.oldMax = novoPmMax;
+    document.getElementById('in-mana-atual').value = novoPmAtual;
+
+    document.getElementById('texto-nivel-estatico').innerText = nivelTotalFinal;
+    window.multiclassesData = paraSalvar;
+    document.getElementById('texto-multiclasses').innerText = paraSalvar.length
+        ? paraSalvar.map(m => `${m.classe} ${m.nivel}°`).join(', ')
+        : 'Nenhuma';
+
+    recalcularBarrasVisuais();
+    atualizarTodasAsPericias();
+    if (document.getElementById('span-magia-cd')) atualizarCDMagia();
+    if (adicionouHabilidades) await recarregarAbaDinamicamente('aba-habilidades');
+
+    Swal.fire({
+        icon: 'success', title: 'Multiclasses salvas!', background: '#111', color: '#fff',
+        showConfirmButton: false, timer: 1500, customClass: { popup: 'popup-borda-vermelha' }
+    });
 }

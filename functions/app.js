@@ -5,7 +5,7 @@ const session = require('cookie-session');
 const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
-const { FieldValue } = require('@google-cloud/firestore');
+const { FieldValue, FieldPath } = require('@google-cloud/firestore');
 const Busboy = require('busboy');
 const sharp = require('sharp');
 const uuid = require('uuid-v4');
@@ -93,7 +93,7 @@ app.use(session({
   name: '__session',
   keys: [process.env.FLASK_SECRET_KEY || 'chave-secreta-atormentada'],
   maxAge: 30 * 24 * 60 * 60 * 1000,
-  secure: true,
+  secure: false,
   sameSite: 'lax',
   httpOnly: true,
   signed: false
@@ -2673,7 +2673,7 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
             'nome', 'deslocamento', 'pontosExp', 'anotacoes', 'historia', 'descricao',
             'magia.atributoChaveInfo.atributoChave', 'magia.atributoChaveInfo.bonusExtra', 
             'magia.atributoChaveInfo.modificador', 'carga.cargaExtra', 'carga.cargaMaxima',
-            'inventario.tibares', 'inventario.tibaresCobre', 'inventario.tibaresOuro', 'visibilidade', 'permissaoEdicao', 'usaHomebrew'
+            'inventario.tibares', 'inventario.tibaresCobre', 'inventario.tibaresOuro', 'visibilidade', 'permissaoEdicao', 'usaHomebrew', 'multiclasses'
         ];
         const updates = {};
 
@@ -2694,10 +2694,24 @@ app.post('/api/personagem/:id/atualizar-status', loginObrigatorio, async (req, r
     }
 });
 
+const SEP_CAMINHO = '\u001f';
+
+function montarArgsUpdate(campos) {
+    const args = [];
+    for (const [chave, valor] of Object.entries(campos)) {
+        const v = valor === null ? FieldValue.delete() : valor;
+        const caminho = chave.includes(SEP_CAMINHO)
+            ? new FieldPath(...chave.split(SEP_CAMINHO))
+            : chave;
+        args.push(caminho, v);
+    }
+    return args;
+}
+
 app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, res) => {
     try {
         const persoId = req.params.id;
-        const camposParaAtualizar = req.body.campos; 
+        const camposParaAtualizar = req.body.campos;
         const uid = req.session.user;
 
         const temPermissao = await verificarPermissaoEdicao(persoId, uid);
@@ -2709,13 +2723,8 @@ app.post('/personagem/:id/atualizar-multiplos', loginObrigatorio, async (req, re
             return res.status(400).json({ erro: "Nenhum campo fornecido para atualização." });
         }
 
-        for (let chave in camposParaAtualizar) {
-            if (camposParaAtualizar[chave] === null) {
-                camposParaAtualizar[chave] = FieldValue.delete();
-            }
-        }
-
-        await db.collection('personagens').doc(persoId).update(camposParaAtualizar);
+        const [primeiro, ...resto] = montarArgsUpdate(camposParaAtualizar);
+        await db.collection('personagens').doc(persoId).update(primeiro, ...resto);
 
         res.status(200).json({ status: "sucesso" });
     } catch (error) {

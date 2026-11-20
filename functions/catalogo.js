@@ -1,23 +1,23 @@
 const tabelaPrecos = {
     'Moldura': {
-        'Comum': 300,
-        'Incomum': 500,
-        'Raro': 800,
-        'Épico': 1000,
-        'Lendário': 2000
+        'Comum': 200,
+        'Incomum': 300,
+        'Raro': 500,
+        'Épico': 800,
+        'Lendário': 1500
     },
     'Título': {
-        'Comum': 150,
-        'Incomum': 250,
-        'Raro': 400,
+        'Comum': 100,
+        'Incomum': 200,
+        'Raro': 300,
         'Épico': 500,
-        'Lendário': 1000
+        'Lendário': 800
     },
     'Caixa': {
-        'Raro': 1200,
-        'Épico': 1800,
-        'Lendário': 3000,
-        'Paranormal': 3000
+        'Raro': 800,
+        'Épico': 1200,
+        'Lendário': 2000,
+        'Paranormal': 2000
     }
 };
 
@@ -64,6 +64,8 @@ const catalogoBruto = [
     { id: 'm18', tipo: 'Moldura', raridade: 'Épico', nome: 'Sangue Carmesin', img: 'assets/molduras/moldura_insignia_sangueCarmesin.png', criador: '9kQjGKJaMIXZlZpdRf3h3fQdsYs1' },
 
     { id: 'm19', tipo: 'Moldura', raridade: 'Lendário', nome: '4 Elementos', img: 'assets/molduras/moldura_insignia_4elementos.png', criador: null, desc: 'Inspirado nos elementos de Fogo, Gelo, Água e Terra' },
+    { id: 'm20', tipo: 'Moldura', raridade: 'Lendário', nome: 'Empregada Azul', img: 'assets/molduras/moldura_insignia_empregadaAzul.png', criador: null, desc: 'Inspirado na Rem de Re:Zero' },
+    { id: 'm21', tipo: 'Moldura', raridade: 'Lendário', nome: 'Empregada Rosa', img: 'assets/molduras/moldura_insignia_empregadaRosa.png', criador: null, desc: 'Inspirado na Ram de Re:Zero' },
     { id: 't12', tipo: 'Título', raridade: 'Lendário', nome: 'Lenda dos Campeões', img: null, criador: null },
 
     { id: 'c1', tipo: 'Caixa', raridade: 'Raro', nome: 'Caixa Rara', img: null, criador: null },
