@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/logo.png">
+<title><%= campanhaNome %></title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/mesa.css?v=3">
+</head>
+<body>
+
+<div id="mesa" class="t-cursor"><div id="plano"></div></div>
+<div id="marquee"></div>
+
+<div id="ferr">
+    <button id="btnFerr" type="button" aria-label="Ferramentas" aria-expanded="false"></button>
+    <div id="pilula" role="toolbar" aria-label="Ferramentas"></div>
+</div>
+
+<nav id="lateral" aria-label="Menu da mesa"></nav>
+
+<aside id="painel" aria-label="Painel">
+    <header>
+        <h2 id="pTitulo"></h2>
+        <button class="btn mini" id="fecharPainel" type="button" aria-label="Fechar painel">✕</button>
+    </header>
+    <div id="pCorpo"></div>
+</aside>
+<input id="arquivoCat" type="file" accept="image/*" multiple hidden>
+
+<div id="acoes" role="toolbar" aria-label="Ações da seleção">
+    <button class="btn" data-acao="esconder" type="button">Esconder</button>
+    <button class="btn" data-acao="duplicar" type="button">Duplicar</button>
+    <button class="btn" data-acao="frente" type="button">Para frente</button>
+    <button class="btn" data-acao="fundo" type="button">Para o fundo</button>
+    <button class="btn" data-acao="travar" type="button" id="btnTravar">Travar</button>
+    <button class="btn perigo" data-acao="excluir" type="button">Excluir</button>
+    <span class="suave" id="nSel"></span>
+</div>
+
+<div id="aviso" role="status"></div>
+
+<script>window.MESA = <%- bootstrap %>;</script>
+<script src="/scripts/mesa.js?v=3" type="module"></script>
+</body>
+</html>

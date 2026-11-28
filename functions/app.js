@@ -26,9 +26,9 @@ const app = express();
 app.set('trust proxy', 1);
 
 if (!admin.apps.length) {
-    if (process.env.FUNCTIONS_EMULATOR || process.env.NODE_ENV === 'production') {
-        admin.initializeApp();
-    } else {
+    const rodandoLocal = process.env.FUNCTIONS_EMULATOR || process.env.NODE_ENV !== 'production';
+
+    if (rodandoLocal) {
         try {
             const serviceAccount = require("./atormentado-77fc9-firebase-adminsdk-fbsvc-f9096305f6.json");
             admin.initializeApp({
@@ -36,9 +36,11 @@ if (!admin.apps.length) {
                 storageBucket: "atormentado-77fc9.firebasestorage.app"
             });
         } catch (e) {
-            console.error("Rodando sem JSON local. Se estiver no deploy, tudo ok.");
-            admin.initializeApp(); 
+            console.error("JSON local não encontrado, usando credenciais padrão.");
+            admin.initializeApp();
         }
+    } else {
+        admin.initializeApp();
     }
 }
 const db = admin.firestore();
@@ -130,6 +132,28 @@ const acessoBetaObrigatorio = async (req, res, next) => {
   }
 };
 
+const acessoDeveloper = async (req, res, next) => {
+  if (!req.session.user) {
+    return res.redirect('/?abrirLogin=true');
+  }
+  
+  try {
+      const userDoc = await db.collection('usuarios').doc(req.session.user).get();
+      const dadosBanco = userDoc.exists ? userDoc.data() : {};
+      
+      const eEmailDev = dadosBanco?.email?.includes("golinho412@gmail.com");
+
+      if (!eEmailDev) {
+          return res.redirect('/?erroAcesso=true');
+      }
+      
+      next();
+  } catch (e) {
+      console.error("Erro ao verificar permissões:", e);
+      return res.redirect('/');
+  }
+};
+
 const garantirArray = (valor) => {
     if (!valor) return [];
     return Array.isArray(valor) ? valor : [valor];
@@ -142,6 +166,7 @@ const paraInt = (valor, padrao = 0) => {
 
 app.use((req, res, next) => {
   res.locals.session = req.session;
+  res.locals.caminho = req.path;
   res.locals.config_js = {
         apiKey: process.env.APP_API_KEY,
         authDomain: process.env.APP_AUTH_DOMAIN,
@@ -853,7 +878,7 @@ app.get('/conta', loginObrigatorio, async (req, res) => {
             }) : [],
             insignias: todasMolduras.filter(m => {
                 if (!m.includes('moldura_insignia_')) return false;
-                const nomeInsignia = m.split('moldura_insignia_')[1].replace('.png', '');
+                const nomeInsignia = m.split('moldura_insignia_')[1].replace(/\.(png|gif)$/i, '');
                 return insignias.includes(nomeInsignia);
             }),
             titulos: listaTitulos,
@@ -1234,7 +1259,7 @@ app.get('/comercio', loginObrigatorio, async (req, res) => {
 
 function extrairIdentificadorMoldura(imgPath) {
     if (!imgPath) return null;
-    const match = imgPath.match(/moldura_insignia_(.+)\.png$/i);
+    const match = imgPath.match(/moldura_insignia_(.+)\.(png|gif)$/i);
     return match ? match[1] : null;
 }
 
@@ -3734,6 +3759,326 @@ app.post('/api/sortear_rt', async (req, res) => {
     } catch (error) {
         console.error('🛑 ERRO GRAVE ao sortear RT:', error);
         res.status(500).json({ error: 'Erro interno no sorteio.' });
+    }
+});
+
+async function carregarCampanhaMembro(campId, uid) {
+    const doc = await db.collection('campanhas').doc(campId).get();
+    if (!doc.exists) return { erro: 404 };
+
+    const campanha = doc.data();
+    const ehMestre = campanha.mestre?.id === uid;
+    const ehJogador = !!(campanha.jogadores && campanha.jogadores[uid]);
+
+    if (!ehMestre && !ehJogador) return { erro: 403 };
+    return { campanha, ehMestre };
+}
+
+function recorteHud(id, p) {
+    const itens = p.inventario?.itens || {};
+    const lista = (v) => Array.isArray(v) ? v : Object.values(v || {});
+    const equipados = (v) => lista(v)
+        .filter((i) => i && (i.equipado === true || String(i.equipado).toLowerCase() === 'true'))
+        .map((i) => ({ equipado: true, bonusDefesa: i.bonusDefesa }));
+
+    return {
+        id,
+        usuario: p.usuario || '',
+        nome: p.nome || 'Personagem',
+        fotoUrl: p.fotoUrl || '',
+        moldura: p.moldura || 'assets/molduras/molduraVermelha.png',
+        raca: p.raca || '',
+        classe: p.classe || '',
+        multiclasses: (p.multiclasses || []).map((m) => ({ classe: m.classe })),
+        nivelPersonagem: p.nivelPersonagem || 1,
+        vida: p.vida, vidaAtual: p.vidaAtual, vidaTemp: p.vidaTemp,
+        pontosMecanica: p.pontosMecanica,
+        pontosMecanicaAtual: p.pontosMecanicaAtual,
+        pontosMecanicaTemp: p.pontosMecanicaTemp,
+        deslocamento: p.deslocamento,
+        condicoes: p.condicoes || [],
+        atributos: p.atributos || {},
+        defesa: { bonusOutros: p.defesa?.bonusOutros },
+        inventario: { itens: { armaduras: equipados(itens.armaduras), escudos: equipados(itens.escudos) } }
+    };
+}
+
+async function buscarPersonagemMesa(campId, uid) {
+    const snap = await db.collection('personagens')
+        .where('usuario', '==', uid)
+        .where('campanha', '==', campId)
+        .limit(1)
+        .get();
+    return snap.empty ? null : recorteHud(snap.docs[0].id, snap.docs[0].data());
+}
+
+app.get('/mesa/:id', loginObrigatorio, acessoDeveloper, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const uid = req.session.user;
+
+        const r = await carregarCampanhaMembro(campId, uid);
+        if (r.erro === 404) return res.status(404).send('Campanha não encontrada.');
+        if (r.erro) return res.status(403).send('Você não participa desta campanha.');
+
+        const token = await admin.auth().createCustomToken(uid, { mesa: campId });
+        const personagem = r.ehMestre ? null : await buscarPersonagemMesa(campId, uid);
+
+        const bootstrap = JSON.stringify({
+            campId,
+            uid,
+            ehMestre: r.ehMestre,
+            config: { ...res.locals.config_js, databaseURL: process.env.APP_DATABASE_URL },
+            token,
+            personagem
+        }).replace(/</g, '\\u003c');
+
+        res.set('Cache-Control', 'no-store');
+        res.render('mesa', {
+            campId,
+            campanhaNome: r.campanha.nome || 'Campanha',
+            bootstrap
+        });
+    } catch (e) {
+        console.error('Erro ao abrir a mesa:', e);
+        res.status(500).send('Erro ao abrir a mesa.');
+    }
+});
+
+const CATEGORIAS_MESA = ['mapas', 'personagens', 'animais', 'veiculos', 'objetos'];
+
+app.post('/api/campanha/:id/mesa/imagem', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const uid = req.session.user;
+
+        const r = await carregarCampanhaMembro(campId, uid);
+        if (r.erro === 404) return res.status(404).json({ status: 'erro', mensagem: 'Campanha não encontrada.' });
+        if (r.erro) return res.status(403).json({ status: 'erro', mensagem: 'Você não participa desta campanha.' });
+
+        const categoria = String(req.body?.categoria || 'objetos');
+        if (!CATEGORIAS_MESA.includes(categoria)) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Categoria inválida.' });
+        }
+        if (categoria === 'mapas' && !r.ehMestre) {
+            return res.status(403).json({ status: 'erro', mensagem: 'Só o mestre adiciona mapas.' });
+        }
+
+        const file = req.files?.imagem;
+        if (!file || !file.mimetype?.startsWith('image/')) {
+            return res.status(400).json({ status: 'erro', mensagem: 'Envie um arquivo de imagem.' });
+        }
+        if (file.data.length > 6 * 1024 * 1024) {
+            return res.status(413).json({ status: 'erro', mensagem: 'A imagem passa de 6 MB.' });
+        }
+
+        const { data, info } = await sharp(file.data)
+            .rotate()
+            .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 82 })
+            .toBuffer({ resolveWithObject: true });
+
+        const arquivo = `mesa/${campId}/${uuid()}.webp`;
+        const accessToken = uuid();
+
+        await bucket.file(arquivo).save(data, {
+            resumable: false,
+            metadata: {
+                contentType: 'image/webp',
+                metadata: { firebaseStorageDownloadTokens: accessToken }
+            }
+        });
+
+        const src = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(arquivo)}?alt=media&token=${accessToken}`;
+
+        const modeloRef = db.collection('campanhas').doc(campId).collection('modelos').doc();
+        await modeloRef.set({
+            src,
+            arquivo,
+            categoria,
+            w: info.width,
+            h: info.height,
+            dono: uid,
+            criadoEm: FieldValue.serverTimestamp()
+        });
+
+        res.json({ status: 'sucesso', id: modeloRef.id, src, categoria, w: info.width, h: info.height });
+    } catch (e) {
+        console.error('Erro no upload da mesa:', e);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro ao processar a imagem.' });
+    }
+});
+
+app.post('/api/campanha/:id/mesa/modelos/:modeloId/remover', loginObrigatorio, async (req, res) => {
+    try {
+        const { id: campId, modeloId } = req.params;
+        const uid = req.session.user;
+
+        const r = await carregarCampanhaMembro(campId, uid);
+        if (r.erro) return res.status(r.erro).json({ status: 'erro', mensagem: 'Sem acesso a esta campanha.' });
+
+        const campRef = db.collection('campanhas').doc(campId);
+        const modeloRef = campRef.collection('modelos').doc(modeloId);
+        const snap = await modeloRef.get();
+        if (!snap.exists) return res.json({ status: 'sucesso' });
+
+        const modelo = snap.data();
+        if (!r.ehMestre && modelo.dono !== uid) {
+            return res.status(403).json({ status: 'erro', mensagem: 'Você não pode excluir este modelo.' });
+        }
+
+        const copias = await campRef.collection('mesa').where('modeloId', '==', modeloId).get();
+        for (let i = 0; i < copias.docs.length; i += 400) {
+            const lote = db.batch();
+            copias.docs.slice(i, i + 400).forEach((d) => lote.delete(d.ref));
+            await lote.commit();
+        }
+
+        try {
+            if (modelo.arquivo && modelo.arquivo.startsWith(`mesa/${campId}/`)) {
+                await bucket.file(modelo.arquivo).delete({ ignoreNotFound: true });
+            }
+        } catch (e) {
+            console.error('Erro ao apagar arquivo do modelo:', e.message);
+        }
+
+        await modeloRef.delete();
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error('Erro ao remover modelo da mesa:', e);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro ao remover o modelo.' });
+    }
+});
+
+app.post('/api/campanha/:id/mesa/:tokenId/remover', loginObrigatorio, async (req, res) => {
+    try {
+        const { id: campId, tokenId } = req.params;
+        const uid = req.session.user;
+
+        const r = await carregarCampanhaMembro(campId, uid);
+        if (r.erro) return res.status(r.erro).json({ status: 'erro', mensagem: 'Sem acesso a esta campanha.' });
+
+        const tokenRef = db.collection('campanhas').doc(campId).collection('mesa').doc(tokenId);
+        const snap = await tokenRef.get();
+        if (!snap.exists) return res.json({ status: 'sucesso' });
+
+        const token = snap.data();
+        const ehDono = token.dono === uid;
+        if (!r.ehMestre && !(ehDono && token.travado !== true)) {
+            return res.status(403).json({ status: 'erro', mensagem: 'Você não pode excluir esta imagem.' });
+        }
+
+        if (!token.modeloId) {
+            try {
+                const m = String(token.src || '').match(/\/o\/([^?]+)/);
+                const caminho = m ? decodeURIComponent(m[1]) : null;
+                if (caminho && caminho.startsWith(`mesa/${campId}/`)) {
+                    await bucket.file(caminho).delete({ ignoreNotFound: true });
+                }
+            } catch (e) {
+                console.error('Erro ao apagar imagem antiga da mesa no Storage:', e.message);
+            }
+        }
+
+        await tokenRef.delete();
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error('Erro ao remover imagem da mesa:', e);
+        res.status(500).json({ status: 'erro', mensagem: 'Erro ao remover a imagem.' });
+    }
+});
+
+app.get('/api/campanha/:id/mesa/personagem', loginObrigatorio, async (req, res) => {
+    try {
+        const r = await carregarCampanhaMembro(req.params.id, req.session.user);
+        if (r.erro) return res.status(r.erro).json(null);
+        res.set('Cache-Control', 'no-store');
+        res.json(await buscarPersonagemMesa(req.params.id, req.session.user));
+    } catch (e) {
+        console.error('Erro ao buscar personagem da mesa:', e);
+        res.status(500).json(null);
+    }
+});
+
+app.get('/api/campanha/:id/mesa/painel', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const uid = req.session.user;
+        const r = await carregarCampanhaMembro(campId, uid);
+        if (r.erro) return res.status(r.erro).json(null);
+        res.set('Cache-Control', 'no-store');
+
+        if (r.ehMestre) {
+            const snap = await db.collection('personagens').where('campanha', '==', campId).get();
+            const ids = [...new Set(snap.docs.map((d) => d.data().usuario).filter(Boolean))];
+            const nomes = {};
+            await Promise.all(ids.map(async (id) => {
+                const u = await db.collection('usuarios').doc(id).get();
+                nomes[id] = u.exists ? (u.data().username || '') : '';
+            }));
+            return res.json({
+                ehMestre: true,
+                historico: r.campanha.historicoRolagens || [],
+                dadosPersonalizados: r.campanha.dadosPersonalizados || [],
+                anotacoes: r.campanha.anotacoes || '',
+                personagens: snap.docs.map((d) => ({
+                    ...recorteHud(d.id, d.data()),
+                    jogador: nomes[d.data().usuario] || ''
+                }))
+            });
+        }
+
+        const snap = await db.collection('personagens')
+            .where('usuario', '==', uid).where('campanha', '==', campId).limit(1).get();
+        if (snap.empty) return res.json({ ehMestre: false, historico: [] });
+        res.json({ ehMestre: false, historico: snap.docs[0].data().historico || [] });
+    } catch (e) {
+        console.error('Erro ao buscar painel da mesa:', e);
+        res.status(500).json(null);
+    }
+});
+
+app.post('/api/campanha/:id/mesa/mestre/:acao', loginObrigatorio, async (req, res) => {
+    try {
+        const campId = req.params.id;
+        const r = await carregarCampanhaMembro(campId, req.session.user);
+        if (r.erro) return res.status(r.erro).json({ status: 'erro' });
+        if (!r.ehMestre) return res.status(403).json({ status: 'erro', mensagem: 'Só o mestre pode fazer isso.' });
+
+        const ref = db.collection('campanhas').doc(campId);
+        const b = req.body || {};
+        const dado = (d) => ({ nome: String(d?.nome || '').trim().slice(0, 60), expr: String(d?.expr || '').trim().slice(0, 100) });
+
+        switch (req.params.acao) {
+            case 'dado-add': {
+                const d = dado(b);
+                if (!d.nome || !d.expr) return res.status(400).json({ status: 'erro' });
+                await ref.update({ dadosPersonalizados: FieldValue.arrayUnion(d) });
+                break;
+            }
+            case 'dado-remover':
+                await ref.update({ dadosPersonalizados: FieldValue.arrayRemove(dado(b)) });
+                break;
+            case 'dado-editar': {
+                const novo = dado(b.novo);
+                if (!novo.nome || !novo.expr) return res.status(400).json({ status: 'erro' });
+                await ref.update({ dadosPersonalizados: FieldValue.arrayRemove(dado(b.antigo)) });
+                await ref.update({ dadosPersonalizados: FieldValue.arrayUnion(novo) });
+                break;
+            }
+            case 'anotacoes':
+                await ref.update({ anotacoes: String(b.texto || '').slice(0, 100000) });
+                break;
+            case 'limpar-historico':
+                await ref.update({ historicoRolagens: [] });
+                break;
+            default:
+                return res.status(404).json({ status: 'erro' });
+        }
+        res.json({ status: 'sucesso' });
+    } catch (e) {
+        console.error('Erro na ação do mestre na mesa:', e);
+        res.status(500).json({ status: 'erro' });
     }
 });
 

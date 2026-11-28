@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/base.css">
 </head>
 <body>
+    <% const ativo = (...prefixos) => prefixos.some(p => (locals.caminho || '') === p || (locals.caminho || '').startsWith(p + '/')); %>
     <header>
         <div class="header-container">
             <div class="left-group">
@@ -19,12 +20,12 @@
             </div>
 
             <nav class="nav-links">
-                <a href="/personagens">PERSONAGENS</a>
-                <a href="/campanhas">CAMPANHAS</a>
-                <a href="/homebrews">HOMEBREWS</a>
-                <a href="/comunidade">COMUNIDADE</a>
-                <a href="/comercio">COMÉRCIO</a>
-                <a href="/apoio">APOIO</a>
+                <a href="/personagens" class="<%= ativo('/personagens', '/personagem', '/novo-personagem') ? 'active-link' : '' %>">PERSONAGENS</a>
+                <a href="/campanhas" class="<%= ativo('/campanhas', '/campanha', '/editar_criar_campanha', '/escudo_mestre') ? 'active-link' : '' %>">CAMPANHAS</a>
+                <a href="/homebrews" class="<%= ativo('/homebrews', '/homebrews-campanha', '/editar_criar_homebrew') ? 'active-link' : '' %>">HOMEBREWS</a>
+                <a href="/comunidade" class="<%= ativo('/comunidade', '/perfil') ? 'active-link' : '' %>">COMUNIDADE</a>
+                <a href="/comercio" class="<%= ativo('/comercio') ? 'active-link' : '' %>">COMÉRCIO</a>
+                <a href="/apoio" class="<%= ativo('/apoio') ? 'active-link' : '' %>">APOIO</a>
             </nav>
 
             <div class="right-group">
