@@ -164,7 +164,7 @@ html, body { height: 100%; margin: 0; background: var(--fundo); color: var(--tex
 @media (prefers-reduced-motion: reduce) { .hud-fill { transition: none; } }
 
 #painel {
-    position: fixed; left: calc(var(--barra) + 24px); top: 78px; bottom: 64px;
+    position: fixed; left: 80px; top: 70px;
     width: min(200px, calc(100vw - var(--barra) - 36px)); z-index: 99999;
     background: var(--painel); border: 1px solid var(--borda); border-radius: 14px;
     display: none; flex-direction: column; box-shadow: 0 2px 12px #000a;
@@ -275,7 +275,6 @@ input[type="range"]::-moz-range-thumb {
 .dialogo > .btn.mini { align-self: flex-end; }
 
 body.hist-aberto #lateral { max-height: calc(100vh - 78px - var(--hist-h, 250px) - 24px); }
-body.hist-aberto #painel { bottom: calc(var(--hist-h, 250px) + 24px); }
 
 #dica[data-pos="esq"] { transform: translate(-100%, -50%); }
 .caixa-min {
@@ -433,3 +432,18 @@ body.hist-redim { user-select: none; cursor: nesw-resize; }
 .esc-alca:hover { opacity: 1; }
 #escudo.min .esc-alca { display: none; }
 body.esc-redim { user-select: none; cursor: nwse-resize; }
+
+.alca-giro {
+    position: absolute; left: 50%; top: calc(-30px / var(--s, 1));
+    width: calc(22px / var(--s, 1)); height: calc(22px / var(--s, 1));
+    transform: translate(-50%, -50%);
+    background: none;
+    display: grid; place-items: center; color: #d12a2a;
+    pointer-events: auto; touch-action: none; cursor: grab;
+}
+.alca-giro i { font-size: calc(11px / var(--s, 1)); line-height: 1; }
+
+.alca-h::before, .alca-giro::before {
+    content: ""; position: absolute; inset: calc(-9px / var(--s, 1));
+}
+#mesa, #alca { user-select: none; -webkit-user-select: none; }

@@ -159,7 +159,6 @@ h1{
 
 .active-link {
     color: #ffa600;
-    pointer-events: none;
 }
 
 .content-area {

@@ -90,21 +90,34 @@ const podeMexer = (d) => B.ehMestre || (d.dono === B.uid && !d.travado);
 const podeMover = (d) => !d.travado && podeMexer(d);
 const telaParaMundo = (cx, cy) => ({ x: (cx - view.x) / view.s, y: (cy - view.y) / view.s });
 const menorZ = () => Math.min(0, ...[...tokens.values()].map((t) => t.data.z || 0));
-const mexendo = (id) => !!acao && (acao.tipo === 'token' || acao.tipo === 'redim') && acao.ids.includes(id);
+const mexendo = (id) => !!acao && ['token', 'redim', 'gira'].includes(acao.tipo) && acao.ids.includes(id);
 
 const alca = el('div');
 alca.id = 'alca';
-alca.innerHTML = ['nw', 'ne', 'sw', 'se'].map((c) => `<div class="alca-h" data-canto="${c}"></div>`).join('');
+alca.innerHTML = ['nw', 'ne', 'sw', 'se'].map((c) => `<div class="alca-h" data-canto="${c}"></div>`).join('')
+    + '<div class="alca-giro" data-dica="Girar"><i class="fa-solid fa-rotate"></i></div>';
 plano.append(alca);
 
 const selecaoMovel = () => [...sel].filter((id) => tokens.get(id) && podeMover(tokens.get(id).data));
 
+function limitesRot(d) {
+    const r = (d.rot || 0) * Math.PI / 180;
+    const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+    const w = d.w * c + d.h * s, h = d.w * s + d.h * c;
+    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    return { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
+}
+
 function caixaDe(ids) {
+    if (ids.length === 1) {
+        const d = tokens.get(ids[0]).data;
+        return { x: d.x, y: d.y, w: d.w, h: d.h };
+    }
     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     ids.forEach((id) => {
-        const d = tokens.get(id).data;
-        x1 = Math.min(x1, d.x); y1 = Math.min(y1, d.y);
-        x2 = Math.max(x2, d.x + d.w); y2 = Math.max(y2, d.y + d.h);
+        const l = limitesRot(tokens.get(id).data);
+        x1 = Math.min(x1, l.x1); y1 = Math.min(y1, l.y1);
+        x2 = Math.max(x2, l.x2); y2 = Math.max(y2, l.y2);
     });
     return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 }
@@ -113,9 +126,10 @@ function atualizarAlca() {
     const ids = selecaoMovel();
     if (!ids.length) { alca.style.display = 'none'; return; }
     const c = caixaDe(ids);
+    const rot = ids.length === 1 ? (tokens.get(ids[0]).data.rot || 0) : 0;
     alca.style.display = 'block';
     alca.classList.toggle('grupo', ids.length > 1);
-    alca.style.transform = `translate(${c.x}px, ${c.y}px)`;
+    alca.style.transform = `translate(${c.x}px, ${c.y}px) rotate(${rot}deg)`;
     alca.style.width = `${c.w}px`;
     alca.style.height = `${c.h}px`;
 }
@@ -130,7 +144,8 @@ function aplicarView() {
 }
 
 function posicionar(t) {
-    t.el.style.transform = `translate(${t.data.x}px, ${t.data.y}px)`;
+    const d = t.data;
+    t.el.style.transform = `translate(${d.x}px, ${d.y}px) rotate(${d.rot || 0}deg) scaleX(${d.espelho ? -1 : 1})`;
     if (sel.has(t.id)) atualizarAlca();
 }
 
@@ -375,6 +390,14 @@ function abrirPainel(k) {
     renderPainel();
 }
 
+function ajustarPainel() {
+    const l = $('#lateral').getBoundingClientRect();
+    painel.style.left = `${Math.round(l.right + 12)}px`;
+    painel.style.top = `${Math.round(l.top)}px`;
+    painel.style.height = `${Math.round(l.height)}px`;
+    painel.style.bottom = 'auto';
+}
+
 function fecharPainel() {
     painelAtual = null;
     painel.classList.remove('aberto');
@@ -576,7 +599,7 @@ function aplicarVivo(id, v) {
     const t = tokens.get(id);
     if (!t || !v || v.uid === B.uid) return;
     if (mexendo(id) || t.data.travado) return;
-    t.data = { ...t.data, x: v.x, y: v.y, ...(v.w ? { w: v.w, h: v.h } : {}) };
+    t.data = { ...t.data, x: v.x, y: v.y, ...(v.w ? { w: v.w, h: v.h } : {}), ...(v.rot !== undefined ? { rot: v.rot } : {}) };
     if (v.w) aplicarTamanho(t);
     posicionar(t);
 }
@@ -606,14 +629,17 @@ onChildAdded(pingsRaiz, (s) => {
 });
 
 function enviarAoVivo() {
-    if (!acao || (acao.tipo !== 'token' && acao.tipo !== 'redim')) return;
+    if (!acao || !['token', 'redim', 'gira'].includes(acao.tipo)) return;
     const upd = {};
     acao.ids.forEach((id) => {
         const t = tokens.get(id);
         if (!t) return;
+        const d = t.data;
         upd[id] = acao.tipo === 'redim'
-            ? { x: t.data.x, y: t.data.y, w: t.data.w, h: t.data.h, uid: B.uid }
-            : { x: t.data.x, y: t.data.y, uid: B.uid };
+            ? { x: d.x, y: d.y, w: d.w, h: d.h, uid: B.uid }
+            : acao.tipo === 'gira'
+                ? { x: d.x, y: d.y, rot: d.rot || 0, uid: B.uid }
+                : { x: d.x, y: d.y, uid: B.uid };
     });
     update(vivoRaiz, upd).catch(() => {});
 }
@@ -629,7 +655,7 @@ async function gravarFinal(ids) {
     ids.forEach((id) => {
         const t = tokens.get(id);
         if (!t) return;
-        lote.update(doc(col, id), { x: t.data.x, y: t.data.y, w: t.data.w, h: t.data.h, z: t.data.z || 0 });
+        lote.update(doc(col, id), { x: t.data.x, y: t.data.y, w: t.data.w, h: t.data.h, z: t.data.z || 0, rot: t.data.rot || 0 });
         n++;
     });
     if (n) {
@@ -729,6 +755,8 @@ async function duplicarSelecao(alvos) {
                 ...(d.modeloId ? { modeloId: d.modeloId } : {}),
                 src: d.src,
                 categoria: d.categoria || 'objetos',
+                rot: d.rot || 0,
+                espelho: !!d.espelho,
                 x: d.x + 30,
                 y: d.y + 30,
                 w: d.w,
@@ -762,6 +790,11 @@ acoes.addEventListener('click', (e) => {
         case 'duplicar':
             duplicarSelecao(alvos);
             break;
+        case 'virar': {
+            const virar = !alvos.every((id) => tokens.get(id).data.espelho);
+            alvos.forEach((id) => gravar(id, { espelho: virar }));
+            break;
+        }
         case 'frente':
             alvos.forEach((id) => gravar(id, { z: ++maxZ }));
             break;
@@ -800,6 +833,29 @@ mesa.addEventListener('pointerdown', (e) => {
     if (e.button === 1 || ferramenta === 'arrastar') return iniciarPan(e);
     if (ferramenta === 'indicar') return indicar(e);
 
+    const alvoGiro = e.target.closest('.alca-giro');
+    if (alvoGiro) {
+        const ids = selecaoMovel();
+        if (!ids.length) return;
+        ids.forEach((id) => {
+            tokens.get(id).el.classList.add('local');
+            onDisconnect(ref(rtdb, `mesa/${B.campId}/ao-vivo/${id}`)).remove().catch(() => {});
+        });
+        const c = caixaDe(ids);
+        const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+        const p = telaParaMundo(e.clientX, e.clientY);
+        acao = {
+            tipo: 'gira', ids, moveu: false,
+            px: e.clientX, py: e.clientY,
+            cx, cy, a0: Math.atan2(p.y - cy, p.x - cx),
+            orig: new Map(ids.map((id) => {
+                const d = tokens.get(id).data;
+                return [id, { x: d.x, y: d.y, w: d.w, h: d.h, rot: d.rot || 0 }];
+            }))
+        };
+        return;
+    }
+
     const alvoAlca = e.target.closest('.alca-h');
     if (alvoAlca) {
         const ids = selecaoMovel();
@@ -812,10 +868,19 @@ mesa.addEventListener('pointerdown', (e) => {
             const d = tokens.get(id).data;
             return [id, { x: d.x, y: d.y, w: d.w, h: d.h }];
         }));
+        const caixa = caixaDe(ids);
+        const canto = alvoAlca.dataset.canto;
+        const r = (ids.length === 1 ? (tokens.get(ids[0]).data.rot || 0) : 0) * Math.PI / 180;
+        const lx = canto.includes('w') ? caixa.w / 2 : -caixa.w / 2;
+        const ly = canto.includes('n') ? caixa.h / 2 : -caixa.h / 2;
+        const ancora = {
+            x: caixa.x + caixa.w / 2 + lx * Math.cos(r) - ly * Math.sin(r),
+            y: caixa.y + caixa.h / 2 + lx * Math.sin(r) + ly * Math.cos(r)
+        };
         acao = {
-            tipo: 'redim', ids, canto: alvoAlca.dataset.canto, moveu: false,
+            tipo: 'redim', ids, canto, moveu: false,
             px: e.clientX, py: e.clientY,
-            caixa: caixaDe(ids), orig,
+            caixa, orig, rot: r, ancora,
             kMin: Math.max(...ids.map((id) => 24 / Math.min(orig.get(id).w, orig.get(id).h)))
         };
         return;
@@ -875,24 +940,45 @@ mesa.addEventListener('pointermove', (e) => {
 
     if (acao.tipo === 'redim') {
         acao.moveu = true;
-
-        const b = acao.caixa, c = acao.canto;
+        const b = acao.caixa, c = acao.canto, r = acao.rot, A = acao.ancora;
         const wx = dx / view.s, wy = dy / view.s;
-        const sx = (c.includes('e') ? b.w + wx : b.w - wx) / b.w;
-        const sy = (c.includes('s') ? b.h + wy : b.h - wy) / b.h;
+        const lx = wx * Math.cos(r) + wy * Math.sin(r);
+        const ly = -wx * Math.sin(r) + wy * Math.cos(r);
+        const sx = (c.includes('e') ? b.w + lx : b.w - lx) / b.w;
+        const sy = (c.includes('s') ? b.h + ly : b.h - ly) / b.h;
         const k = Math.max(sx, sy, acao.kMin);
-        const ax = c.includes('w') ? b.x + b.w : b.x;
-        const ay = c.includes('n') ? b.y + b.h : b.y;
 
         acao.ids.forEach((id) => {
             const t = tokens.get(id), o = acao.orig.get(id);
             if (!t) return;
-            t.data = {
-                ...t.data,
-                x: Math.round(ax + (o.x - ax) * k), y: Math.round(ay + (o.y - ay) * k),
-                w: Math.round(o.w * k), h: Math.round(o.h * k)
-            };
+            const w = Math.round(o.w * k), h = Math.round(o.h * k);
+            const cx = A.x + (o.x + o.w / 2 - A.x) * k;
+            const cy = A.y + (o.y + o.h / 2 - A.y) * k;
+            t.data = { ...t.data, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
             aplicarTamanho(t);
+            posicionar(t);
+        });
+        agendarEnvio();
+        return;
+    }
+
+    if (acao.tipo === 'gira') {
+        acao.moveu = true;
+        const p = telaParaMundo(e.clientX, e.clientY);
+        let graus = (Math.atan2(p.y - acao.cy, p.x - acao.cx) - acao.a0) * 180 / Math.PI;
+        if (e.shiftKey) {
+            const ref0 = acao.ids.length === 1 ? acao.orig.get(acao.ids[0]).rot : 0;
+            graus = Math.round((ref0 + graus) / 15) * 15 - ref0;
+        }
+        const r = graus * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+
+        acao.ids.forEach((id) => {
+            const t = tokens.get(id), o = acao.orig.get(id);
+            if (!t) return;
+            const ox = o.x + o.w / 2 - acao.cx, oy = o.y + o.h / 2 - acao.cy;
+            const nx = acao.cx + ox * cos - oy * sin;
+            const ny = acao.cy + ox * sin + oy * cos;
+            t.data = { ...t.data, x: Math.round(nx - o.w / 2), y: Math.round(ny - o.h / 2), rot: Math.round(o.rot + graus) };
             posicionar(t);
         });
         agendarEnvio();
@@ -916,7 +1002,7 @@ function soltar(e) {
     acao = null;
     mesa.classList.remove('pan');
 
-    if (a.tipo === 'token' || a.tipo === 'redim') {
+    if (a.tipo === 'token' || a.tipo === 'redim' || a.tipo === 'gira') {
         clearTimeout(envioTimer);
         envioTimer = null;
         a.ids.forEach((id) => tokens.get(id)?.el.classList.remove('local'));
@@ -938,7 +1024,7 @@ mesa.addEventListener('pointerup', soltar);
 mesa.addEventListener('pointercancel', soltar);
 
 window.addEventListener('pagehide', () => {
-    if (acao && (acao.tipo === 'token' || acao.tipo === 'redim') && acao.moveu) gravarFinal(acao.ids);
+    if (acao && ['token', 'redim', 'gira'].includes(acao.tipo) && acao.moveu) gravarFinal(acao.ids);
 });
 
 mesa.addEventListener('wheel', (e) => {
@@ -1517,6 +1603,9 @@ function criarPaineis() {
 }
 
 montarUI();
+new ResizeObserver(ajustarPainel).observe($('#lateral'));
+window.addEventListener('resize', ajustarPainel);
+ajustarPainel();
 montarHud();
 criarPaineis();
 definirFerramenta('cursor');
